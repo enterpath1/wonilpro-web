@@ -517,14 +517,14 @@
               현재 선택: <span id="selectedCompanyText" class="underline underline-offset-4">—</span>
             </p>
           </div>
-          <div id="companyGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+          <div id="companyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
         </div>
 
         <!-- 5대 핵심 역량 레이더 비교 -->
         <div class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-6">
             <div>
-              <span class="text-[13px] font-extrabold text-[#1d4ed8]">3개사 종합 비교</span>
+              <span id="radarCompareLabel" class="text-[13px] font-extrabold text-[#1d4ed8]">기업 종합 비교</span>
               <h3 class="text-[21px] font-extrabold text-[#0F172A]">5대 핵심 역량 레이더 비교</h3>
             </div>
             <span class="text-[13px] font-semibold text-[#334155]">※ 어드민에서 수정 시 즉시 반영 (100점 만점)</span>
@@ -1616,7 +1616,17 @@
     function renderCompanyGrid() {
       const grid = document.getElementById('companyGrid');
       if (!grid) return;
-      grid.innerHTML = orderedCompanyList().map(c => {
+      const list = orderedCompanyList();
+      const count = list.length;
+      // 기업 수에 맞춰 어색한 줄바꿈(3+1 등) 없이 카드 그리드 배치
+      let colClass = 'grid-cols-1';
+      if (count === 2) colClass = 'grid-cols-1 sm:grid-cols-2';
+      else if (count === 3) colClass = 'grid-cols-1 md:grid-cols-3';
+      else if (count >= 4) colClass = 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
+      grid.className = `grid ${colClass} gap-5`;
+      const compareLabel = document.getElementById('radarCompareLabel');
+      if (compareLabel) compareLabel.textContent = `${count}개사 종합 비교`;
+      grid.innerHTML = list.map(c => {
         const active = c.id === selectedId;
         const url = safeUrl(c.website);
         const linkHtml = (c.website && url !== '#')
@@ -1651,7 +1661,7 @@
     function renderRadarTable() {
       const labels = ["시장성", "수익성", "팀 역량", "규제 안전성", "확장성"];
       const list = orderedCompanyList();
-      const colorClasses = ["text-[#1d4ed8]", "text-emerald-700", "text-amber-700"];
+      const colorClasses = ["text-[#1d4ed8]", "text-emerald-700", "text-amber-700", "text-[#7c3aed]"];
       const avg = arr => ((arr || []).reduce((a, b) => a + Number(b), 0) / ((arr && arr.length) || 1)).toFixed(1);
 
       const wrap = document.getElementById('radarTableWrap');
@@ -1942,8 +1952,11 @@
       const palette = [
         { borderColor: "#1d4ed8", backgroundColor: "rgba(29, 78, 216, 0.16)" },
         { borderColor: "#059669", backgroundColor: "rgba(5, 150, 105, 0.14)" },
-        { borderColor: "#d97706", backgroundColor: "rgba(217, 119, 6, 0.14)" }
+        { borderColor: "#d97706", backgroundColor: "rgba(217, 119, 6, 0.14)" },
+        { borderColor: "#7c3aed", backgroundColor: "rgba(124, 58, 237, 0.14)" }
       ];
+      // 점수 미입력(0점 등 40 미만) 기업이 있으면 축을 0부터 시작해 차트가 음수 반지름으로 깨지지 않게 함
+      const hasLowScore = list.some(c => (c.radarScores || []).some(v => Number(v) < 40));
       radarChartInstance = new Chart(canvas.getContext("2d"), {
         type: "radar",
         data: {
@@ -1959,7 +1972,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          scales: { r: { min: 40, max: 100, ticks: { stepSize: 20 } } },
+          scales: { r: { min: hasLowScore ? 0 : 40, max: 100, ticks: { stepSize: 20 } } },
           plugins: { legend: { position: "bottom", labels: { font: { size: 13, weight: "bold" } } } }
         }
       });
