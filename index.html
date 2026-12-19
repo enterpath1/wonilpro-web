@@ -417,7 +417,9 @@
       html.dark-mode .company-card { background: #131c31; border-color: #334155; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28); }
       html.dark-mode .company-card:hover { border-color: #60a5fa; box-shadow: 0 10px 24px rgba(37, 99, 235, 0.24); }
       html.dark-mode .company-card.active { border-color: #3b82f6; background-color: #16223c; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3), 0 10px 26px rgba(37, 99, 235, 0.3); }
-      .company-card-bg-overlay { background: linear-gradient(135deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.66) 52%, rgba(255, 255, 255, 0.45) 100%); }
+      /* 라이트 모드 카드 배경: 이미지 밝기만 한 톤 낮춰 눈부심 완화(선명도 유지 · 다크 모드 미적용) */
+      html:not(.dark-mode) .company-card-bg-image { filter: brightness(0.76) contrast(1.06); }
+      html:not(.dark-mode) .company-card-bg-overlay { background: linear-gradient(135deg, rgba(248, 250, 252, 0.80) 0%, rgba(241, 245, 249, 0.64) 52%, rgba(226, 232, 240, 0.44) 100%); }
       html.dark-mode .company-card-bg-overlay { background: linear-gradient(135deg, rgba(19, 28, 49, 0.88) 0%, rgba(19, 28, 49, 0.78) 45%, rgba(19, 28, 49, 0.68) 100%); }
 
       /* ── 조직도 트리 ───────────────────────────────────────────────── */
@@ -1864,7 +1866,7 @@
         const bg = companyCardBg(c.website);
         const bgHtml = bg
           ? `<div class="absolute inset-0 pointer-events-none" aria-hidden="true">
-              <div class="absolute inset-0 bg-cover transition-transform duration-500 ease-out group-hover:scale-105" style="background-image:url('${bg.src}');background-position:${bg.pos};"></div>
+              <div class="absolute inset-0 bg-cover transition-transform duration-500 ease-out group-hover:scale-105 company-card-bg-image" style="background-image:url('${bg.src}');background-position:${bg.pos};"></div>
               <div class="absolute inset-0 company-card-bg-overlay"></div>
             </div>`
           : "";
