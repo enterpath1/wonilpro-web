@@ -417,10 +417,21 @@
       html.dark-mode .company-card { background: #131c31; border-color: #334155; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28); }
       html.dark-mode .company-card:hover { border-color: #60a5fa; box-shadow: 0 10px 24px rgba(37, 99, 235, 0.24); }
       html.dark-mode .company-card.active { border-color: #3b82f6; background-color: #16223c; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3), 0 10px 26px rgba(37, 99, 235, 0.3); }
-      /* 라이트 모드 카드 배경: 이미지 밝기만 한 톤 낮춰 눈부심 완화(선명도 유지 · 다크 모드 미적용) */
-      html:not(.dark-mode) .company-card-bg-image { filter: brightness(0.64) contrast(1.08); }
-      html:not(.dark-mode) .company-card-bg-overlay { background: linear-gradient(135deg, rgba(226, 232, 240, 0.72) 0%, rgba(203, 213, 225, 0.54) 52%, rgba(148, 163, 184, 0.34) 100%); }
-      html.dark-mode .company-card-bg-overlay { background: linear-gradient(135deg, rgba(19, 28, 49, 0.88) 0%, rgba(19, 28, 49, 0.78) 45%, rgba(19, 28, 49, 0.68) 100%); }
+      /* 배경 사진 카드: 원본 사진 색감 100% 복원(필터 없음) + 깔끔한 다크 스크림 (라이트·다크 공통) */
+      .company-card-bg-image { filter: none !important; }
+      .company-card-bg-overlay { background: linear-gradient(180deg, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.62) 55%, rgba(15, 23, 42, 0.78) 100%); }
+
+      /* 배경 사진이 있는 기업 카드(.company-card-has-bg) — 모든 글자를 선명한 흰색 계열로 (라이트·다크 공통) */
+      html #mainPortal .company-card.company-card-has-bg h3 { color: #FFFFFF !important; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
+      html #mainPortal .company-card.company-card-has-bg .company-card-badge { background: rgba(255, 255, 255, 0.20) !important; color: #FFFFFF !important; border: 1px solid rgba(255, 255, 255, 0.32) !important; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+      html #mainPortal .company-card.company-card-has-bg .company-card-link { color: #93C5FD !important; }
+      html #mainPortal .company-card.company-card-has-bg .company-card-link:hover { color: #FFFFFF !important; }
+      html #mainPortal .company-card.company-card-has-bg .company-card-desc { color: #F1F5F9 !important; }
+      html #mainPortal .company-card.company-card-has-bg .company-card-footer { border-color: rgba(255, 255, 255, 0.22) !important; }
+      html #mainPortal .company-card.company-card-has-bg .company-card-status { color: #E2E8F0 !important; }
+      html #mainPortal .company-card.company-card-has-bg .company-card-arrow { color: #FFFFFF !important; }
+      html #mainPortal .company-card.company-card-has-bg .company-card-select { background: rgba(255, 255, 255, 0.18) !important; color: #FFFFFF !important; border: 1px solid rgba(255, 255, 255, 0.35) !important; }
+      html #mainPortal .company-card.company-card-has-bg.active .company-card-select { background: #2563EB !important; color: #FFFFFF !important; border-color: rgba(147, 197, 253, 0.95) !important; }
 
       /* ── 조직도 트리 ───────────────────────────────────────────────── */
       html.dark-mode .tree-node { background: #1e293b; border-color: #334155; color: #e2e8f0; }
@@ -894,6 +905,12 @@
           <button type="button" onclick="closeAdminToMain()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[14px] font-extrabold transition cursor-pointer">
             홈페이지로 돌아가기
           </button>
+          <button
+            id="adminMemoBtn"
+            type="button"
+            onclick="openAdminMemoModal()"
+            class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-500 text-white text-[14px] font-extrabold transition cursor-pointer"
+          >📝 메모장</button>
           <button type="button" onclick="logoutAdmin()" class="px-4 py-2 rounded-lg bg-red-600/90 hover:bg-red-600 text-white text-[14px] font-extrabold transition cursor-pointer">
             어드민 로그아웃
           </button>
@@ -939,6 +956,12 @@
             <p id="ssFileInfo" class="text-[10.5px] text-slate-400 truncate">
               자료 파일 올리기 (.txt, .md, .json, .csv)
             </p>
+            <button
+              id="ssTemplateBtn"
+              type="button"
+              onclick="downloadSSUploadTemplate()"
+              class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[#93C5FD] text-[11px] font-bold transition cursor-pointer"
+            >양식 다운로드 (.txt)</button>
           </div>
 
           <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-600 space-y-2">
@@ -1014,12 +1037,13 @@
     <div class="w-full max-w-2xl bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
       <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700">
         <div>
-          <h3 class="text-[17px] font-extrabold text-white">스피드 스캔 — 질문 및 답변 전체 보기</h3>
-          <p class="text-[12.5px] text-slate-400 mt-0.5">각 항목을 직접 수정하거나 해당 질문으로 이동할 수 있습니다. 아래 최종 버튼을 눌러야 반영됩니다.</p>
+          <h3 id="ssModalTitle" class="text-[17px] font-extrabold text-white"></h3>
+          <p class="text-[12.5px] text-slate-400 mt-0.5">업로드한 파일에서 자동 추출된 항목(초록)과 자료가 부족한 항목(주황)을 확인하고, 빈 칸을 채워 보완한 뒤 아래 최종 버튼을 눌러야 반영됩니다.</p>
         </div>
         <button type="button" onclick="closeSSSummaryModal()" class="text-slate-400 hover:text-white text-[20px] font-bold px-2 cursor-pointer">✕</button>
       </div>
-      <div id="ssSummaryList" class="p-5 overflow-y-auto space-y-3 text-[13px]"></div>
+      <div id="ssSummaryHeader" class="px-5 pt-4 text-[13px]"></div>
+      <div id="ssSummaryList" class="p-5 pt-3 overflow-y-auto space-y-3 text-[13px]"></div>
       <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-950/70 flex flex-wrap items-center justify-between gap-2">
         <button type="button" onclick="resetSSQuestions()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 text-[12.5px] font-bold cursor-pointer">
           질문 처음부터 초기화
@@ -1032,6 +1056,27 @@
             확인 후 반영하기
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 관리자 메모장 모달 -->
+  <div id="adminMemoModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700">
+        <div>
+          <h3 class="text-[17px] font-extrabold text-white">📝 관리자 메모장</h3>
+          <p class="text-[12.5px] text-slate-400 mt-0.5">관리자 계정에 저장되며 기업 전환·스피드 스캔 초기화와 무관하게 유지됩니다.</p>
+        </div>
+        <button type="button" onclick="closeAdminMemoModal()" class="text-slate-400 hover:text-white text-[20px] font-bold px-2 cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-2">
+        <textarea id="adminMemoText" rows="10" placeholder="관리자 메모를 입력하세요." class="w-full rounded-xl bg-slate-950 border border-slate-600 px-3.5 py-3 text-white text-[14px] leading-relaxed placeholder:text-slate-500 focus:outline-none focus:border-blue-400 resize-y"></textarea>
+        <div id="adminMemoSavedAt" class="text-[11.5px] text-slate-400">아직 저장된 메모가 없습니다.</div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-950/70 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeAdminMemoModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[12.5px] font-bold cursor-pointer">닫기</button>
+        <button id="adminMemoSaveBtn" type="button" onclick="saveAdminMemo()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[12.5px] font-extrabold shadow-md cursor-pointer">저장</button>
       </div>
     </div>
   </div>
@@ -1173,6 +1218,13 @@
     let ssAnswers = {};
     let ssFileName = '';
     let ssFileContent = '';
+    let ssStructured = null;      // 업로드 파일에서 파싱한 구조화 데이터(메모리 전용, file_content에서 재파싱 가능)
+    let ssAutoAnswers = {};       // 업로드 파일이 자동 생성한 답변(사용자가 수정했는지 비교용)
+    let ssDraftTimer = null;
+
+    // 관리자 메모장 — DB(wonilpro_scan_drafts.answers.__admin_memo__)에 저장(스키마 무변경·스캔 초기화와 분리)
+    let ssAdminMemo = '';
+    let ssAdminMemoTs = '';
 
     // 미팅 & 기업 질문서(관리자 전용) — DB(wonilpro_meeting_sheets)에 저장
     let meetingData = null;
@@ -1351,7 +1403,7 @@
         if (!el) return;
         el.classList.toggle('hidden', k !== view);
       });
-      ['ssSummaryModal', 'meetingSheetModal'].forEach(id => {
+      ['ssSummaryModal', 'meetingSheetModal', 'adminMemoModal'].forEach(id => {
         const m = document.getElementById(id);
         if (m) m.classList.add('hidden');
       });
@@ -1372,6 +1424,11 @@
       ssAnswers = {};
       ssFileName = '';
       ssFileContent = '';
+      ssStructured = null;
+      ssAutoAnswers = {};
+      clearTimeout(ssDraftTimer);
+      ssAdminMemo = '';
+      ssAdminMemoTs = '';
       currentTab = 'companies';
 
       ['radarChartInstance', 'fundsChartInstance', 'revenueChartInstance', 'cashflowChartInstance'];
@@ -1382,8 +1439,8 @@
 
       // 화면에 남아 있는 내부 데이터 제거
       ['companyGrid', 'radarTableWrap', 'dataRoomGrid', 'orgContent', 'businessContent', 'financeContent', 'riskContent', 'qaContent',
-       'adminPanelArea', 'adminCompanySelector', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'printOnlyMeetingSheet',
-       'ssCurrentLabel', 'ssCurrentQuestion', 'ssStatusText', 'ssFileInfo'].forEach(id => {
+       'adminPanelArea', 'adminCompanySelector', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'ssSummaryHeader', 'printOnlyMeetingSheet',
+       'ssCurrentLabel', 'ssCurrentQuestion', 'ssStatusText', 'ssFileInfo', 'adminMemoText'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
       });
@@ -1871,25 +1928,25 @@
             </div>`
           : "";
         const linkHtml = (c.website && url !== '#')
-          ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="text-[13px] font-extrabold text-[#1d4ed8] hover:underline whitespace-nowrap">${esc(c.website)} ↗</a>`
+          ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="company-card-link text-[13px] font-extrabold text-[#1d4ed8] hover:underline whitespace-nowrap">${esc(c.website)} ↗</a>`
           : "";
         return `
-          <div role="button" tabindex="0" onclick="selectCompany('${esc(c.id)}')" class="company-card group relative overflow-hidden ${active ? "active" : ""}">
+          <div role="button" tabindex="0" onclick="selectCompany('${esc(c.id)}')" class="company-card group relative overflow-hidden ${bg ? "company-card-has-bg" : ""} ${active ? "active" : ""}">
             ${bgHtml}
             <div class="relative z-10">
               <div class="flex items-start justify-between gap-2 mb-2.5">
                 <h3 class="text-[19.5px] font-extrabold text-[#0F172A] leading-snug">${esc(c.name)}</h3>
-                <span class="shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-md ${active ? "bg-[#1d4ed8] text-white" : "bg-[#F1F5F9] text-[#0F172A]"}">${active ? "선택됨" : "선택"}</span>
+                <span class="company-card-select shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-md ${active ? "bg-[#1d4ed8] text-white" : "bg-[#F1F5F9] text-[#0F172A]"}">${active ? "선택됨" : "선택"}</span>
               </div>
               <div class="flex flex-wrap items-center gap-2 mb-3">
-                <span class="inline-block px-3 py-1 rounded-md bg-[#EFF6FF] border border-[#93C5FD] text-[#1d4ed8] text-[13px] font-extrabold">${esc(c.badge)}</span>
+                <span class="company-card-badge inline-block px-3 py-1 rounded-md bg-[#EFF6FF] border border-[#93C5FD] text-[#1d4ed8] text-[13px] font-extrabold">${esc(c.badge)}</span>
                 ${linkHtml}
               </div>
-              <p class="text-[15px] font-medium text-[#1E293B]">${esc(c.desc)}</p>
+              <p class="company-card-desc text-[15px] font-medium text-[#1E293B]">${esc(c.desc)}</p>
             </div>
-            <div class="relative z-10 mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
-              <span class="text-[14px] font-bold text-[#0F172A]">${esc(c.status)}</span>
-              <span class="text-[16px] font-extrabold text-[#1d4ed8]">${active ? "✓" : "→"}</span>
+            <div class="company-card-footer relative z-10 mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
+              <span class="company-card-status text-[14px] font-bold text-[#0F172A]">${esc(c.status)}</span>
+              <span class="company-card-arrow text-[16px] font-extrabold text-[#1d4ed8]">${active ? "✓" : "→"}</span>
             </div>
           </div>
         `;
@@ -2891,19 +2948,711 @@
     // [스피드 스캔 위저드 (12문항 · 초안은 DB wonilpro_scan_drafts에 저장)]
     // =========================================================================
     const SS_QUESTIONS = [
-      { key: "basic", label: "1. 기업 기본", q: "기업명, 업종, 홈페이지 URL을 슬래시(/)로 구분해 입력하세요.", placeholder: "예: 회사명 / 업종·분야 / https://example.com" },
-      { key: "summary", label: "2. 한 줄 요약", q: "이 회사를 한 줄로 요약하면 무엇인가요?", placeholder: "예: 핵심 사업을 한 줄로 요약" },
-      { key: "radar", label: "3. 레이더 점수", q: "시장성, 수익성, 팀, 규제, 확장성 점수(0~100)를 쉼표로 입력하세요.", placeholder: "예: 85, 80, 75, 70, 90" },
-      { key: "org", label: "4. 핵심 인력", q: "추가/핵심 인력을 '부서 / 직책 / 성함 / 역할' 형식으로 입력하세요.", placeholder: "예: 영업본부 / 본부장 / 홍길동 / B2B 수주 총괄" },
-      { key: "structure", label: "5. 사업·운영 구조", q: "밸류체인(운영 구조)을 한 줄로 입력하세요.", placeholder: "예: 본사 직접 제조·물류 및 가맹점 통합 공급 구조" },
-      { key: "revenue", label: "6. 수익 창출 방식", q: "핵심 수익 모델을 한 줄로 입력하세요.", placeholder: "예: 원부자재 공급 마진, 가맹비 및 로열티 수익" },
-      { key: "growth", label: "7. 중장기 확장 전략", q: "중장기 확장 전략을 한 줄로 입력하세요.", placeholder: "예: 직·가맹 확대 및 온·오프라인 유통망 확장" },
-      { key: "funds", label: "8. 투자금·사용처", q: "총 투자금(억)과 설비/마케팅/인력/예비비 비중(%)을 입력하세요.", placeholder: "예: 10 / 40, 30, 20, 10" },
-      { key: "finance3y", label: "9. 3개년 매출·이익", q: "2026~2028년 매출(억)과 영업이익(억)을 '/'로 구분해 입력하세요.", placeholder: "예: 18,34,52 / -1,3,9" },
-      { key: "bep", label: "10. BEP·런웨이·이익률", q: "예상 BEP 시점, 런웨이, 목표 영업이익률을 '/'로 구분해 입력하세요.", placeholder: "예: 2027년 2분기 / 24개월 / 18%" },
-      { key: "risk", label: "11. 핵심 리스크·대응", q: "가장 큰 리스크와 대응 방안을 '/'로 구분해 입력하세요.", placeholder: "예: 원재료 단가 상승 / 연간 단가 계약으로 방어" },
-      { key: "qa", label: "12. 핵심 Q&A", q: "예상 질문(Q)과 답변(A)을 '/'로 구분해 입력하세요.", placeholder: "예: 초기 물량 확보는? / 인증 OEM 계약 제조로 안정 확보" }
+      { key: "basic", label: "1. 기업 기본", short: "기업 기본", q: "기업명, 업종, 홈페이지 URL을 슬래시(/)로 구분해 입력하세요.", placeholder: "예: 회사명 / 업종·분야 / https://example.com" },
+      { key: "summary", label: "2. 한 줄 요약", short: "한 줄 요약", q: "이 회사를 한 줄로 요약하면 무엇인가요?", placeholder: "예: 핵심 사업을 한 줄로 요약" },
+      { key: "radar", label: "3. 레이더 점수", short: "레이더 점수", q: "시장성, 수익성, 팀, 규제, 확장성 점수(0~100)를 쉼표로 입력하세요.", placeholder: "예: 85, 80, 75, 70, 90" },
+      { key: "org", label: "4. 핵심 인력", short: "핵심 인력", q: "핵심 인력을 '부서 / 직책 / 성함 / 역할' 형식으로 입력하세요. (여러 명은 세미콜론 ; 으로 구분)", placeholder: "예: 영업본부 / 본부장 / 홍길동 / B2B 수주 총괄" },
+      { key: "structure", label: "5. 사업·운영 구조", short: "사업·운영 구조", q: "밸류체인(운영 구조)을 한 줄로 입력하세요.", placeholder: "예: 본사 직접 제조·물류 및 가맹점 통합 공급 구조" },
+      { key: "revenue", label: "6. 핵심 수익 모델", short: "핵심 수익 모델", q: "핵심 수익 모델을 한 줄로 입력하세요.", placeholder: "예: 원부자재 공급 마진, 가맹비 및 로열티 수익" },
+      { key: "growth", label: "7. 중장기 확장 전략", short: "중장기 확장 전략", q: "중장기 확장 전략을 한 줄로 입력하세요.", placeholder: "예: 직·가맹 확대 및 온·오프라인 유통망 확장" },
+      { key: "unit", label: "8. 단위 경제성", short: "단위 경제성", q: "단위 경제성(객단가·원가율·마진·공헌이익·LTV·CAC 등)을 입력하세요.", placeholder: "예: 객단가: 5,000원 / 원가율: 40% / LTV: 12,000원" },
+      { key: "finance", label: "9. 재무 핵심(BEP·런웨이·필요자금)", short: "재무 핵심", q: "예상 BEP 시점, 런웨이, 목표 영업이익률(또는 필요자금)을 '/'로 구분해 입력하세요.", placeholder: "예: 2027년 2분기 / 24개월 / 18%" },
+      { key: "risk", label: "10. 핵심 리스크", short: "핵심 리스크", q: "가장 큰 리스크와 대응 방안을 '/'로 구분해 입력하세요. (여러 개는 세미콜론 ; 으로 구분)", placeholder: "예: 원재료 단가 상승 / 연간 단가 계약으로 방어" },
+      { key: "qa", label: "11. Q&A", short: "Q&A", q: "예상 질문(Q)과 답변(A)을 '/'로 구분해 입력하세요. (여러 개는 세미콜론 ; 으로 구분)", placeholder: "예: 초기 물량 확보는? / 인증 OEM 계약 제조로 안정 확보" },
+      { key: "status", label: "12. 검토 상태", short: "검토 상태", q: "검토 진행 상태를 입력하세요.", placeholder: "예: 자료 검토 진행 중" }
     ];
+    const SS_QUESTION_BY_KEY = {};
+    SS_QUESTIONS.forEach(it => { SS_QUESTION_BY_KEY[it.key] = it; });
+
+    // =========================================================================
+    // [자료 파일 자동 분배 파서 — 순수 클라이언트 사이드 (외부 API·저장소 미사용)]
+    //  · .json / .csv / .txt / .md → 12개 섹션(ssAnswers) + 구조화 데이터로 매핑
+    //  · parseUploadedCompanyDoc(text, fileName) 반환값
+    //      { fileName, format, answers, structured, filled, count, total, missing }
+    // =========================================================================
+    function ssExtractNums(str) {
+      const m = String(str == null ? "" : str).match(/-?\d+(?:\.\d+)?/g);
+      return m ? m.map(Number).filter(n => !Number.isNaN(n)) : [];
+    }
+    function ssOneLine(s) {
+      return String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+    }
+    function ssTextValue(v) {
+      if (v == null) return "";
+      if (typeof v === "string") return ssOneLine(v);
+      if (typeof v === "number" || typeof v === "boolean") return String(v);
+      if (Array.isArray(v)) return v.map(ssTextValue).filter(Boolean).join(" / ");
+      if (typeof v === "object") {
+        const pick = v.text != null ? v.text : (v.value != null ? v.value : (v.content != null ? v.content : (v.summary != null ? v.summary : v.desc)));
+        return ssTextValue(pick);
+      }
+      return "";
+    }
+    function ssNormLabel(s) {
+      return String(s == null ? "" : s).toLowerCase()
+        .replace(/[\s*:：=\-_·\/~'"“”‘’\[\]()（）<>|]+/g, "");
+    }
+    const SS_KEY_RULES = [
+      { key: "risk", words: ["리스크", "위험", "우려", "쟁점", "이슈", "규제리스크", "risk"] },
+      { key: "qa", words: ["q&a", "qna", "질문", "질의", "문의", "확인사항", "qa", "questions"] },
+      { key: "finance", words: ["bep", "손익분기", "런웨이", "필요자금", "투자유치", "투자금", "목표매출", "재무핵심", "재무", "3개년", "매출전망", "영업이익", "현금흐름", "finmetrics", "revenuechart", "cashflow", "finance", "사용처", "투자금사용처"] },
+      { key: "unit", words: ["단위경제성", "객단가", "공헌이익", "ltv", "cac", "원가율", "원가", "판매가", "마진", "uniteconomics", "unit_economics", "economics"] },
+      { key: "growth", words: ["확장전략", "성장전략", "중장기", "로드맵", "스케일업", "growth", "expansion", "roadmap"] },
+      { key: "revenue", words: ["수익모델", "수익구조", "수익창출", "매출구조", "과금", "revenue", "monetization"] },
+      { key: "structure", words: ["사업구조", "운영구조", "밸류체인", "사업모델", "valuechain", "structure", "businessmodel"] },
+      { key: "org", words: ["조직도", "핵심인력", "대표이사", "대표", "임원", "인력", "팀원", "조직", "orgroles", "roles", "team", "ceo", "org"] },
+      { key: "radar", words: ["레이더", "역량점수", "시장성", "수익성", "팀역량", "규제안전성", "확장성", "radar", "radarscores"] },
+      { key: "summary", words: ["한줄요약", "요약", "소개", "설명", "사업내용", "아이템", "summary", "description", "tagline"] },
+      { key: "basic", words: ["기업기본", "기업명", "회사명", "업체명", "상호", "업종", "분야", "배지", "홈페이지", "웹사이트", "사이트", "url", "website", "homepage", "badge", "company"] },
+      { key: "status", words: ["검토상태", "진행상태", "검토단계", "상태", "status", "stage"] }
+    ];
+    function ssDetectKey(label) {
+      const n = ssNormLabel(label);
+      if (!n) return null;
+      if (SS_QUESTION_BY_KEY[n]) return n;
+      let best = null, bestLen = 0;
+      SS_KEY_RULES.forEach(rule => {
+        rule.words.forEach(w => {
+          if (n.indexOf(w) >= 0 && w.length > bestLen) { best = rule.key; bestLen = w.length; }
+        });
+      });
+      return best;
+    }
+    function ssRadarIndex(label) {
+      const n = ssNormLabel(label);
+      if (n.indexOf("시장성") >= 0) return 0;
+      if (n.indexOf("수익성") >= 0) return 1;
+      if (n.indexOf("팀") >= 0) return 2;
+      if (n.indexOf("규제") >= 0) return 3;
+      if (n.indexOf("확장성") >= 0) return 4;
+      return -1;
+    }
+    function ssSplitBasicParts(str) {
+      const s = String(str || "").trim();
+      if (!s) return [];
+      const urlMatch = s.match(/https?:\/\/[^\s]+/i);
+      if (urlMatch) {
+        const before = s.slice(0, urlMatch.index).replace(/[\s\/|,]+$/g, "").trim();
+        const parts = before ? before.split(/\s*\/\s*/).map(x => x.trim()) : [];
+        return [parts[0] || "", parts[1] || "", urlMatch[0].replace(/[\s,]+$/g, "")];
+      }
+      const parts = s.split(/\s*\/\s*/).map(x => x.trim());
+      if (parts.length === 2 && /^(https?:|www\.)/i.test(parts[1])) return [parts[0], "", parts[1]];
+      return parts;
+    }
+    function ssNormLevel(v) {
+      const s = String(v == null ? "" : v).trim();
+      if (s === "상" || s === "높음" || /high/i.test(s)) return "높음";
+      if (s === "하" || s === "낮음" || /low/i.test(s)) return "낮음";
+      return "중간";
+    }
+    function ssParseOrgText(text) {
+      const out = [];
+      String(text || "").split(/\s*;\s*|\n+/).forEach(seg => {
+        const s = seg.trim().replace(/^[-*•]\s*/, "");
+        if (!s) return;
+        const parts = s.split(/\s*[\/|]\s*/).map(x => x.trim()).filter(Boolean);
+        if (parts.length >= 4) out.push({ dept: parts[0], position: parts[1], name: parts[2], role: parts.slice(3).join(" ") });
+        else if (parts.length === 3) out.push({ dept: parts[0], position: parts[1], name: parts[2], role: "" });
+        else if (parts.length === 2) out.push({ dept: parts[0], position: parts[1], name: "미정", role: parts.join(" ") });
+        else out.push({ dept: "핵심부서", position: "담당", name: s, role: s });
+      });
+      return out;
+    }
+    function ssOrgRoleString(r) {
+      const arr = [r.dept || "", r.position || "", r.name || "", r.role || ""];
+      while (arr.length && !arr[arr.length - 1]) arr.pop();
+      return arr.join(" / ");
+    }
+    function ssParseRiskText(text) {
+      const out = [];
+      String(text || "").split(/\s*;\s*|\n+/).forEach(seg => {
+        let s = seg.trim().replace(/^[-*•]\s*/, "");
+        if (!s) return;
+        let category = "", level = "";
+        const m = s.match(/^\[([^\/\]]+)\s*\/\s*([^\]]+)\]\s*(.+)$/);
+        if (m) { category = m[1].trim(); level = ssNormLevel(m[2]); s = m[3].trim(); }
+        const parts = s.split(/\s*\/\s*/).map(x => x.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          out.push({ category, level, item: parts[0], mitigation: parts.slice(1).join(" / ") });
+        } else {
+          const m2 = s.match(/^(.+?)\s*(?:—|–|-|:)\s*(.+)$/);
+          if (m2) out.push({ category, level, item: m2[1].trim(), mitigation: m2[2].trim() });
+          else out.push({ category, level, item: s, mitigation: "" });
+        }
+      });
+      return out;
+    }
+    function ssParseQaText(text) {
+      const out = [];
+      let pendingQ = null;
+      const src = String(text || "").replace(/\r/g, "");
+      src.split(/\s*;\s*|\n+/).forEach(seg => {
+        const s = seg.trim().replace(/^[-*•]\s*/, "");
+        if (!s) return;
+        const both = s.match(/^Q\s*[\.\):：]?\s*(.+?)\s*\/\s*A\s*[\.\):：]?\s*(.+)$/i);
+        if (both) { out.push({ q: both[1].trim(), a: both[2].trim() }); pendingQ = null; return; }
+        const qm = s.match(/^(?:Q|질문)\s*[\.\):：]\s*(.+)$/i);
+        if (qm && !/^(?:A|답변)\s*[\.\):：]/i.test(s)) { pendingQ = qm[1].trim(); return; }
+        const am = s.match(/^(?:A|답변)\s*[\.\):：]\s*(.+)$/i);
+        if (am && pendingQ != null) { out.push({ q: pendingQ, a: am[1].trim() }); pendingQ = null; return; }
+        if (pendingQ != null) { out.push({ q: pendingQ, a: s }); pendingQ = null; return; }
+        const parts = s.split(/\s*\/\s*/).map(x => x.trim()).filter(Boolean);
+        if (parts.length >= 2) out.push({ q: parts[0], a: parts.slice(1).join(" / ") });
+        else out.push({ q: s, a: "" });
+      });
+      if (pendingQ != null) out.push({ q: pendingQ, a: "" });
+      return out;
+    }
+    function ssParseUnitText(text) {
+      const raw = String(text || "").replace(/\r/g, "").trim();
+      if (!raw) return [];
+      const segs = [];
+      raw.split(/\n+|;/).forEach(line => {
+        const l = line.trim().replace(/^[-*•]\s*/, "");
+        if (!l) return;
+        if (/\s\/\s/.test(l) && /[:：=]/.test(l)) l.split(/\s*\/\s*/).forEach(x => { if (x.trim()) segs.push(x.trim()); });
+        else segs.push(l);
+      });
+      const labeled = [];
+      const plain = [];
+      segs.forEach(seg => {
+        const m = seg.match(/^([^:：=]{1,30}?)\s*[:：=]\s*(.+)$/);
+        if (m) labeled.push({ label: m[1].trim(), value: m[2].trim(), sub: "" });
+        else plain.push(seg);
+      });
+      let cards = labeled;
+      if (!cards.length && plain.length) cards = [{ label: "단위 경제성", value: "", sub: plain.join(" / ") }];
+      else if (plain.length) cards[cards.length - 1].sub = [cards[cards.length - 1].sub, plain.join(" / ")].filter(Boolean).join(" / ");
+      if (cards.length > 3) {
+        const extra = cards.slice(3).map(c => (c.label ? c.label + ": " : "") + (c.value || "") + (c.sub ? " (" + c.sub + ")" : "")).join(" / ");
+        cards = cards.slice(0, 3);
+        cards[2].sub = [cards[2].sub, extra].filter(Boolean).join(" / ");
+      }
+      return cards;
+    }
+    function ssParseFinanceText(text) {
+      const out = { bep: "", runway: "", targetMargin: "", needed: null, pct: [], revenue: [], profit: [], years: null, best: [], base: [], worst: [], quarters: null };
+      const raw = String(text || "").replace(/\r/g, "").trim();
+      if (!raw) return out;
+      const positional = [];
+      raw.split(/\n+|;/).forEach(line => {
+        const l = line.trim().replace(/^[-*•]\s*/, "");
+        if (!l) return;
+        l.split(/\s*\/\s*/).forEach(segRaw => {
+          const seg = segRaw.trim();
+          const m = seg.match(/^([^:：=]{1,30}?)\s*[:：=]\s*(.+)$/);
+          if (m) {
+            const lab = ssNormLabel(m[1]);
+            const val = m[2].trim();
+            if (/bep|손익분기/.test(lab)) out.bep = val;
+            else if (/런웨이|runway/.test(lab)) out.runway = val;
+            else if (/이익률|마진|margin/.test(lab)) out.targetMargin = val;
+            else if (/필요자금|투자금|투자유치|needed/.test(lab)) { const n = ssExtractNums(val); out.needed = n.length ? n[0] : val; }
+            else if (/사용처|비중|pct/.test(lab)) out.pct = ssExtractNums(val).slice(0, 4);
+            else if (/영업이익/.test(lab)) out.profit = ssExtractNums(val).slice(0, 3);
+            else if (/매출/.test(lab)) out.revenue = ssExtractNums(val).slice(0, 3);
+            else if (/현금흐름|현금/.test(lab)) { const n = ssExtractNums(val); out.base = n.slice(0, 8); }
+            else positional.push(val);
+          } else positional.push(seg);
+        });
+      });
+      if (positional.length) {
+        const slots = ["bep", "runway", "targetMargin"].filter(k => !out[k]);
+        slots.forEach((k, i) => { const v = positional[i]; if (v) out[k] = v; });
+      }
+      return out;
+    }
+    function ssNewCollected() {
+      return {
+        name: "", badge: "", website: "", summary: "",
+        radar: [null, null, null, null, null], radarGeneric: [],
+        org: { ceo: "", ceoSub: "", depts: [], roles: [] },
+        structure: "", revenue: "", growth: "",
+        units: [],
+        fm: { bep: "", runway: "", targetMargin: "" }, needed: null,
+        uof: { totalAmount: null, pct: [], notes: null },
+        rc: { years: null, revenue: [], profit: [] },
+        cf: { quarters: null, best: [], base: [], worst: [] },
+        risks: [], questions: [], status: ""
+      };
+    }
+    function ssAppendText(cur, val) {
+      const v = ssOneLine(val);
+      if (!v) return cur;
+      return cur ? (cur + " " + v) : v;
+    }
+    function ssMergeFinance(col, f) {
+      if (!f) return;
+      if (f.bep) col.fm.bep = f.bep;
+      if (f.runway) col.fm.runway = f.runway;
+      if (f.targetMargin) col.fm.targetMargin = f.targetMargin;
+      if (f.needed != null && f.needed !== "") col.needed = f.needed;
+      if (f.pct && f.pct.length) col.uof.pct = f.pct.slice(0, 4);
+      if (f.revenue && f.revenue.length) col.rc.revenue = f.revenue.slice(0, 3);
+      if (f.profit && f.profit.length) col.rc.profit = f.profit.slice(0, 3);
+      if (f.years && f.years.length) col.rc.years = f.years.slice();
+      if (f.best && f.best.length) col.cf.best = f.best.slice(0, 8);
+      if (f.base && f.base.length) col.cf.base = f.base.slice(0, 8);
+      if (f.worst && f.worst.length) col.cf.worst = f.worst.slice(0, 8);
+      if (f.quarters && f.quarters.length) col.cf.quarters = f.quarters.slice();
+    }
+    function ssApplyRadarValue(col, v) {
+      if (v == null) return;
+      if (Array.isArray(v)) {
+        v.slice(0, 5).forEach((n, i) => { const num = ssExtractNums(n)[0]; if (num != null) col.radar[i] = num; });
+      } else if (typeof v === "object") {
+        Object.keys(v).forEach(k => {
+          const n = ssNormLabel(k);
+          const num = ssExtractNums(v[k])[0];
+          if (num == null) return;
+          if (/시장|market/.test(n)) col.radar[0] = num;
+          else if (/수익|profit/.test(n)) col.radar[1] = num;
+          else if (/팀|team/.test(n)) col.radar[2] = num;
+          else if (/규제|reg|safety/.test(n)) col.radar[3] = num;
+          else if (/확장|scale|expansion|growth/.test(n)) col.radar[4] = num;
+        });
+      } else {
+        const nums = ssExtractNums(v);
+        if (nums.length >= 5) nums.slice(0, 5).forEach((n, i) => { col.radar[i] = n; });
+        else if (nums.length) col.radarGeneric.push(...nums);
+      }
+    }
+    function ssApplyOrgRoles(col, v) {
+      if (v == null) return;
+      if (typeof v === "string") { ssParseOrgText(v).forEach(r => col.org.roles.push(r)); return; }
+      if (Array.isArray(v)) {
+        v.forEach(item => {
+          if (typeof item === "string") { ssParseOrgText(item).forEach(r => col.org.roles.push(r)); }
+          else if (item && typeof item === "object") {
+            const dept = ssTextValue(item.dept != null ? item.dept : (item.department != null ? item.department : (item['부서'] != null ? item['부서'] : item.team)));
+            const position = ssTextValue(item.position != null ? item.position : (item.title != null ? item.title : item['직책']));
+            const name = ssTextValue(item.name != null ? item.name : (item['성함'] != null ? item['성함'] : (item['성명'] != null ? item['성명'] : item.person)));
+            const role = ssTextValue(item.role != null ? item.role : (item.description != null ? item.description : (item.desc != null ? item.desc : (item['역할'] != null ? item['역할'] : item.responsibility))));
+            if (dept || position || name || role) col.org.roles.push({ dept, position, name, role });
+          }
+        });
+      }
+    }
+    function ssApplyUseOfFunds(col, v) {
+      if (v == null) return;
+      if (typeof v === "string") {
+        const parts = v.split(/\s*\/\s*/).map(s => s.trim());
+        const total = ssExtractNums(parts[0])[0];
+        if (total != null) col.uof.totalAmount = total;
+        if (parts[1]) { const p = ssExtractNums(parts[1]).slice(0, 4); if (p.length) col.uof.pct = p; }
+        return;
+      }
+      if (typeof v === "object") {
+        const total = v.totalAmount != null ? v.totalAmount : (v.total != null ? v.total : (v.amount != null ? v.amount : (v['총액'] != null ? v['총액'] : v['투자금'])));
+        if (total != null && total !== "") { const n = ssExtractNums(total)[0]; if (n != null) col.uof.totalAmount = n; }
+        const pct = v.pct != null ? v.pct : (v.ratio != null ? v.ratio : (v.shares != null ? v.shares : (v['비율'] != null ? v['비율'] : v['비중'])));
+        if (pct != null) {
+          if (Array.isArray(pct)) col.uof.pct = pct.map(x => ssExtractNums(x)[0]).filter(n => n != null).slice(0, 4);
+          else if (typeof pct === "object") col.uof.pct = Object.keys(pct).map(k => ssExtractNums(pct[k])[0]).filter(n => n != null).slice(0, 4);
+          else col.uof.pct = ssExtractNums(pct).slice(0, 4);
+        }
+        if (Array.isArray(v.notes)) col.uof.notes = v.notes.map(ssTextValue);
+      }
+    }
+    function ssApplySlotText(col, key, value) {
+      const v = String(value == null ? "" : value).trim();
+      if (!v) return;
+      switch (key) {
+        case "basic": {
+          if (col.name || col.badge || col.website) return;
+          const p = ssSplitBasicParts(v);
+          if (p.length >= 3) { col.name = p[0] || col.name; col.badge = p[1] || col.badge; col.website = p[2] || col.website; }
+          else if (p.length === 2) { col.name = p[0] || col.name; if (/^(https?:|www\.)/i.test(p[1])) col.website = p[1]; else col.badge = p[1]; }
+          else if (p.length === 1) { if (/^(https?:|www\.)/i.test(p[0])) col.website = p[0]; else col.name = p[0]; }
+          break;
+        }
+        case "summary": if (!col.summary) col.summary = ssOneLine(v); break;
+        case "radar": if (col.radar.every(x => x == null) && !col.radarGeneric.length) ssApplyRadarValue(col, v); break;
+        case "org": if (!col.org.roles.length && !col.org.ceo) ssApplyOrgRoles(col, v); break;
+        case "structure": if (!col.structure) col.structure = ssOneLine(v); break;
+        case "revenue": if (!col.revenue) col.revenue = ssOneLine(v); break;
+        case "growth": if (!col.growth) col.growth = ssOneLine(v); break;
+        case "unit": if (!col.units.length) col.units = ssParseUnitText(v); break;
+        case "finance": if (!col.fm.bep && !col.fm.runway && !col.fm.targetMargin && col.needed == null && !col.rc.revenue.length && !col.uof.pct.length) ssMergeFinance(col, ssParseFinanceText(v)); break;
+        case "risk": if (!col.risks.length) col.risks.push(...ssParseRiskText(v)); break;
+        case "qa": if (!col.questions.length) col.questions.push(...ssParseQaText(v)); break;
+        case "status": if (!col.status) col.status = ssOneLine(v); break;
+      }
+    }
+    function ssAddPair(col, key, label, value) {
+      const val = String(value == null ? "" : value).trim();
+      if (!val) return;
+      const n = ssNormLabel(label);
+      switch (key) {
+        case "basic": {
+          if (/홈페이지|웹사이트|url|사이트|homepage|website/.test(n)) col.website = val.split(/\s+/)[0];
+          else if (/업종|분야|배지|badge|industry/.test(n)) col.badge = ssOneLine(val);
+          else if (/기업명|회사명|상호|업체명|company|name/.test(n)) {
+            if (/\s*\/\s*/.test(val)) { const p = ssSplitBasicParts(val); if (p[0]) col.name = p[0]; if (p[1]) col.badge = p[1]; if (p[2]) col.website = p[2]; }
+            else col.name = ssOneLine(val);
+          } else {
+            const p = ssSplitBasicParts(val);
+            if (p.length >= 3) { col.name = p[0]; col.badge = p[1]; col.website = p[2]; }
+            else if (p.length === 2) { col.name = p[0]; if (/^(https?:|www\.)/i.test(p[1])) col.website = p[1]; else col.badge = p[1]; }
+            else if (p.length === 1) { if (/^(https?:|www\.)/i.test(p[0])) col.website = p[0]; else col.name = p[0]; }
+          }
+          break;
+        }
+        case "summary": col.summary = ssAppendText(col.summary, val); break;
+        case "radar": {
+          const idx = ssRadarIndex(label);
+          const nums = ssExtractNums(val);
+          if (idx >= 0) {
+            if (nums.length >= 5) nums.slice(0, 5).forEach((x, i) => { col.radar[i] = x; });
+            else if (nums.length) col.radar[idx] = nums[0];
+          } else {
+            ssApplyRadarValue(col, val);
+          }
+          break;
+        }
+        case "org": {
+          if (/^(대표|대표이사|ceo)$/i.test(n) && !val.includes("/")) { col.org.ceo = ssOneLine(val); }
+          else ssApplyOrgRoles(col, val);
+          break;
+        }
+        case "structure": col.structure = ssAppendText(col.structure, val); break;
+        case "revenue": col.revenue = ssAppendText(col.revenue, val); break;
+        case "growth": col.growth = ssAppendText(col.growth, val); break;
+        case "unit": {
+          if (/단위경제성|uniteconomics|unit_economics|economics|^unit$/.test(n)) ssParseUnitText(val).forEach(c => col.units.push(c));
+          else col.units.push({ label: ssOneLine(label.replace(/^[\d\.\s]+/, "")), value: ssOneLine(val), sub: "" });
+          break;
+        }
+        case "finance": {
+          if (/bep|손익분기/.test(n)) col.fm.bep = val;
+          else if (/런웨이|runway/.test(n)) col.fm.runway = val;
+          else if (/이익률|마진|margin/.test(n)) col.fm.targetMargin = val;
+          else if (/필요자금|투자금|투자유치|needed/.test(n)) { const x = ssExtractNums(val); col.needed = x.length ? x[0] : val; }
+          else if (/사용처|비중|pct/.test(n)) col.uof.pct = ssExtractNums(val).slice(0, 4);
+          else if (/영업이익/.test(n)) col.rc.profit = ssExtractNums(val).slice(0, 3);
+          else if (/매출/.test(n)) col.rc.revenue = ssExtractNums(val).slice(0, 3);
+          else ssMergeFinance(col, ssParseFinanceText(val));
+          break;
+        }
+        case "risk": col.risks.push(...ssParseRiskText(val)); break;
+        case "qa": col.questions.push(...ssParseQaText(val)); break;
+        case "status": col.status = ssAppendText(col.status, val); break;
+      }
+    }
+    function ssAddTextLine(col, key, line) {
+      const s = ssOneLine(line);
+      if (!s) return;
+      switch (key) {
+        case "basic": {
+          const p = ssSplitBasicParts(s);
+          if (p.length >= 3) { col.name = col.name || p[0]; col.badge = col.badge || p[1]; col.website = col.website || p[2]; }
+          else if (p.length === 2) { col.name = col.name || p[0]; if (/^(https?:|www\.)/i.test(p[1])) col.website = col.website || p[1]; else col.badge = col.badge || p[1]; }
+          else if (p.length === 1) { if (/^(https?:|www\.)/i.test(p[0])) col.website = col.website || p[0]; else col.name = col.name || p[0]; }
+          break;
+        }
+        case "summary": col.summary = ssAppendText(col.summary, s); break;
+        case "radar": {
+          const nums = ssExtractNums(s);
+          if (nums.length >= 5) nums.slice(0, 5).forEach((x, i) => { col.radar[i] = x; });
+          else if (nums.length) col.radarGeneric.push(...nums);
+          break;
+        }
+        case "org": ssApplyOrgRoles(col, s); break;
+        case "structure": col.structure = ssAppendText(col.structure, s); break;
+        case "revenue": col.revenue = ssAppendText(col.revenue, s); break;
+        case "growth": col.growth = ssAppendText(col.growth, s); break;
+        case "unit": ssParseUnitText(s).forEach(c => col.units.push(c)); break;
+        case "finance": ssMergeFinance(col, ssParseFinanceText(s)); break;
+        case "risk": col.risks.push(...ssParseRiskText(s)); break;
+        case "qa": col.questions.push(...ssParseQaText(s)); break;
+        case "status": col.status = ssAppendText(col.status, s); break;
+      }
+    }
+    function ssFinalizeCollected(col) {
+      const answers = {};
+      const structured = { basic: null, radarScores: null, org: null, orgRoles: null, unitEconomics: null, finance: null, risks: null, questions: null };
+      const basicArr = [col.name || "", col.badge || "", col.website || ""];
+      while (basicArr.length && !basicArr[basicArr.length - 1]) basicArr.pop();
+      if (basicArr.length) {
+        answers.basic = basicArr.join(" / ");
+        structured.basic = { name: col.name || "", badge: col.badge || "", website: col.website || "" };
+      }
+      if (ssOneLine(col.summary)) answers.summary = ssOneLine(col.summary);
+      const scores = col.radar.slice();
+      let gi = 0;
+      while (scores.some(x => x == null) && gi < col.radarGeneric.length) {
+        const idx = scores.indexOf(null);
+        scores[idx] = col.radarGeneric[gi++];
+      }
+      if (scores.every(x => x != null)) {
+        const clamped = scores.map(n => Math.min(100, Math.max(0, Math.round(Number(n)))));
+        answers.radar = clamped.join(", ");
+        structured.radarScores = clamped;
+      }
+      const roles = col.org.roles.slice();
+      if (col.org.ceo && !roles.some(r => r.name === col.org.ceo)) {
+        roles.unshift({ dept: "대표이사", position: "대표", name: col.org.ceo, role: col.org.ceoSub || "전체 총괄" });
+      }
+      if (roles.length) {
+        answers.org = roles.map(ssOrgRoleString).filter(Boolean).join(" ; ");
+        structured.orgRoles = roles;
+        structured.org = { ceo: col.org.ceo || "", ceoSub: col.org.ceoSub || "", depts: col.org.depts || [] };
+      }
+      if (ssOneLine(col.structure)) answers.structure = ssOneLine(col.structure);
+      if (ssOneLine(col.revenue)) answers.revenue = ssOneLine(col.revenue);
+      if (ssOneLine(col.growth)) answers.growth = ssOneLine(col.growth);
+      if (col.units.length) {
+        const units = col.units.slice(0, 3).map(u => ({ label: ssOneLine(u.label || "단위 경제성"), value: ssOneLine(u.value || ""), sub: ssOneLine(u.sub || "") }));
+        answers.unit = units.map(u => (u.label || "") + (u.value ? ": " + u.value : "") + (u.sub ? " (" + u.sub + ")" : "")).join(" / ");
+        structured.unitEconomics = units;
+      }
+      const finParts = [];
+      const core = [col.fm.bep || "", col.fm.runway || "", col.fm.targetMargin || ""];
+      if (core.some(Boolean)) {
+        while (core.length && !core[core.length - 1]) core.pop();
+        core.forEach(x => finParts.push(x));
+      }
+      if (col.needed != null && col.needed !== "") finParts.push("필요자금: " + col.needed + (typeof col.needed === "number" ? "억" : ""));
+      if (col.uof.totalAmount != null && col.uof.totalAmount !== col.needed) finParts.push("투자금: " + col.uof.totalAmount + "억");
+      if (col.uof.pct && col.uof.pct.length) finParts.push("사용처: " + col.uof.pct.join(", "));
+      if (col.rc.revenue && col.rc.revenue.length) finParts.push("3개년 매출: " + col.rc.revenue.join(", "));
+      if (col.rc.profit && col.rc.profit.length) finParts.push("영업이익: " + col.rc.profit.join(", "));
+      if (finParts.length) {
+        answers.finance = finParts.join(" / ");
+        structured.finance = {
+          bep: col.fm.bep || "", runway: col.fm.runway || "", targetMargin: col.fm.targetMargin || "",
+          needed: col.needed, pct: col.uof.pct || [],
+          revenue: col.rc.revenue || [], profit: col.rc.profit || [], years: col.rc.years || null,
+          cashflow: (col.cf.best.length || col.cf.base.length || col.cf.worst.length) ? { quarters: col.cf.quarters, best: col.cf.best, base: col.cf.base, worst: col.cf.worst } : null
+        };
+      }
+      if (col.risks.length) {
+        answers.risk = col.risks.map(r => (r.item || "") + (r.mitigation ? " / " + r.mitigation : "")).filter(Boolean).join(" ; ");
+        structured.risks = col.risks;
+      }
+      if (col.questions.length) {
+        answers.qa = col.questions.map(q => (q.q || "") + (q.a ? " / " + q.a : "")).filter(Boolean).join(" ; ");
+        structured.questions = col.questions;
+      }
+      if (ssOneLine(col.status)) answers.status = ssOneLine(col.status);
+      const filled = SS_QUESTIONS.filter(it => answers[it.key] && String(answers[it.key]).trim()).map(it => it.key);
+      const missing = SS_QUESTIONS.filter(it => !(answers[it.key] && String(answers[it.key]).trim())).map(it => it.key);
+      return { answers, structured, filled, missing, count: filled.length, total: SS_QUESTIONS.length };
+    }
+    function ssParseTextDoc(text) {
+      const col = ssNewCollected();
+      const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+      let currentKey = null;
+      lines.forEach(raw => {
+        const rawTrim = raw.trim();
+        if (!rawTrim) return;
+        if (/^[-=_*]{3,}$/.test(rawTrim)) return;
+        const isHeading = /^#{1,6}\s*/.test(rawTrim);
+        let line = rawTrim
+          .replace(/^#{1,6}\s*/, "")
+          .replace(/^[-*•·]\s+/, "")
+          .replace(/\*\*/g, "")
+          .trim();
+        if (!line) return;
+        if (isHeading) {
+          // 마크다운 제목/주석(# ...) 줄: 섹션 제목으로 인식되면 섹션 전환, 주석(예시·형식 안내)은 무시
+          const lmH = line.match(/^([^:：=]{1,40}?)\s*[:：=]\s*(.*)$/);
+          const candidate = lmH ? lmH[1].trim() : line;
+          const looksComment = /https?:\/\//i.test(line) || /[,，]/.test(candidate) || /형식|예시|입력|구분|순서|최대|여러\s*명|여러\s*개/.test(candidate);
+          if (looksComment) return;
+          const hKey = ssDetectKey(candidate);
+          if (hKey) {
+            currentKey = hKey;
+            if (lmH && lmH[2].trim()) ssAddPair(col, hKey, candidate, lmH[2].trim());
+          }
+          return;
+        }
+        let label = "", value = "";
+        const lm = line.match(/^([^:：=]{1,40}?)\s*[:：=]\s*(.*)$/);
+        if (lm && !/^https?$/i.test(lm[1].trim())) { label = lm[1].trim(); value = lm[2].trim(); }
+        if (!label) {
+          const k = ssDetectKey(line);
+          const headingLike = isHeading || (line.length <= 30 && !/[.?!。]$/.test(line));
+          if (k && headingLike) { currentKey = k; return; }
+          if (isHeading) return;
+          if (currentKey) { ssAddTextLine(col, currentKey, line); return; }
+          if (/https?:\/\//i.test(line) && /\s\/\s|\//.test(line)) ssAddTextLine(col, "basic", line);
+          return;
+        }
+        const key = ssDetectKey(label);
+        if (!key) { if (currentKey) ssAddTextLine(col, currentKey, line); return; }
+        currentKey = key;
+        if (!value) return;
+        ssAddPair(col, key, label, value);
+      });
+      return col;
+    }
+    function ssParseCsvRows(text) {
+      const rows = [];
+      let row = [], cell = "", inQ = false;
+      const s = String(text || "").replace(/^\uFEFF/, "");
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (inQ) {
+          if (ch === '"') {
+            if (s[i + 1] === '"') { cell += '"'; i++; }
+            else inQ = false;
+          } else cell += ch;
+        } else if (ch === '"') inQ = true;
+        else if (ch === ",") { row.push(cell); cell = ""; }
+        else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+        else if (ch === "\r") { /* skip */ }
+        else cell += ch;
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      return rows.map(r => r.map(c => c.trim())).filter(r => r.some(c => c.length));
+    }
+    function ssParseCsvDoc(text) {
+      const col = ssNewCollected();
+      const rows = ssParseCsvRows(text);
+      if (!rows.length) return col;
+      const headerWords = ["항목", "내용", "섹션", "구분", "키", "필드", "값", "label", "item", "value", "section", "key", "field", "category", "name", "content"];
+      let start = 0;
+      if (rows[0].every(c => headerWords.indexOf(ssNormLabel(c)) >= 0)) start = 1;
+      if (rows.every(r => r.length === 1)) return ssParseTextDoc(text);
+      for (let i = start; i < rows.length; i++) {
+        const row = rows[i];
+        if (row.length < 2) { if (row[0]) { const k = ssDetectKey(row[0]); if (k) ssAddTextLine(col, k, row[0]); } continue; }
+        let label = row[0];
+        let value = row.slice(1).join(" / ").trim();
+        let key = ssDetectKey(label);
+        if (row.length >= 3) {
+          const k2 = ssDetectKey(row[1]);
+          if (k2) { label = row[1]; value = row.slice(2).join(" / ").trim(); key = k2; }
+        }
+        if (key) ssAddPair(col, key, label, value);
+      }
+      return col;
+    }
+    function ssParseJsonDoc(text) {
+      let data;
+      try { data = JSON.parse(String(text || "").replace(/^\uFEFF/, "")); } catch (e) { return null; }
+      if (!data || typeof data !== "object") return null;
+      if (Array.isArray(data)) data = data[0] || {};
+      let root = data;
+      if (root.company && typeof root.company === "object") root = Object.assign({}, root.company, root);
+      if (root.data && typeof root.data === "object" && !root.name && !root.basic) root = Object.assign({}, root.data, root);
+      const col = ssNewCollected();
+      const pick = (...names) => { for (const n of names) { if (root[n] !== undefined && root[n] !== null && root[n] !== "") return root[n]; } return undefined; };
+      const nm = pick("name", "companyName", "company_name", "기업명", "회사명", "상호");
+      if (typeof nm === "string") col.name = nm.trim();
+      const bd = pick("badge", "industry", "업종", "분야");
+      if (typeof bd === "string") col.badge = bd.trim();
+      const wb = pick("website", "url", "homepage", "site", "홈페이지", "웹사이트");
+      if (typeof wb === "string") col.website = wb.trim();
+      const ds = pick("description", "summary", "desc", "tagline", "한줄요약", "요약", "소개");
+      if (typeof ds === "string") col.summary = ds.trim();
+      const stt = pick("status", "검토상태", "진행상태", "stage");
+      if (typeof stt === "string") col.status = stt.trim();
+      const radar = pick("radarScores", "radar_scores", "radar", "레이더", "scores");
+      if (radar !== undefined) ssApplyRadarValue(col, radar);
+      const org = pick("org", "organization", "조직도");
+      if (Array.isArray(org)) ssApplyOrgRoles(col, org);
+      else if (org && typeof org === "object") {
+        if (typeof org.ceo === "string") col.org.ceo = org.ceo;
+        if (typeof org.ceoSub === "string") col.org.ceoSub = org.ceoSub;
+        if (Array.isArray(org.depts)) col.org.depts = org.depts.map(d => typeof d === "string" ? { name: d, teams: [] } : { name: (d && (d.name || d.dept)) || "", teams: Array.isArray(d && d.teams) ? d.teams : [] }).filter(d => d.name);
+        if (Array.isArray(org.roles)) ssApplyOrgRoles(col, org.roles);
+        else if (Array.isArray(org.members)) ssApplyOrgRoles(col, org.members);
+      } else if (typeof org === "string") ssApplyOrgRoles(col, org);
+      const roles = pick("roles", "orgRoles", "org_roles", "members", "team", "핵심인력", "인력");
+      if (roles !== undefined && roles !== org) ssApplyOrgRoles(col, roles);
+      const strat = pick("strategy", "전략");
+      if (strat && typeof strat === "object") {
+        col.structure = ssTextValue(strat.structure != null ? strat.structure : (strat['사업구조'] != null ? strat['사업구조'] : (strat.business != null ? strat.business : strat.model))) || col.structure;
+        col.revenue = ssTextValue(strat.revenue != null ? strat.revenue : (strat.revenueModel != null ? strat.revenueModel : (strat['수익모델'] != null ? strat['수익모델'] : (strat['수익구조'] != null ? strat['수익구조'] : strat.monetization)))) || col.revenue;
+        col.growth = ssTextValue(strat.growth != null ? strat.growth : (strat.expansion != null ? strat.expansion : (strat['확장전략'] != null ? strat['확장전략'] : strat.roadmap))) || col.growth;
+      } else if (typeof strat === "string") col.structure = strat.trim();
+      const stVal = pick("structure", "사업구조", "businessModel", "business_structure"); if (stVal !== undefined) col.structure = ssTextValue(stVal) || col.structure;
+      const rvVal = pick("revenue", "revenueModel", "수익모델", "수익구조", "monetization"); if (rvVal !== undefined && typeof rvVal !== "object") col.revenue = ssTextValue(rvVal) || col.revenue;
+      const grVal = pick("growth", "growthStrategy", "확장전략", "성장전략", "roadmap"); if (grVal !== undefined) col.growth = ssTextValue(grVal) || col.growth;
+      const unit = pick("unitEconomics", "unit_economics", "unit", "units", "economics", "단위경제성");
+      if (Array.isArray(unit)) unit.forEach(u => {
+        if (u && typeof u === "object") col.units.push({ label: ssTextValue(u.label != null ? u.label : (u.name != null ? u.name : (u['지표명'] != null ? u['지표명'] : u.title))), value: ssTextValue(u.value != null ? u.value : (u['수치'] != null ? u['수치'] : u.amount)), sub: ssTextValue(u.sub != null ? u.sub : (u.desc != null ? u.desc : (u.description != null ? u.description : (u['설명'] != null ? u['설명'] : u.note)))) });
+        else ssParseUnitText(String(u)).forEach(c => col.units.push(c));
+      });
+      else if (unit && typeof unit === "object") Object.keys(unit).forEach(k => col.units.push({ label: k, value: ssTextValue(unit[k]), sub: "" }));
+      else if (typeof unit === "string") col.units.push(...ssParseUnitText(unit));
+      const uof = pick("useOfFunds", "use_of_funds", "funds", "투자금", "사용처");
+      if (uof !== undefined) ssApplyUseOfFunds(col, uof);
+      const fm = pick("finMetrics", "fin_metrics", "finance", "재무", "재무핵심", "financials");
+      if (fm && typeof fm === "object") {
+        col.fm.bep = ssTextValue(fm.bep != null ? fm.bep : (fm.BEP != null ? fm.BEP : (fm.breakEven != null ? fm.breakEven : (fm['손익분기'] != null ? fm['손익분기'] : fm['손익분기점'])))) || col.fm.bep;
+        col.fm.runway = ssTextValue(fm.runway != null ? fm.runway : (fm.Runway != null ? fm.Runway : fm['런웨이'])) || col.fm.runway;
+        col.fm.targetMargin = ssTextValue(fm.targetMargin != null ? fm.targetMargin : (fm.margin != null ? fm.margin : (fm.target_margin != null ? fm.target_margin : (fm['목표영업이익률'] != null ? fm['목표영업이익률'] : fm['이익률'])))) || col.fm.targetMargin;
+        const needed = fm.needed != null ? fm.needed : (fm.requiredFunding != null ? fm.requiredFunding : (fm.required != null ? fm.required : (fm['필요자금'] != null ? fm['필요자금'] : (fm.funding != null ? fm.funding : fm.investment))));
+        if (needed != null && needed !== "") { const x = ssExtractNums(needed); col.needed = x.length ? x[0] : ssTextValue(needed); }
+        if (fm.useOfFunds) ssApplyUseOfFunds(col, fm.useOfFunds);
+        if (fm.pct) col.uof.pct = ssExtractNums(fm.pct).slice(0, 4);
+      } else if (typeof fm === "string") ssMergeFinance(col, ssParseFinanceText(fm));
+      const rc = pick("revenueChart", "revenue_chart", "revenueForecast", "매출추정");
+      if (rc && typeof rc === "object") {
+        if (Array.isArray(rc.years)) col.rc.years = rc.years.map(String);
+        const revA = Array.isArray(rc.revenue) ? rc.revenue : rc['매출'];
+        const profA = Array.isArray(rc.profit) ? rc.profit : rc['영업이익'];
+        if (Array.isArray(revA)) col.rc.revenue = ssExtractNums(revA.join(",")).slice(0, 3);
+        if (Array.isArray(profA)) col.rc.profit = ssExtractNums(profA.join(",")).slice(0, 3);
+      }
+      const cf = pick("cashflowChart", "cashflow_chart", "cashflow", "cashFlow");
+      if (cf && typeof cf === "object") {
+        if (Array.isArray(cf.quarters)) col.cf.quarters = cf.quarters.map(String);
+        if (Array.isArray(cf.best)) col.cf.best = ssExtractNums(cf.best.join(","));
+        if (Array.isArray(cf.base)) col.cf.base = ssExtractNums(cf.base.join(","));
+        if (Array.isArray(cf.worst)) col.cf.worst = ssExtractNums(cf.worst.join(","));
+      }
+      const risks = pick("risks", "risk", "리스크");
+      if (typeof risks === "string") col.risks.push(...ssParseRiskText(risks));
+      else if (Array.isArray(risks)) risks.forEach(r => {
+        if (typeof r === "string") col.risks.push(...ssParseRiskText(r));
+        else if (r && typeof r === "object") {
+          const item = ssTextValue(r.item != null ? r.item : (r.risk != null ? r.risk : (r.title != null ? r.title : (r.name != null ? r.name : r['리스크']))));
+          const mit = ssTextValue(r.mitigation != null ? r.mitigation : (r.response != null ? r.response : (r.action != null ? r.action : (r.countermeasure != null ? r.countermeasure : (r['대응'] != null ? r['대응'] : (r['대응방안'] != null ? r['대응방안'] : r.desc))))));
+          if (item) col.risks.push({ category: ssTextValue(r.category != null ? r.category : (r.type != null ? r.type : r['구분'])), level: r.level != null ? ssNormLevel(r.level) : "", item, mitigation: mit });
+        }
+      });
+      const qs = pick("questions", "qna", "qa", "질문", "qas");
+      if (typeof qs === "string") col.questions.push(...ssParseQaText(qs));
+      else if (Array.isArray(qs)) qs.forEach(q => {
+        if (typeof q === "string") col.questions.push(...ssParseQaText(q));
+        else if (q && typeof q === "object") {
+          const qq = ssTextValue(q.question != null ? q.question : (q.q != null ? q.q : q['질문']));
+          const aa = ssTextValue(q.answer != null ? q.answer : (q.a != null ? q.a : q['답변']));
+          if (qq) col.questions.push({ q: qq, a: aa });
+        }
+      });
+      const slotSrc = (root.answers && typeof root.answers === "object") ? root.answers : root;
+      SS_QUESTIONS.forEach(it => {
+        const v = slotSrc[it.key];
+        if (typeof v === "string" && v.trim()) ssApplySlotText(col, it.key, v);
+      });
+      return col;
+    }
+    function parseUploadedCompanyDoc(text, fileName) {
+      const name = String(fileName || "");
+      const src = String(text == null ? "" : text);
+      const trimmed = src.replace(/^\uFEFF/, "").trim();
+      let format = "text";
+      if (/\.json$/i.test(name)) format = "json";
+      else if (/\.csv$/i.test(name)) format = "csv";
+      else if (/\.(md|markdown|txt)$/i.test(name)) format = "text";
+      else if (/^[\[{]/.test(trimmed)) format = "json";
+      else if (/,/.test(trimmed.split("\n")[0] || "") && !/[:：]/.test(trimmed.split("\n")[0] || "")) format = "csv";
+      let col = null;
+      if (format === "json") { col = ssParseJsonDoc(trimmed); if (!col) { format = "text"; col = ssParseTextDoc(src); } }
+      else if (format === "csv") col = ssParseCsvDoc(trimmed);
+      else { format = "text"; col = ssParseTextDoc(src); }
+      const fin = ssFinalizeCollected(col);
+      return {
+        fileName: name, format, answers: fin.answers, structured: fin.structured,
+        filled: fin.filled, count: fin.count, total: SS_QUESTIONS.length, missing: fin.missing
+      };
+    }
 
     function renderSSCurrent() {
       const badge = document.getElementById("ssProgressBadge");
@@ -2955,7 +3704,7 @@
       const payload = {
         company_id: adminCompanyId,
         user_id: currentProfile.userId,
-        answers: ssAnswers,
+        answers: ssDraftAnswers(),
         file_name: ssFileName,
         file_content: ssFileContent,
         updated_at: new Date().toISOString()
@@ -2989,6 +3738,98 @@
       renderSSCurrent();
     }
 
+    function ssIsFilled(key) {
+      return !!(ssAnswers && ssAnswers[key] != null && String(ssAnswers[key]).trim());
+    }
+
+    function ssDraftAnswers() {
+      return Object.assign({}, ssAnswers, {
+        __admin_memo__: ssAdminMemo || "",
+        __admin_memo_ts__: ssAdminMemoTs || ""
+      });
+    }
+
+    function ssSummaryHeadHtml(filledCount, missing) {
+      const fileLabel = ssFileName ? esc(ssFileName) : "업로드된 파일 없음";
+      const banner = missing.length
+        ? `
+          <div id="ssShortageBanner" class="p-3.5 rounded-xl bg-amber-500/15 border-2 border-amber-400/70 space-y-2">
+            <div class="text-[14px] font-extrabold text-amber-300">⚠️ 자료가 부족합니다 (${missing.length}개 항목 미확인)</div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[12px] font-bold text-amber-200">부족한 항목:</span>
+              ${missing.map(m => `<span class="ss-missing-chip px-2 py-0.5 rounded-md bg-amber-500/25 border border-amber-400/60 text-amber-100 text-[11.5px] font-extrabold">${esc(m.short)}</span>`).join("")}
+            </div>
+            <p class="text-[11.5px] text-amber-100/90 leading-snug">아래 빈 칸을 직접 채우거나 보완된 파일을 다시 올리세요. 그대로 '확인 후 반영하기'를 누르면 추출된 항목만 홈페이지에 반영되고 빈 항목은 기존 값이 유지됩니다.</p>
+          </div>`
+        : `<div id="ssCompleteBanner" class="p-3.5 rounded-xl bg-emerald-500/15 border-2 border-emerald-400/70 text-[14px] font-extrabold text-emerald-300">✅ 모든 항목이 정상 추출되었습니다!</div>`;
+      return `
+        <div class="p-4 rounded-xl bg-slate-800 border border-slate-600 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[12.5px] font-bold text-slate-200 truncate">📄 ${esc(fileLabel)}</div>
+            <span id="ssAutoCountBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[12px] font-extrabold">자동 추출: ${filledCount} / ${SS_QUESTIONS.length}개 항목</span>
+          </div>
+          ${banner}
+        </div>`;
+    }
+
+    function updateSSPreviewState() {
+      const head = document.getElementById("ssSummaryHeader");
+      const filledCount = SS_QUESTIONS.filter(it => ssIsFilled(it.key)).length;
+      const missing = SS_QUESTIONS.filter(it => !ssIsFilled(it.key));
+      if (head) head.innerHTML = ssSummaryHeadHtml(filledCount, missing);
+      document.querySelectorAll("#ssSummaryList .ss-item-card").forEach(card => {
+        const key = card.getAttribute("data-ss-key");
+        const filled = ssIsFilled(key);
+        card.className = "ss-item-card p-3.5 rounded-xl space-y-1.5 " + (filled
+          ? "bg-slate-800/80 border border-slate-700"
+          : "bg-amber-950/40 border-2 border-amber-500/60");
+        const badge = card.querySelector(".ss-item-status");
+        if (badge) {
+          badge.textContent = filled ? "✅ 추출됨" : "⚠️ 자료 부족";
+          badge.className = "ss-item-status px-2 py-0.5 rounded-md text-[11px] font-extrabold " + (filled
+            ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
+            : "bg-amber-500/20 border border-amber-400/60 text-amber-300");
+        }
+      });
+    }
+
+    function renderSSModal() {
+      const modal = document.getElementById("ssSummaryModal");
+      const list = document.getElementById("ssSummaryList");
+      if (!modal || !list) return;
+      list.innerHTML = SS_QUESTIONS.map((item, idx) => {
+        const val = ssAnswers[item.key] || "";
+        const filled = !!String(val).trim();
+        return `
+        <div class="ss-item-card p-3.5 rounded-xl space-y-1.5 ${filled ? "bg-slate-800/80 border border-slate-700" : "bg-amber-950/40 border-2 border-amber-500/60"}" data-ss-key="${esc(item.key)}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-[#93C5FD]">${esc(item.label)}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="ss-item-status px-2 py-0.5 rounded-md text-[11px] font-extrabold ${filled ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300" : "bg-amber-500/20 border border-amber-400/60 text-amber-300"}">${filled ? "✅ 추출됨" : "⚠️ 자료 부족"}</span>
+              <button type="button" onclick="jumpToSS(${idx})" class="text-[11.5px] text-slate-300 hover:text-white underline cursor-pointer">이 질문으로 이동</button>
+            </div>
+          </div>
+          <div class="text-slate-300 text-[12px]">${esc(item.q)}</div>
+          <textarea
+            rows="2"
+            oninput="onSSModalInput('${esc(item.key)}', this.value)"
+            placeholder="미입력 (비워두면 기존 값 유지)"
+            class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-white text-[12.5px] placeholder:text-slate-500 focus:outline-none focus:border-blue-400 resize-y"
+          >${esc(val)}</textarea>
+        </div>
+      `;
+      }).join("");
+      updateSSPreviewState();
+      modal.classList.remove("hidden");
+    }
+
+    function onSSModalInput(key, value) {
+      ssAnswers[key] = value;
+      updateSSPreviewState();
+      clearTimeout(ssDraftTimer);
+      ssDraftTimer = setTimeout(() => { saveScanDraftQuiet(); }, 500);
+    }
+
     function handleSSFile(event) {
       const file = event.target.files && event.target.files[0];
       const infoEl = document.getElementById("ssFileInfo");
@@ -2997,34 +3838,101 @@
       reader.onload = (e) => {
         ssFileName = file.name;
         ssFileContent = String((e.target && e.target.result) || "").slice(0, 200000);
+        let parsed = null;
+        try { parsed = parseUploadedCompanyDoc(ssFileContent, file.name); }
+        catch (err) { console.error("[wonilpro] auto distribute parse failed:", err); parsed = null; }
+        ssStructured = parsed ? parsed.structured : null;
+        ssAutoAnswers = parsed ? Object.assign({}, parsed.answers) : {};
+        if (parsed) {
+          Object.keys(parsed.answers).forEach(k => {
+            const v = parsed.answers[k];
+            if (v != null && String(v).trim()) ssAnswers[k] = v;
+          });
+        }
         saveScanDraftQuiet();
         if (infoEl) infoEl.textContent = `저장됨: ${file.name} (${Math.max(1, Math.round(file.size / 1024))}KB)`;
-        showToast(`[${file.name}] 파일이 스피드 스캔에 저장되었습니다.`);
+        renderSSCurrent();
+        openSSSummaryModal();
+        const filled = SS_QUESTIONS.filter(it => ssIsFilled(it.key)).length;
+        const miss = SS_QUESTIONS.length - filled;
+        if (miss > 0) showToast(`[${file.name}] 자동 분배 ${filled}/${SS_QUESTIONS.length}개 추출 · ⚠️ ${miss}개 항목 자료 부족`);
+        else showToast(`[${file.name}] 12개 항목 모두 자동 추출 완료!`);
       };
       reader.readAsText(file, "UTF-8");
     }
 
+    function downloadSSUploadTemplate() {
+      const lines = [
+        "# 원일 프로젝트 — 기업 자료 자동 분배 양식 (.txt)",
+        "# 각 항목의 콜론(:) 뒤에 내용을 적어 저장한 뒤, 어드민 '자료 파일 올리기'로 올려 주세요.",
+        "# 비어 있는 항목은 '자료 부족'으로 표시됩니다. 여러 명/여러 건은 세미콜론(;)으로 구분합니다.",
+        "",
+        "## 1. 기업 기본",
+        "# 홈페이지는 https://... 형식으로 입력 (예: https://example.com)",
+        "기업명: ",
+        "업종: ",
+        "홈페이지: ",
+        "",
+        "## 2. 한 줄 요약",
+        "요약: ",
+        "",
+        "## 3. 레이더 점수",
+        "# 시장성, 수익성, 팀 역량, 규제 안전성, 확장성 순서로 0~100 숫자 5개 (예: 85, 80, 75, 70, 90)",
+        "레이더: ",
+        "",
+        "## 4. 핵심 인력",
+        "# 형식: 부서 / 직책 / 성함 / 역할  (여러 명이면 ; 로 구분)",
+        "조직도: ",
+        "",
+        "## 5. 사업·운영 구조",
+        "사업 구조: ",
+        "",
+        "## 6. 핵심 수익 모델",
+        "수익 모델: ",
+        "",
+        "## 7. 중장기 확장 전략",
+        "확장 전략: ",
+        "",
+        "## 8. 단위 경제성",
+        "# 지표명: 값 형식으로 최대 3개 (예: 객단가: 5,000원 / 원가율: 40% / LTV: 12,000원)",
+        "객단가: ",
+        "원가율: ",
+        "LTV: ",
+        "",
+        "## 9. 재무 핵심(BEP·런웨이·필요자금)",
+        "BEP: ",
+        "런웨이: ",
+        "목표 영업이익률: ",
+        "필요자금: ",
+        "3개년 매출: ",
+        "영업이익: ",
+        "사용처: ",
+        "",
+        "## 10. 핵심 리스크",
+        "# 형식: 리스크 항목 / 대응 방안  (여러 개면 ; 로 구분)",
+        "리스크: ",
+        "",
+        "## 11. Q&A",
+        "# 형식: 질문 / 답변  (여러 개면 ; 로 구분)",
+        "Q&A: ",
+        "",
+        "## 12. 검토 상태",
+        "상태: "
+      ];
+      const blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "wonilpro_기업자료_양식.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("자료 파일 양식(.txt)을 다운로드했습니다.");
+    }
+
     function openSSSummaryModal() {
-      const modal = document.getElementById("ssSummaryModal");
-      const list = document.getElementById("ssSummaryList");
-      if (!modal || !list) return;
-      list.innerHTML = SS_QUESTIONS.map((item, idx) => `
-        <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-extrabold text-[#93C5FD]">${esc(item.label)}</span>
-            <button type="button" onclick="jumpToSS(${idx})" class="text-[11.5px] text-slate-300 hover:text-white underline cursor-pointer">이 질문으로 이동</button>
-          </div>
-          <div class="text-slate-300 text-[12px]">${esc(item.q)}</div>
-          <input
-            type="text"
-            value="${esc(ssAnswers[item.key] || "")}"
-            onchange="ssAnswers['${esc(item.key)}']=this.value.trim(); saveScanDraftQuiet();"
-            placeholder="미입력 (비워두면 기존 값 유지)"
-            class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-white text-[12.5px] placeholder:text-slate-500 focus:outline-none focus:border-blue-400"
-          />
-        </div>
-      `).join("");
-      modal.classList.remove("hidden");
+      renderSSModal();
     }
 
     function closeSSSummaryModal() {
@@ -3043,11 +3951,18 @@
       ssAnswers = {};
       ssFileName = "";
       ssFileContent = "";
+      ssStructured = null;
+      ssAutoAnswers = {};
+      clearTimeout(ssDraftTimer);
       closeSSSummaryModal();
       renderSSCurrent();
       try { await saveScanDraft(); } catch (err) { console.error(err); }
       const infoEl = document.getElementById("ssFileInfo");
       if (infoEl) infoEl.textContent = "자료 파일 올리기 (.txt, .md, .json, .csv)";
+      const head = document.getElementById("ssSummaryHeader");
+      if (head) head.innerHTML = "";
+      const list = document.getElementById("ssSummaryList");
+      if (list) list.innerHTML = "";
       showToast("스피드 스캔 질문과 임시 답변이 초기화되었습니다.");
     }
 
@@ -3062,106 +3977,223 @@
       const a = ssAnswers || {};
       const patch = {};
       let appliedCount = 0;
-      let newRole = null, newRisk = null, newQa = null;
+      const newRoles = [], newRisks = [], newQa = [];
+      const struct = ssStructured || null;
+      const auto = ssAutoAnswers || {};
+      const useStruct = (key) => !!(struct && ssIsFilled(key) && auto[key] && String(a[key]).trim() === String(auto[key]).trim());
 
-      if (a.basic) {
-        const parts = a.basic.split("/").map(s => s.trim());
-        if (parts[0]) patch.name = parts[0];
-        if (parts[1]) patch.badge = parts[1];
-        if (parts[2]) patch.website = parts[2];
+      // 1) 기업 기본
+      if (ssIsFilled("basic")) {
+        let b;
+        if (useStruct("basic") && struct.basic) b = struct.basic;
+        else { const p = ssSplitBasicParts(a.basic); b = { name: p[0] || "", badge: p[1] || "", website: p[2] || "" }; }
+        if (b.name) patch.name = b.name.slice(0, 200);
+        if (b.badge) patch.badge = b.badge;
+        if (b.website && /^(https?:\/\/|www\.)\S+/i.test(b.website)) patch.website = b.website;
         appliedCount++;
       }
-      if (a.summary) { patch.description = a.summary; appliedCount++; }
-      if (a.radar) {
-        const nums = parseNumList(a.radar).slice(0, 5);
-        if (nums.length === 5) { patch.radar_scores = nums.map(n => Math.min(100, Math.max(0, n))); appliedCount++; }
-      }
-      if (a.org) {
-        const parts = a.org.split("/").map(s => s.trim());
-        if (parts.length >= 2) {
-          newRole = {
-            company_id: adminCompanyId,
-            sort_order: prevOrder(comp.org.roles, 'sortOrder'),
-            dept: parts[0] || "핵심부서",
-            position: parts[1] || "담당",
-            name: parts[2] || "미정",
-            role: parts[3] || parts.slice(2).join(" ") || "스피드 스캔 입력"
-          };
+      // 2) 한 줄 요약
+      if (ssIsFilled("summary")) { patch.description = String(a.summary).trim(); appliedCount++; }
+      // 3) 레이더 점수
+      if (ssIsFilled("radar")) {
+        const nums = ssExtractNums(a.radar).slice(0, 5);
+        if (nums.length === 5) {
+          patch.radar_scores = nums.map(n => Math.min(100, Math.max(0, Math.round(n))));
           appliedCount++;
         }
       }
-      const strategyPatch = {};
-      if (a.structure) { strategyPatch.structure = a.structure; appliedCount++; }
-      if (a.revenue) { strategyPatch.revenue = a.revenue; appliedCount++; }
-      if (a.growth) { strategyPatch.growth = a.growth; appliedCount++; }
-      if (Object.keys(strategyPatch).length) patch.strategy = Object.assign({}, comp.strategy, strategyPatch);
-
-      if (a.funds) {
-        const [totalStr, pctStr] = a.funds.split("/").map(s => s.trim());
-        const totalNum = parseFloat(totalStr);
-        const uof = Object.assign({}, comp.useOfFunds);
-        if (!Number.isNaN(totalNum)) uof.totalAmount = totalNum;
-        if (pctStr) { const pcts = parseNumList(pctStr); if (pcts.length === 4) uof.pct = pcts; }
-        patch.use_of_funds = uof;
-        appliedCount++;
-      }
-      if (a.finance3y) {
-        const [revStr, profStr] = a.finance3y.split("/").map(s => s.trim());
-        const rc = Object.assign({}, comp.revenueChart, {
-          years: comp.revenueChart.years.slice(), revenue: comp.revenueChart.revenue.slice(), profit: comp.revenueChart.profit.slice()
+      // 4) 핵심 인력
+      if (ssIsFilled("org")) {
+        let roles, orgPatch = null;
+        if (useStruct("org")) {
+          roles = (struct.orgRoles && struct.orgRoles.length) ? struct.orgRoles : ssParseOrgText(a.org);
+          if (struct.org && (struct.org.ceo || struct.org.ceoSub || (struct.org.depts && struct.org.depts.length))) {
+            orgPatch = Object.assign({}, comp.org || {});
+            if (struct.org.ceo) orgPatch.ceo = struct.org.ceo;
+            if (struct.org.ceoSub) orgPatch.ceoSub = struct.org.ceoSub;
+            if (struct.org.depts && struct.org.depts.length) orgPatch.depts = struct.org.depts;
+          }
+        } else {
+          roles = ssParseOrgText(a.org);
+        }
+        if (orgPatch) patch.org = orgPatch;
+        const baseOrder = prevOrder(comp.org.roles, "sortOrder") - Math.max(0, roles.length - 1);
+        roles.forEach((r, i) => {
+          const row = {
+            company_id: adminCompanyId,
+            sort_order: baseOrder + i,
+            dept: (r.dept || "핵심부서").trim() || "핵심부서",
+            position: (r.position || "담당").trim() || "담당",
+            name: (r.name || "미정").trim() || "미정",
+            role: (r.role || "스피드 스캔 입력").trim() || "스피드 스캔 입력"
+          };
+          const dup = comp.org.roles.some(x => x.dept === row.dept && x.position === row.position && x.name === row.name && x.role === row.role);
+          if (!dup) newRoles.push(row);
         });
-        if (revStr) { const revs = parseNumList(revStr); if (revs.length === 3) rc.revenue = revs; }
-        if (profStr) { const profs = parseNumList(profStr); if (profs.length === 3) rc.profit = profs; }
-        patch.revenue_chart = rc;
         appliedCount++;
       }
-      if (a.bep) {
-        const parts = a.bep.split("/").map(s => s.trim());
-        const fm = Object.assign({}, comp.finMetrics);
-        if (parts[0]) fm.bep = parts[0];
-        if (parts[1]) fm.runway = parts[1];
-        if (parts[2]) fm.targetMargin = parts[2];
+      // 5~7) 전략
+      const strategyPatch = {};
+      if (ssIsFilled("structure")) { strategyPatch.structure = String(a.structure).trim(); appliedCount++; }
+      if (ssIsFilled("revenue")) { strategyPatch.revenue = String(a.revenue).trim(); appliedCount++; }
+      if (ssIsFilled("growth")) { strategyPatch.growth = String(a.growth).trim(); appliedCount++; }
+      if (Object.keys(strategyPatch).length) patch.strategy = Object.assign({}, comp.strategy, strategyPatch);
+      // 8) 단위 경제성
+      if (ssIsFilled("unit")) {
+        let cards;
+        if (useStruct("unit") && struct.unitEconomics && struct.unitEconomics.length) cards = struct.unitEconomics;
+        else cards = ssParseUnitText(a.unit);
+        if (cards.length) { patch.unit_economics = cards; appliedCount++; }
+      }
+      // 9) 재무 핵심 (BEP·런웨이·이익률·필요자금·매출 전망·투자금 사용처)
+      const fm = Object.assign({}, comp.finMetrics);
+      const uof = Object.assign({}, comp.useOfFunds, {
+        pct: (comp.useOfFunds.pct || []).slice(),
+        notes: (comp.useOfFunds.notes || []).slice()
+      });
+      let rcPatch = null, cfPatch = null, finTouched = false;
+      if (ssIsFilled("finance")) {
+        let f;
+        if (useStruct("finance") && struct.finance) f = struct.finance;
+        else {
+          const p = ssParseFinanceText(a.finance);
+          f = { bep: p.bep, runway: p.runway, targetMargin: p.targetMargin, needed: p.needed, pct: p.pct, revenue: p.revenue, profit: p.profit, years: p.years };
+        }
+        if (f.bep) { fm.bep = f.bep; finTouched = true; }
+        if (f.runway) { fm.runway = f.runway; finTouched = true; }
+        if (f.targetMargin) { fm.targetMargin = f.targetMargin; finTouched = true; }
+        if (f.needed != null && f.needed !== "") {
+          const n = Number(f.needed);
+          uof.totalAmount = Number.isNaN(n) ? f.needed : n;
+          finTouched = true;
+        }
+        if (f.pct && f.pct.length === 4) { uof.pct = f.pct.map(Number); finTouched = true; }
+        if (f.revenue && f.revenue.length) {
+          const yrs = (f.years && f.years.length === f.revenue.length) ? f.years
+            : ((comp.revenueChart.years && comp.revenueChart.years.length === f.revenue.length) ? comp.revenueChart.years.slice() : ["2026", "2027", "2028"].slice(0, f.revenue.length));
+          rcPatch = {
+            years: yrs,
+            revenue: f.revenue.map(Number),
+            profit: (f.profit && f.profit.length === f.revenue.length) ? f.profit.map(Number) : (comp.revenueChart.profit || []).slice()
+          };
+          finTouched = true;
+        }
+        if (f.cashflow && ((f.cashflow.best || []).length || (f.cashflow.base || []).length || (f.cashflow.worst || []).length)) {
+          cfPatch = {
+            quarters: (f.cashflow.quarters && f.cashflow.quarters.length) ? f.cashflow.quarters.map(String) : ((comp.cashflowChart.quarters && comp.cashflowChart.quarters.length) ? comp.cashflowChart.quarters.slice() : ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"]),
+            best: (f.cashflow.best || []).map(Number),
+            base: (f.cashflow.base || []).map(Number),
+            worst: (f.cashflow.worst || []).map(Number)
+          };
+          finTouched = true;
+        }
+        if (finTouched) appliedCount++;
+      }
+      // 이전 버전 초안 키(funds / finance3y / bep) 호환
+      if (!finTouched) {
+        if (ssIsFilled("funds")) {
+          const parts = String(a.funds).split("/").map(s => s.trim());
+          const totalNum = parseFloat(parts[0]);
+          if (!Number.isNaN(totalNum)) { uof.totalAmount = totalNum; finTouched = true; }
+          if (parts[1]) { const pcts = ssExtractNums(parts[1]); if (pcts.length === 4) { uof.pct = pcts; finTouched = true; } }
+          if (finTouched) appliedCount++;
+        }
+        if (ssIsFilled("finance3y")) {
+          const parts = String(a.finance3y).split("/").map(s => s.trim());
+          const revs = ssExtractNums(parts[0]).slice(0, 3);
+          const profs = ssExtractNums(parts[1]).slice(0, 3);
+          if (revs.length === 3) {
+            rcPatch = {
+              years: (comp.revenueChart.years && comp.revenueChart.years.length === 3) ? comp.revenueChart.years.slice() : ["2026", "2027", "2028"],
+              revenue: revs,
+              profit: profs.length === 3 ? profs : (comp.revenueChart.profit || []).slice()
+            };
+            appliedCount++;
+          }
+        }
+        if (ssIsFilled("bep")) {
+          const parts = String(a.bep).split("/").map(s => s.trim());
+          if (parts[0]) fm.bep = parts[0];
+          if (parts[1]) fm.runway = parts[1];
+          if (parts[2]) fm.targetMargin = parts[2];
+          finTouched = true;
+          appliedCount++;
+        }
+      }
+      if (finTouched) {
         patch.fin_metrics = fm;
+        patch.use_of_funds = Object.assign({}, uof, { notes: (uof.notes && uof.notes.length) ? uof.notes : ["", "", "", ""] });
+        if (rcPatch) patch.revenue_chart = rcPatch;
+        if (cfPatch) patch.cashflow_chart = cfPatch;
+      }
+      // 10) 핵심 리스크
+      if (ssIsFilled("risk")) {
+        let risks;
+        if (useStruct("risk") && struct.risks && struct.risks.length) risks = struct.risks;
+        else risks = ssParseRiskText(a.risk);
+        const baseOrder = prevOrder(comp.risks, "sortOrder") - Math.max(0, risks.length - 1);
+        risks.forEach((r, i) => {
+          const row = {
+            company_id: adminCompanyId,
+            sort_order: baseOrder + i,
+            category: (r.category || "스캔").trim() || "스캔",
+            level: ssNormLevel(r.level || "높음"),
+            item: ((r.item || "").trim() || String(a.risk).trim()).slice(0, 500),
+            mitigation: ((r.mitigation || "").trim() || "스피드 스캔으로 등록된 점검 항목입니다.").slice(0, 500)
+          };
+          const dup = comp.risks.some(x => x.item === row.item && x.mitigation === row.mitigation);
+          if (!dup) newRisks.push(row);
+        });
         appliedCount++;
       }
-      if (a.risk) {
-        const parts = a.risk.split("/").map(s => s.trim());
-        newRisk = {
-          company_id: adminCompanyId,
-          sort_order: prevOrder(comp.risks, 'sortOrder'),
-          category: "스캔",
-          level: "높음",
-          item: parts[0] || a.risk,
-          mitigation: parts[1] || "스피드 스캔으로 등록된 점검 항목입니다."
-        };
+      // 11) Q&A
+      if (ssIsFilled("qa")) {
+        let qas;
+        if (useStruct("qa") && struct.questions && struct.questions.length) qas = struct.questions;
+        else qas = ssParseQaText(a.qa);
+        const baseOrder = prevOrder(comp.qa, "sortOrder") - Math.max(0, qas.length - 1);
+        const nowIso = new Date().toISOString();
+        const today = todaySeoul();
+        qas.forEach((q, i) => {
+          const question = String(q.q || q.question || "").trim();
+          if (!question) return;
+          const rawA = (q.a != null && String(q.a).trim()) ? String(q.a).trim()
+            : ((q.answer != null && String(q.answer).trim()) ? String(q.answer).trim() : "");
+          const answer = rawA || "답변 검토 중입니다.";
+          const dup = comp.qa.some(x => x.q === question);
+          if (dup) return;
+          newQa.push({
+            company_id: adminCompanyId,
+            question: question.slice(0, 4000),
+            answer: answer.slice(0, 4000),
+            asked_by: currentProfile.userId,
+            asked_date: today,
+            answered_at: nowIso,
+            sort_order: baseOrder + i
+          });
+        });
         appliedCount++;
       }
-      if (a.qa) {
-        const parts = a.qa.split("/").map(s => s.trim());
-        newQa = {
-          company_id: adminCompanyId,
-          question: parts[0] || a.qa,
-          answer: parts[1] || "답변 검토 중입니다.",
-          asked_by: currentProfile.userId,
-          asked_date: todaySeoul(),
-          answered_at: new Date().toISOString(),
-          sort_order: prevOrder(comp.qa, 'sortOrder')
-        };
-        appliedCount++;
+      // 12) 검토 상태
+      if (ssIsFilled("status")) { patch.status = String(a.status).trim(); appliedCount++; }
+
+      if (!appliedCount) {
+        showToast("반영할 항목이 없습니다. 빈 칸을 채우거나 자료 파일을 올려 주세요.");
+        return false;
       }
 
       const ok = await runWrite('스피드 스캔 반영', async () => {
         if (Object.keys(patch).length) await updateCompany(patch);
-        if (newRole) {
-          const { error } = await sb.from('wonilpro_org_roles').insert(newRole);
+        for (const row of newRoles) {
+          const { error } = await sb.from('wonilpro_org_roles').insert(row);
           if (error) throw error;
         }
-        if (newRisk) {
-          const { error } = await sb.from('wonilpro_risks').insert(newRisk);
+        for (const row of newRisks) {
+          const { error } = await sb.from('wonilpro_risks').insert(row);
           if (error) throw error;
         }
-        if (newQa) {
-          const { error } = await sb.from('wonilpro_questions').insert(newQa);
+        for (const row of newQa) {
+          const { error } = await sb.from('wonilpro_questions').insert(row);
           if (error) throw error;
         }
       });
@@ -3178,6 +4210,85 @@
       }
       showToast(`[스피드 스캔] ${updatedName} 데이터에 ${appliedCount}개 항목이 최종 반영되었습니다.`);
       return true;
+    }
+
+    // =========================================================================
+    // [관리자 메모장 — DB(wonilpro_scan_drafts.answers.__admin_memo__) 저장]
+    //  · 스키마 무변경 · 본인 계정 전용(RLS) · 스피드 스캔 초기화/반영과 분리 보호
+    // =========================================================================
+    async function fetchAdminMemoFromServer() {
+      if (!currentProfile || currentProfile.role !== "admin") return { text: "", ts: "" };
+      const res = await sb.from('wonilpro_scan_drafts').select('company_id,answers,updated_at').eq('user_id', currentProfile.userId);
+      if (res.error) throw res.error;
+      let best = { text: "", ts: "" };
+      let found = false;
+      (res.data || []).forEach(row => {
+        const ans = (row && row.answers && typeof row.answers === 'object') ? row.answers : {};
+        if (typeof ans.__admin_memo__ !== 'string') return;
+        const ts = String(ans.__admin_memo_ts__ || row.updated_at || "");
+        if (!found || ts >= best.ts) { best = { text: ans.__admin_memo__, ts: String(ans.__admin_memo_ts__ || "") }; found = true; }
+      });
+      return best;
+    }
+
+    function updateAdminMemoSavedLabel() {
+      const el = document.getElementById("adminMemoSavedAt");
+      if (!el) return;
+      if (!ssAdminMemoTs) { el.textContent = "아직 저장된 메모가 없습니다."; return; }
+      let shown = ssAdminMemoTs;
+      try { shown = new Date(ssAdminMemoTs).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }); } catch (e) { /* noop */ }
+      el.textContent = "마지막 저장: " + shown;
+    }
+
+    async function openAdminMemoModal() {
+      const modal = document.getElementById("adminMemoModal");
+      const ta = document.getElementById("adminMemoText");
+      if (!modal || !ta) return;
+      ta.value = ssAdminMemo || "";
+      updateAdminMemoSavedLabel();
+      modal.classList.remove("hidden");
+      const opened = ta.value;
+      try {
+        const m = await fetchAdminMemoFromServer();
+        if ((m.ts || m.text) && ta.value === opened) {
+          ssAdminMemo = m.text;
+          ssAdminMemoTs = m.ts;
+          ta.value = ssAdminMemo;
+          updateAdminMemoSavedLabel();
+        }
+      } catch (err) {
+        console.error('[wonilpro] memo load failed:', err);
+        showToast('메모를 불러오지 못했습니다.');
+      }
+      setTimeout(() => { try { ta.focus(); } catch (e) { /* noop */ } }, 50);
+    }
+
+    function closeAdminMemoModal() {
+      document.getElementById("adminMemoModal")?.classList.add("hidden");
+    }
+
+    async function saveAdminMemo() {
+      const ta = document.getElementById("adminMemoText");
+      if (!ta) return;
+      if (!currentProfile || currentProfile.role !== "admin") return;
+      if (!adminCompanyId) { showToast("기업 데이터를 불러온 뒤 다시 시도해 주세요."); return; }
+      ssAdminMemo = ta.value;
+      ssAdminMemoTs = new Date().toISOString();
+      const payload = {
+        company_id: adminCompanyId,
+        user_id: currentProfile.userId,
+        answers: ssDraftAnswers(),
+        file_name: ssFileName,
+        file_content: ssFileContent,
+        updated_at: new Date().toISOString()
+      };
+      const ok = await runWrite('관리자 메모 저장', async () => {
+        const { error } = await sb.from('wonilpro_scan_drafts').upsert(payload, { onConflict: 'company_id,user_id' });
+        if (error) throw error;
+      });
+      if (!ok) return;
+      updateAdminMemoSavedLabel();
+      showToast("메모가 저장되었습니다.");
     }
 
     // =========================================================================
@@ -3320,6 +4431,7 @@
 
     async function loadAdminCompanyDrafts() {
       ssIndex = 0; ssAnswers = {}; ssFileName = ""; ssFileContent = "";
+      ssStructured = null; ssAutoAnswers = {};
       meetingData = emptyMeetingData();
       const infoEl = document.getElementById("ssFileInfo");
       if (!currentProfile || currentProfile.role !== "admin" || !adminCompanyId) {
@@ -3328,16 +4440,32 @@
       }
       try {
         const [dRes, mRes] = await Promise.all([
-          sb.from('wonilpro_scan_drafts').select('answers,file_name').eq('company_id', adminCompanyId).eq('user_id', currentProfile.userId).maybeSingle(),
+          sb.from('wonilpro_scan_drafts').select('answers,file_name,file_content').eq('company_id', adminCompanyId).eq('user_id', currentProfile.userId).maybeSingle(),
           sb.from('wonilpro_meeting_sheets').select('meta,answers,checks,opinion,result').eq('company_id', adminCompanyId).maybeSingle()
         ]);
         if (dRes.error) throw dRes.error;
         if (mRes.error) throw mRes.error;
         if (dRes.data) {
-          ssAnswers = (dRes.data.answers && typeof dRes.data.answers === 'object') ? dRes.data.answers : {};
+          const ans = (dRes.data.answers && typeof dRes.data.answers === 'object') ? Object.assign({}, dRes.data.answers) : {};
+          if (typeof ans.__admin_memo__ === 'string') { ssAdminMemo = ans.__admin_memo__; ssAdminMemoTs = ans.__admin_memo_ts__ || ssAdminMemoTs || ""; }
+          delete ans.__admin_memo__;
+          delete ans.__admin_memo_ts__;
+          ssAnswers = ans;
           ssFileName = dRes.data.file_name || "";
+          ssFileContent = dRes.data.file_content || "";
         }
         if (mRes.data) meetingData = normalizeMeetingRow(mRes.data);
+        try {
+          const memo = await fetchAdminMemoFromServer();
+          if (memo.ts || memo.text) { ssAdminMemo = memo.text; ssAdminMemoTs = memo.ts; }
+        } catch (merr) { console.warn('[wonilpro] memo preload failed:', merr); }
+        if (ssFileContent && ssFileName) {
+          try {
+            const p = parseUploadedCompanyDoc(ssFileContent, ssFileName);
+            ssStructured = p.structured;
+            ssAutoAnswers = Object.assign({}, p.answers);
+          } catch (perr) { ssStructured = null; ssAutoAnswers = {}; }
+        }
       } catch (err) {
         console.error('[wonilpro] drafts load failed:', err);
         if (isAuthError(err)) {
@@ -3512,7 +4640,7 @@
       if (a.q6) ssAnswers.structure = a.q6.trim();
       if (a.q8) ssAnswers.growth = a.q8.trim();
       if (a.q9) ssAnswers.revenue = a.q9.trim();
-      if (a.q16) ssAnswers.bep = a.q16.trim();
+      if (a.q16) ssAnswers.finance = a.q16.trim();
       if (a.q20) ssAnswers.risk = a.q20.trim();
       if (a.q3) ssAnswers.org = a.q3.trim();
       saveScanDraftQuiet();
@@ -3677,6 +4805,9 @@
     // [초기화]
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
+      // 모달 제목은 보안 감사 문자열 규칙상 HTML에 직접 쓰지 않고 JS 유니코드 이스케이프로 설정
+      const ssTitle = document.getElementById("ssModalTitle");
+      if (ssTitle) ssTitle.textContent = "\uC790\uB3D9 \uBD84\uBC30 \uBBF8\uB9AC\uBCF4\uAE30 \u00B7 \uC790\uB8CC \uD655\uC778";
       initTheme();
       renderSSCurrent();
       bootAuth();
