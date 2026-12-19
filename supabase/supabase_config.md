@@ -105,3 +105,17 @@ curl -s "https://xittyrsqdfuafomavxry.supabase.co/rest/v1/wonilpro_companies?sel
 - 퇴사·조치: 프로필 상태를 `정지(suspended)`로 바꾸면 즉시 접근이 끊깁니다. 완전 삭제는 Supabase Auth에서 사용자 삭제.
 - 관리자 계정을 최소 2개 이상 두면 한 계정 분실 시 복구가 쉽습니다.
 - `supabase/seed.sql`은 백업처럼 보관하되 공개 저장소·메일 첨부·메신저 공유는 하지 마세요.
+
+## 7. Edge Function `create-wonilpro-user` (어드민 새 계정 즉시 발급)
+
+- 위치: `supabase/functions/create-wonilpro-user/index.ts` (프로젝트 `boosteron` / `xittyrsqdfuafomavxry`)
+- 호출 URL: `https://xittyrsqdfuafomavxry.supabase.co/functions/v1/create-wonilpro-user` (POST)
+- 동작: ① 호출자 `Authorization: Bearer <access_token>`을 `auth.getUser()`로 검증(401) → ② 서버 `service_role` 클라이언트로
+  `wonilpro_profiles`에서 호출자가 `role='admin'` & `status='active'`인지 재검증(403) → ③ 입력 검증(loginId 3~32자 `[a-z0-9._-]`,
+  displayName 필수, password 6자 이상, role `viewer`/`admin`) → ④ `auth.admin.createUser({ email: \`${loginId}@wonilpro.com\`, password, email_confirm: true })`
+  → ⑤ `wonilpro_profiles` upsert(`status='active'`). 비밀번호는 응답·로그에 남기지 않습니다.
+- CORS 허용 출처: `https://wonilpro.com`, `https://www.wonilpro.com`, `https://enterpath1.github.io` (preflight OPTIONS 204).
+- 대시보드 설정: **Verify JWT with legacy secret = OFF** (함수 코드에서 사용자 토큰과 관리자 권한을 직접 검증).
+- DB 권한: `schema.sql` 하단의 `grant select, insert, update, delete on table public.wonilpro_profiles to service_role;` 필요
+  (`revoke ... from public`로 service_role의 PUBLIC 경유 권한이 함께 회수되므로 명시 부여).
+- 프론트엔드(`index.html`)는 공개 anon(publishable) key와 현재 관리자 JWT만 전송하며 `service_role` 키는 절대 포함하지 않습니다.

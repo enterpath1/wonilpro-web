@@ -236,6 +236,10 @@ grant select, insert, update, delete on table public.wonilpro_documents      to 
 grant select, insert, update, delete on table public.wonilpro_meeting_sheets to authenticated;
 grant select, insert, update, delete on table public.wonilpro_scan_drafts    to authenticated;
 
+-- Edge Function(create-wonilpro-user)이 서버(service_role)에서만 wonilpro_profiles를 읽고 쓰도록 최소 권한 부여
+--   (위에서 public에서 회수되어 service_role의 PUBLIC 경유 권한도 함께 빠지므로 명시 재부여 · service_role 키는 Edge Function 서버 환경변수에만 존재)
+grant select, insert, update, delete on table public.wonilpro_profiles to service_role;
+
 -- =============================================================================
 -- RLS 정책
 --   ※ anon 역할에는 정책을 하나도 만들지 않으며 권한 자체도 회수했으므로
