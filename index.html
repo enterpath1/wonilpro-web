@@ -315,6 +315,148 @@
       .no-print { display: none !important; }
     }
   </style>
+
+  <!-- ===================================================================== -->
+  <!-- 다크 모드 (html.dark-mode · 화면 표시 전용 @media screen)              -->
+  <!--  팔레트: 배경 #0b1120 / 카드·패널 #131c31 / 보조 #1e293b / 테두리 #334155 -->
+  <!--          본문 #e2e8f0 / 보조 텍스트 #94a3b8 / 포인트 #60a5fa·#93c5fd     -->
+  <!--  저장소(localStorage·cookie) 미사용 — OS 설정 자동 + 수동 토글 버튼     -->
+  <!-- ===================================================================== -->
+  <style id="dark-mode-css">
+    @media screen {
+      html.dark-mode {
+        background-color: #0b1120 !important;
+        color-scheme: dark;
+        --bg-base: #0b1120;
+        --text-primary: #f1f5f9;
+        --text-body: #e2e8f0;
+        --text-secondary: #94a3b8;
+        --accent: #60a5fa;
+      }
+      html.dark-mode body { background-color: #0b1120 !important; color: #e2e8f0 !important; }
+
+      /* ── 테마 토글 버튼 (로그인 우상단 · 포털 헤더) ─────────────────────── */
+      .theme-toggle-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        padding: 6px 14px; border-radius: 9999px;
+        border: 1px solid #cbd5e1; background: #ffffff; color: #0F172A;
+        font-size: 14px; font-weight: 800; line-height: 1.4; white-space: nowrap; cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      .theme-toggle-btn:hover { background: #f1f5f9; border-color: #3b82f6; color: #1d4ed8; }
+      html.dark-mode .theme-toggle-btn { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+      html.dark-mode .theme-toggle-btn:hover { background: #334155; border-color: #60a5fa; color: #f8fafc; }
+
+      /* ── 표면(배경) — 로그인 · 포털 ─────────────────────────────────────── */
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="bg-white"] { background-color: #131c31 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="bg-[#F8FAFC]"] { background-color: #1e293b !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="bg-[#F1F5F9]"] { background-color: #1e293b !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="bg-[#EFF6FF]"] { background-color: rgba(59, 130, 246, 0.14) !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="bg-[#0F172A]"] { background-color: #1e293b !important; }
+      html.dark-mode #mainPortal header[class~="bg-white/95"] { background-color: rgba(11, 17, 32, 0.92) !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="hover:bg-[#F1F5F9]"]:hover { background-color: #334155 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="hover:bg-[#F8FAFC]"]:hover { background-color: #1e293b !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="hover:bg-[#EFF6FF]"]:hover { background-color: rgba(59, 130, 246, 0.2) !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="hover:bg-slate-100"]:hover { background-color: #334155 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="bg-red-50"] { background-color: rgba(127, 29, 29, 0.35) !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="bg-emerald-50"] { background-color: rgba(6, 78, 59, 0.35) !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="bg-amber-50"] { background-color: rgba(120, 53, 15, 0.35) !important; }
+
+      /* ── 테두리 · 구분선 ──────────────────────────────────────────────── */
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="border-slate-300"] { border-color: #334155 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="border-slate-200"] { border-color: #334155 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="border-[#93C5FD]"] { border-color: rgba(96, 165, 250, 0.45) !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="border-[#1d4ed8]"] { border-color: #60a5fa !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="hover:border-[#1d4ed8]"]:hover { border-color: #60a5fa !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="border-red-200"] { border-color: rgba(248, 113, 113, 0.4) !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="border-red-300"] { border-color: rgba(248, 113, 113, 0.45) !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="border-emerald-300"] { border-color: rgba(52, 211, 153, 0.45) !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="border-amber-300"] { border-color: rgba(251, 191, 36, 0.45) !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="divide-slate-200"] > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
+      html.dark-mode #mainPortal footer { background-color: #131c31 !important; border-color: #334155 !important; }
+
+      /* ── 글자색 ──────────────────────────────────────────────────────── */
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-[#0F172A]"] { color: #f1f5f9 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-[#1E293B]"] { color: #e2e8f0 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-[#334155]"] { color: #94a3b8 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-[#1d4ed8]"] { color: #60a5fa !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-[#7c3aed]"] { color: #a78bfa !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-emerald-700"] { color: #34d399 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-amber-700"] { color: #fbbf24 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-amber-800"] { color: #fbbf24 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-red-700"] { color: #fca5a5 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-slate-500"] { color: #94a3b8 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-slate-600"] { color: #94a3b8 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-slate-700"] { color: #cbd5e1 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-slate-800"] { color: #cbd5e1 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-slate-900"] { color: #e2e8f0 !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="text-blue-700"] { color: #60a5fa !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) input::placeholder,
+      html.dark-mode :is(#loginGate, #mainPortal) textarea::placeholder { color: #64748b !important; }
+
+      /* 포털 헤더·푸터 로고와 제목 (다크에서도 선명하게) */
+      html.dark-mode #mainPortal header h1,
+      html.dark-mode #mainPortal header h1[class~="text-[#1d4ed8]"] { color: #f8fafc !important; }
+      html.dark-mode #mainPortal header p[class~="text-[#334155]"] { color: #94a3b8 !important; }
+      html.dark-mode #mainPortal header svg[aria-label="WONIL 로고"] path,
+      html.dark-mode #mainPortal footer svg path { fill: #60a5fa !important; }
+      html.dark-mode #mainPortal header svg[aria-label="WONIL 로고"] + span,
+      html.dark-mode #mainPortal footer svg + span { color: #93c5fd !important; }
+      html.dark-mode #mainPortal header [id="headerCompanyBadge"] { color: #f8fafc !important; }
+
+      /* 입력칸 포커스 */
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="focus:bg-white"]:focus { background-color: #1e293b !important; }
+      html.dark-mode :is(#loginGate, #mainPortal) [class~="focus:border-[#1d4ed8]"]:focus { border-color: #60a5fa !important; }
+
+      /* ── 상단 7개 대메뉴 탭 ──────────────────────────────────────────── */
+      html.dark-mode .top-nav-btn { color: #cbd5e1; }
+      html.dark-mode .top-nav-btn:hover { color: #93c5fd; background-color: #1e293b; }
+      html.dark-mode .top-nav-btn.active { color: #93c5fd; background-color: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.45); }
+
+      /* ── 기업 카드 ──────────────────────────────────────────────────── */
+      html.dark-mode .company-card { background: #131c31; border-color: #334155; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28); }
+      html.dark-mode .company-card:hover { border-color: #60a5fa; box-shadow: 0 10px 24px rgba(37, 99, 235, 0.24); }
+      html.dark-mode .company-card.active { border-color: #3b82f6; background-color: #16223c; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3), 0 10px 26px rgba(37, 99, 235, 0.3); }
+      .company-card-bg-overlay { background: linear-gradient(135deg, rgba(255, 255, 255, 0.93) 0%, rgba(255, 255, 255, 0.86) 45%, rgba(255, 255, 255, 0.72) 100%); }
+      html.dark-mode .company-card-bg-overlay { background: linear-gradient(135deg, rgba(19, 28, 49, 0.88) 0%, rgba(19, 28, 49, 0.78) 45%, rgba(19, 28, 49, 0.68) 100%); }
+
+      /* ── 조직도 트리 ───────────────────────────────────────────────── */
+      html.dark-mode .tree-node { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+      html.dark-mode .tree-node.ceo { background: #0b1120; border-color: #334155; color: #f8fafc; }
+      html.dark-mode .tree-node.dept { background: rgba(59, 130, 246, 0.18); border-color: #60a5fa; color: #e2e8f0; }
+      html.dark-mode .tree-node.team { background: #131c31; border-color: #334155; color: #cbd5e1; }
+      html.dark-mode .tree-v-line,
+      html.dark-mode .tree-children::before,
+      html.dark-mode .tree-branch::before { background: #475569; }
+
+      /* ── 관리자: 미팅 & 기업 질문서 모달 인쇄 영역 (화면 표시만 다크) ───── */
+      html.dark-mode #meetingSheetPrintArea { background-color: #131c31 !important; color: #e2e8f0 !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="bg-white"] { background-color: #131c31 !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="bg-slate-50"] { background-color: #1e293b !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="bg-slate-900"] { background-color: #0b1120 !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="bg-slate-800"] { background-color: #1e293b !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="border-slate-300"] { border-color: #334155 !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="border-slate-900"] { border-color: #475569 !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="text-slate-900"] { color: #e2e8f0 !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="text-slate-800"] { color: #cbd5e1 !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="text-slate-700"] { color: #cbd5e1 !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="text-slate-600"] { color: #94a3b8 !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="text-blue-700"] { color: #60a5fa !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="divide-slate-200"] > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
+      html.dark-mode #meetingSheetPrintArea input:not([type="checkbox"]):not([type="radio"]),
+      html.dark-mode #meetingSheetPrintArea textarea,
+      html.dark-mode #meetingSheetPrintArea select {
+        background-color: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important;
+      }
+      html.dark-mode #meetingSheetPrintArea input::placeholder,
+      html.dark-mode #meetingSheetPrintArea textarea::placeholder { color: #64748b !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="focus:bg-white"]:focus { background-color: #1e293b !important; }
+      html.dark-mode #meetingSheetPrintArea [class~="focus:border-blue-500"]:focus { border-color: #60a5fa !important; }
+    }
+  </style>
+
+  <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
+  <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
 </head>
 <body>
 
@@ -399,7 +541,14 @@
     </aside>
 
     <!-- 우측: 순수 화이트 로그인 패널 -->
-    <section class="bg-white flex items-center justify-center p-8 lg:p-16">
+    <section class="relative bg-white flex items-center justify-center p-8 lg:p-16">
+      <button
+        type="button"
+        onclick="toggleTheme()"
+        class="theme-toggle-btn absolute top-5 right-5 z-10"
+        aria-label="다크/라이트 모드 전환"
+        aria-pressed="false"
+      ><span class="theme-toggle-label">🌙 다크</span></button>
       <div class="w-full max-w-md">
         <div class="mb-8">
           <span class="inline-block text-[13.5px] font-extrabold text-[#1d4ed8] tracking-wider mb-1">보안 인증</span>
@@ -483,6 +632,13 @@
               <span>검토 대상:</span>
               <span id="headerCompanyBadge" class="text-[#0F172A]">—</span>
             </div>
+            <button
+              type="button"
+              onclick="toggleTheme()"
+              class="theme-toggle-btn"
+              aria-label="다크/라이트 모드 전환"
+              aria-pressed="false"
+            ><span class="theme-toggle-label">🌙 다크</span></button>
             <button
               type="button"
               onclick="logoutToAuth()"
@@ -1059,6 +1215,69 @@
     }
 
     // =========================================================================
+    // [테마 — 라이트 / 다크]
+    //  - localStorage·cookie 미사용(매 세션 메모리) · OS(prefers-color-scheme) 자동 + 수동 토글
+    // =========================================================================
+    let themeManual = false;
+
+    function isDarkTheme() {
+      return document.documentElement.classList.contains('dark-mode');
+    }
+
+    function chartTheme() {
+      return isDarkTheme()
+        ? { text: '#e2e8f0', muted: '#94a3b8', grid: 'rgba(148, 163, 184, 0.22)', axis: '#334155', panel: '#131c31' }
+        : { text: '#0F172A', muted: '#334155', grid: 'rgba(203, 213, 225, 0.75)', axis: '#cbd5e1', panel: '#ffffff' };
+    }
+
+    function applyChartDefaults() {
+      if (typeof Chart === 'undefined') return;
+      const ct = chartTheme();
+      Chart.defaults.color = ct.text;
+      Chart.defaults.borderColor = ct.grid;
+    }
+
+    function updateThemeButtons() {
+      const dark = isDarkTheme();
+      document.querySelectorAll('.theme-toggle-label').forEach(el => { el.textContent = dark ? '☀️ 라이트' : '🌙 다크'; });
+      document.querySelectorAll('.theme-toggle-btn').forEach(el => {
+        el.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        el.title = dark ? '라이트 모드로 전환' : '다크 모드로 전환';
+      });
+    }
+
+    function setTheme(dark, silent) {
+      document.documentElement.classList.toggle('dark-mode', !!dark);
+      updateThemeButtons();
+      applyChartDefaults();
+      // 화면에 그려진 차트가 있으면 새 테마 색으로 다시 그림
+      if (currentView === 'portal' && currentProfile) {
+        const comp = companies[selectedId];
+        if (currentTab === 'companies') setTimeout(() => renderRadarChart(), 0);
+        else if (currentTab === 'business') setTimeout(() => renderFundsChart(comp), 0);
+        else if (currentTab === 'finance') setTimeout(() => renderFinancialCharts(comp), 0);
+      }
+      if (!silent) showToast(dark ? '다크 모드로 전환되었습니다. 🌙' : '라이트 모드로 전환되었습니다. ☀️');
+    }
+
+    function toggleTheme() {
+      themeManual = true;
+      setTheme(!isDarkTheme(), false);
+    }
+
+    function initTheme() {
+      let prefersDark = false;
+      try { prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { /* noop */ }
+      setTheme(prefersDark, true);
+      try {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onChange = (ev) => { if (!themeManual) setTheme(ev.matches, true); };
+        if (mq.addEventListener) mq.addEventListener('change', onChange);
+        else if (mq.addListener) mq.addListener(onChange);
+      } catch (e) { /* noop */ }
+    }
+
+    // =========================================================================
     // [인증 오류 처리]
     // =========================================================================
     function isAuthError(err) {
@@ -1613,6 +1832,19 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    // 기업 카드 대표 배경 이미지 — DB의 공개 홈페이지 도메인으로 매칭 (공개 asset만 사용)
+    const COMPANY_CARD_BG_RULES = [
+      { domain: 'bank.com', src: 'assets/bg-1.jpg', pos: '65% 50%' },
+      { domain: 'boosteron.kr', src: 'assets/bg-2.jpg', pos: '50% 50%' },
+      { domain: 'iamtonywang.com', src: 'assets/bg-3.jpg', pos: '50% 30%' }
+    ];
+
+    function companyCardBg(website) {
+      const host = String(website || '').trim().toLowerCase().replace(/^https?:\/\//, '').split(/[\/?#]/)[0];
+      if (!host) return null;
+      return COMPANY_CARD_BG_RULES.find(r => host.endsWith(r.domain)) || null;
+    }
+
     function renderCompanyGrid() {
       const grid = document.getElementById('companyGrid');
       if (!grid) return;
@@ -1629,12 +1861,20 @@
       grid.innerHTML = list.map(c => {
         const active = c.id === selectedId;
         const url = safeUrl(c.website);
+        const bg = companyCardBg(c.website);
+        const bgHtml = bg
+          ? `<div class="absolute inset-0 pointer-events-none" aria-hidden="true">
+              <div class="absolute inset-0 bg-cover transition-transform duration-500 ease-out group-hover:scale-105" style="background-image:url('${bg.src}');background-position:${bg.pos};"></div>
+              <div class="absolute inset-0 company-card-bg-overlay"></div>
+            </div>`
+          : "";
         const linkHtml = (c.website && url !== '#')
           ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="text-[13px] font-extrabold text-[#1d4ed8] hover:underline whitespace-nowrap">${esc(c.website)} ↗</a>`
           : "";
         return `
-          <div role="button" tabindex="0" onclick="selectCompany('${esc(c.id)}')" class="company-card ${active ? "active" : ""}">
-            <div>
+          <div role="button" tabindex="0" onclick="selectCompany('${esc(c.id)}')" class="company-card group relative overflow-hidden ${active ? "active" : ""}">
+            ${bgHtml}
+            <div class="relative z-10">
               <div class="flex items-start justify-between gap-2 mb-2.5">
                 <h3 class="text-[19.5px] font-extrabold text-[#0F172A] leading-snug">${esc(c.name)}</h3>
                 <span class="shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-md ${active ? "bg-[#1d4ed8] text-white" : "bg-[#F1F5F9] text-[#0F172A]"}">${active ? "선택됨" : "선택"}</span>
@@ -1645,7 +1885,7 @@
               </div>
               <p class="text-[15px] font-medium text-[#1E293B]">${esc(c.desc)}</p>
             </div>
-            <div class="mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
+            <div class="relative z-10 mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
               <span class="text-[14px] font-bold text-[#0F172A]">${esc(c.status)}</span>
               <span class="text-[16px] font-extrabold text-[#1d4ed8]">${active ? "✓" : "→"}</span>
             </div>
@@ -1957,6 +2197,8 @@
       ];
       // 점수 미입력(0점 등 40 미만) 기업이 있으면 축을 0부터 시작해 차트가 음수 반지름으로 깨지지 않게 함
       const hasLowScore = list.some(c => (c.radarScores || []).some(v => Number(v) < 40));
+      const ct = chartTheme();
+      applyChartDefaults();
       radarChartInstance = new Chart(canvas.getContext("2d"), {
         type: "radar",
         data: {
@@ -1972,8 +2214,14 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          scales: { r: { min: hasLowScore ? 0 : 40, max: 100, ticks: { stepSize: 20 } } },
-          plugins: { legend: { position: "bottom", labels: { font: { size: 13, weight: "bold" } } } }
+          scales: { r: {
+            min: hasLowScore ? 0 : 40, max: 100,
+            ticks: { stepSize: 20, color: ct.muted, backdropColor: "transparent" },
+            grid: { color: ct.grid },
+            angleLines: { color: ct.grid },
+            pointLabels: { color: ct.text, font: { size: 12.5, weight: "bold" } }
+          } },
+          plugins: { legend: { position: "bottom", labels: { color: ct.text, font: { size: 13, weight: "bold" } } } }
         }
       });
     }
@@ -1982,23 +2230,27 @@
       const canvas = document.getElementById("fundsChart");
       if (!canvas || !comp) return;
       if (fundsChartInstance) fundsChartInstance.destroy();
+      const ct = chartTheme();
+      applyChartDefaults();
       fundsChartInstance = new Chart(canvas.getContext("2d"), {
         type: "doughnut",
         data: {
           labels: ["설비·인프라", "마케팅·영업", "핵심 인력", "운영 예비비"],
-          datasets: [{ data: comp.useOfFunds.pct, backgroundColor: ["#1d4ed8", "#059669", "#d97706", "#94a3b8"], borderWidth: 3, borderColor: "#ffffff" }]
+          datasets: [{ data: comp.useOfFunds.pct, backgroundColor: ["#1d4ed8", "#059669", "#d97706", "#94a3b8"], borderWidth: 3, borderColor: ct.panel }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           cutout: "60%",
-          plugins: { legend: { position: "bottom", labels: { font: { size: 13, weight: "bold" } } } }
+          plugins: { legend: { position: "bottom", labels: { color: ct.text, font: { size: 13, weight: "bold" } } } }
         }
       });
     }
 
     function renderFinancialCharts(comp) {
       if (!comp) return;
+      const ct = chartTheme();
+      applyChartDefaults();
       const revCanvas = document.getElementById("revenueChart");
       if (revCanvas) {
         if (revenueChartInstance) revenueChartInstance.destroy();
@@ -2014,10 +2266,11 @@
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              y: { type: "linear", position: "left" },
-              y1: { type: "linear", position: "right", grid: { drawOnChartArea: false } }
+              y: { type: "linear", position: "left", ticks: { color: ct.muted }, grid: { color: ct.grid }, border: { color: ct.axis } },
+              y1: { type: "linear", position: "right", ticks: { color: ct.muted }, grid: { drawOnChartArea: false }, border: { color: ct.axis } },
+              x: { ticks: { color: ct.muted }, grid: { color: ct.grid }, border: { color: ct.axis } }
             },
-            plugins: { legend: { position: "bottom" } }
+            plugins: { legend: { position: "bottom", labels: { color: ct.text } } }
           }
         });
       }
@@ -2038,7 +2291,11 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { position: "bottom" } }
+            scales: {
+              x: { ticks: { color: ct.muted }, grid: { color: ct.grid }, border: { color: ct.axis } },
+              y: { ticks: { color: ct.muted }, grid: { color: ct.grid }, border: { color: ct.axis } }
+            },
+            plugins: { legend: { position: "bottom", labels: { color: ct.text } } }
           }
         });
       }
@@ -3418,6 +3675,7 @@
     // [초기화]
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
+      initTheme();
       renderSSCurrent();
       bootAuth();
     });
