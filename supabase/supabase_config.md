@@ -22,7 +22,7 @@
 | `wonilpro_org_roles` | 조직도 인원 목록 | 차단 | SELECT | 전체 CRUD |
 | `wonilpro_risks` | 핵심 리스크 목록 | 차단 | SELECT | 전체 CRUD |
 | `wonilpro_questions` | 실사 Q&A | 차단 | SELECT + **미답변 질문 INSERT만** | 전체 CRUD |
-| `wonilpro_documents` | 공식 자료실 문서 | 차단 | SELECT | 전체 CRUD |
+| `wonilpro_documents` | 공식 자료실 문서 (`category` 4대 슬롯, `doc_source` 공개/자료 수집, `storage_path` 비공개 버킷 경로) | 차단 | SELECT | 전체 CRUD |
 | `wonilpro_meeting_sheets` | 미팅 & 기업 질문서(기업별 1건) | 차단 | 차단 | SELECT/쓰기 |
 | `wonilpro_scan_drafts` | 스피드 스캔 초안(관리자 본인별) | 차단 | 차단 | 본인 초안만 |
 
@@ -119,3 +119,24 @@ curl -s "https://xittyrsqdfuafomavxry.supabase.co/rest/v1/wonilpro_companies?sel
 - DB 권한: `schema.sql` 하단의 `grant select, insert, update, delete on table public.wonilpro_profiles to service_role;` 필요
   (`revoke ... from public`로 service_role의 PUBLIC 경유 권한이 함께 회수되므로 명시 부여).
 - 프론트엔드(`index.html`)는 공개 anon(publishable) key와 현재 관리자 JWT만 전송하며 `service_role` 키는 절대 포함하지 않습니다.
+
+## 8. 공식 자료실 비공개 Storage 버킷 `wonilpro-docs` (2026-12-20)
+
+- 버킷 `wonilpro-docs` — **Public = OFF (비공개)**, 파일당 25MB(26,214,400바이트) 제한, `application/pdf`, `text/html` 허용.
+- `storage.objects` RLS(`schema.sql` 9번 구간):
+  - `SELECT`: `authenticated` 중 활성 `wonilpro_is_viewer()`(admin·viewer)만 — Signed URL 발급의 전제조건
+  - `INSERT` / `UPDATE` / `DELETE`: 활성 `wonilpro_is_admin()`만 (`bucket_id = 'wonilpro-docs'`)
+  - 비로그인(`anon`)은 이 버킷에 대한 정책이 없어 직접 URL·목록·서명 모두 차단됨
+  - 기존 `gallery` 버킷과 정책은 그대로 유지(무수정)
+- 업로드 파일 4종 (모두 `자료 수집` 분류, `wonilfnb/` 경로):
+
+| `category` (슬롯) | `storage_path` | 제목 |
+|---|---|---|
+| `IR 자료집` | `wonilfnb/01-boosteron-ir-deck.pdf` | 부스터온 IR 자료집 (v1.0) |
+| `3개년 추정 재무제표` | `wonilfnb/02-boosteron-3yr-financials.pdf` | 부스터온 3개년 추정 재무제표 (v1.0) |
+| `법률·특허 검토서` | `wonilfnb/03-boosteron-legal-ip-review.pdf` | 부스터온 법률·특허 검토서 (v1.0) |
+| `시장 조사 리스트` | `wonilfnb/04-boosteron-market-research.pdf` | 부스터온 시장 조사 리포트 (v1.0) |
+
+- 열람: 로그인한 viewer/admin이 `sb.storage.from('wonilpro-docs').createSignedUrl(storage_path, 300)`으로 300초짜리 서명 URL을 받아 인페이지 모달(`#docViewerModal`) iframe에서 열람하고, `새 창에서 열기`·`다운로드`를 제공합니다. `storage_path`가 없고 외부 `url`이 있으면 기존 새 창 링크를 쓰고, 둘 다 없으면 "등록된 파일이 없습니다" 안내를 띄웁니다.
+- 분류 원칙: 사용자가 직접 업로드·공식 제공한 자료만 `공개`(`public`), AI·시스템이 공개 자료·메모에서 수집·정리한 참고 자료는 반드시 `자료 수집`(`collected`, 기본값). 4종 문서는 모두 `자료 수집`(`공개 0건 · 자료 수집 1건`씩)으로 등록되어 있습니다.
+- PDF 원본 파일은 공개 저장소(`web/wonilpro-web`)에 넣지 않습니다(`git ls-files`에 PDF 0건).

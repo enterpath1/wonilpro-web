@@ -11,7 +11,7 @@
   <!-- 보안 메타: 검색 색인 차단 · referrer 최소화 · CSP -->
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self' https://xittyrsqdfuafomavxry.supabase.co wss://xittyrsqdfuafomavxry.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self' https://xittyrsqdfuafomavxry.supabase.co wss://xittyrsqdfuafomavxry.supabase.co; frame-src 'self' https://xittyrsqdfuafomavxry.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js CDN -->
@@ -1034,13 +1034,15 @@
 
         <!-- 하단 공식 자료실 (NDA) -->
         <div class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8">
-          <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-5">
+          <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4 mb-5">
             <div>
               <span class="text-[13px] font-extrabold text-[#1d4ed8]">공식 자료실</span>
               <h3 class="text-[20px] font-extrabold text-[#0F172A]">공식 자료실 (NDA 대상)</h3>
+              <p class="text-[13px] font-semibold text-[#334155] mt-1"><strong class="text-emerald-700">공개</strong> = 직접 업로드·공식 제공 자료 · <strong class="text-amber-800">자료 수집</strong> = AI·시스템이 공개 자료와 메모에서 수집·정리한 참고 자료</p>
             </div>
-            <span class="px-3 py-1 rounded-md bg-[#F1F5F9] border border-slate-300 text-[#0F172A] text-[13px] font-bold">보안 문서</span>
+            <span class="shrink-0 px-3 py-1 rounded-md bg-[#F1F5F9] border border-slate-300 text-[#0F172A] text-[13px] font-bold">보안 문서</span>
           </div>
+          <div id="dataRoomSlots" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5"></div>
           <div id="dataRoomGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
         </div>
       </section>
@@ -1637,6 +1639,28 @@
     </div>
   </div>
 
+  <!-- [추가] 공식 자료실 문서 열람 모달 (비공개 Storage Signed URL PDF 뷰어) -->
+  <div id="docViewerModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5">
+    <div class="w-full max-w-5xl bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[92vh] max-h-[92vh]">
+      <div class="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-700">
+        <div class="min-w-0">
+          <h3 id="docViewerTitle" class="text-[16px] sm:text-[17px] font-extrabold text-white truncate"></h3>
+          <div id="docViewerMeta" class="flex flex-wrap items-center gap-1.5 mt-1"></div>
+        </div>
+        <button type="button" onclick="closeDocViewer()" class="text-slate-400 hover:text-white text-[20px] font-bold px-2 cursor-pointer" aria-label="문서 열람 모달 닫기">✕</button>
+      </div>
+      <div class="px-4 sm:px-5 py-2.5 border-b border-slate-800 bg-slate-950/70 flex flex-wrap items-center gap-2">
+        <a id="docViewerNewTab" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[12.5px] font-extrabold cursor-pointer">새 창에서 열기 ↗</a>
+        <a id="docViewerDownload" href="#" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[12.5px] font-extrabold cursor-pointer">다운로드</a>
+        <span class="text-[11.5px] text-slate-400 leading-snug">모바일에서는 PDF가 화면 안에서 보이지 않을 수 있습니다. 이 경우 <strong class="text-slate-200">새 창에서 열기</strong>를 눌러 주세요.</span>
+      </div>
+      <div class="flex-1 bg-slate-950 min-h-0 relative">
+        <div id="docViewerLoading" class="absolute inset-0 flex items-center justify-center text-slate-300 text-[14px] font-bold">문서를 불러오는 중...</div>
+        <iframe id="docViewerFrame" title="공식 자료실 문서 뷰어" class="w-full h-full border-0 bg-white relative z-10"></iframe>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 -->
   <div id="toastBox" role="status" aria-live="polite"></div>
 
@@ -1654,6 +1678,9 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
     const AUTH_EMAIL_DOMAIN = 'wonilpro.com';
     const AUTO_REFRESH_MS = 20000;
+    // 공식 자료실 — 비공개 Storage 버킷(anon 차단 · viewer/admin만 Signed URL 열람)과 4대 핵심 슬롯
+    const DOC_BUCKET = 'wonilpro-docs';
+    const DOC_SLOTS = ['IR 자료집', '3개년 추정 재무제표', '법률·특허 검토서', '시장 조사 리스트'];
 
     const sb = (window.supabase && typeof window.supabase.createClient === 'function')
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -1664,6 +1691,8 @@
     let companies = {};          // id -> company object (DB에서 조회)
     let companyOrder = [];
     let dataRoom = [];
+    let adminDocEditingId = null;   // 관리자 자료실 문서 수정 모드 (null = 신규 추가)
+    let docViewerToken = 0;         // 문서 열람 모달 비동기 요청 경합 방지 토큰
     let allProfiles = [];        // 관리 화면 전용 (admin만 조회 가능)
     let selectedId = null;
     let currentTab = 'companies';
@@ -1866,10 +1895,12 @@
         if (!el) return;
         el.classList.toggle('hidden', k !== view);
       });
-      ['ssSummaryModal', 'meetingSheetModal', 'adminMemoModal'].forEach(id => {
+      ['ssSummaryModal', 'meetingSheetModal', 'adminMemoModal', 'docViewerModal'].forEach(id => {
         const m = document.getElementById(id);
         if (m) m.classList.add('hidden');
       });
+      const dvFrame = document.getElementById('docViewerFrame');
+      if (dvFrame) dvFrame.src = 'about:blank';
     }
 
     function resetClientState() {
@@ -1877,6 +1908,8 @@
       companies = {};
       companyOrder = [];
       dataRoom = [];
+      adminDocEditingId = null;
+      docViewerToken++;
       allProfiles = [];
       selectedId = null;
       adminCompanyId = null;
@@ -1901,7 +1934,7 @@
       radarChartInstance = null; fundsChartInstance = null; revenueChartInstance = null; cashflowChartInstance = null;
 
       // 화면에 남아 있는 내부 데이터 제거
-      ['companyGrid', 'radarTableWrap', 'dataRoomGrid', 'orgContent', 'businessContent', 'financeContent', 'riskContent', 'qaContent',
+      ['companyGrid', 'radarTableWrap', 'dataRoomSlots', 'dataRoomGrid', 'orgContent', 'businessContent', 'financeContent', 'riskContent', 'qaContent',
        'adminPanelArea', 'adminCompanySelector', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'ssSummaryHeader', 'printOnlyMeetingSheet',
        'ssCurrentLabel', 'ssCurrentQuestion', 'ssStatusText', 'ssFileInfo', 'adminMemoText'].forEach(id => {
         const el = document.getElementById(id);
@@ -2262,7 +2295,9 @@
       });
       companies = next;
       dataRoom = docRows.map(d => ({
-        dbId: d.id, sortOrder: d.sort_order, title: d.title || '', category: d.category || 'IR', url: d.url || '#', date: d.doc_date || ''
+        dbId: d.id, sortOrder: d.sort_order, title: d.title || '', category: d.category || '', url: d.url || '#', date: d.doc_date || '',
+        docSource: (d.doc_source === 'public' ? 'public' : 'collected'),
+        storagePath: d.storage_path || ''
       }));
     }
 
@@ -2452,29 +2487,150 @@
       `;
     }
 
+    function docSourceOf(d) {
+      return (d && d.docSource === 'public') ? 'public' : 'collected';
+    }
+
+    function docSourceBadge(d) {
+      const isPub = docSourceOf(d) === 'public';
+      return `<span class="doc-source-badge inline-block px-2 py-0.5 rounded-md border text-[11.5px] font-extrabold ${isPub ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-amber-50 border-amber-300 text-amber-800'}">${isPub ? '공개' : '자료 수집'}</span>`;
+    }
+
+    function renderDataRoomSlots() {
+      const box = document.getElementById('dataRoomSlots');
+      if (!box) return;
+      box.innerHTML = DOC_SLOTS.map(slot => {
+        const rows = dataRoom.filter(d => d.category === slot);
+        const pubCount = rows.filter(d => docSourceOf(d) === 'public').length;
+        const colCount = rows.filter(d => docSourceOf(d) === 'collected').length;
+        const pubCls = pubCount > 0
+          ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+          : 'bg-[#F1F5F9] border-slate-300 text-slate-500';
+        const colCls = colCount > 0
+          ? 'bg-amber-50 border-amber-300 text-amber-800'
+          : 'bg-[#F1F5F9] border-slate-300 text-slate-500';
+        return `
+        <div class="doc-slot-card p-3.5 rounded-xl bg-white border border-slate-300 flex flex-col gap-2" data-slot="${esc(slot)}">
+          <span class="text-[14px] font-extrabold text-[#0F172A] leading-snug">${esc(slot)}</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="doc-slot-badge doc-slot-public px-2 py-0.5 rounded-md border text-[12px] font-extrabold ${pubCls}">공개 ${pubCount}건</span>
+            <span class="doc-slot-badge doc-slot-collected px-2 py-0.5 rounded-md border text-[12px] font-extrabold ${colCls}">자료 수집 ${colCount}건</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
     function renderDataRoom() {
       const grid = document.getElementById('dataRoomGrid');
       if (!grid) return;
-      grid.innerHTML = dataRoom.map(d => {
+      renderDataRoomSlots();
+      grid.innerHTML = dataRoom.map((d, idx) => {
         const url = safeUrl(d.url);
-        const linkAttrs = (d.url && url !== '#')
-          ? `href="${esc(url)}" target="_blank" rel="noopener noreferrer"`
-          : `href="#" onclick="event.preventDefault(); showToast('[' + this.dataset.title + '] 열람 권한을 요청했습니다.');"`;
+        const hasFile = !!d.storagePath;
+        const hasUrl = !!(d.url && d.url !== '#' && url !== '#');
+        const btnBase = 'mt-4 inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg text-[13.5px] font-extrabold transition cursor-pointer';
+        let actionHtml;
+        if (hasFile) {
+          actionHtml = `<button type="button" onclick="openDocViewer(${idx})" data-title="${esc(d.title)}" class="doc-open-btn ${btnBase} bg-[#1d4ed8] hover:bg-[#1e40af] text-white">문서 열람</button>`;
+        } else if (hasUrl) {
+          actionHtml = `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-title="${esc(d.title)}" class="${btnBase} bg-white border border-[#1d4ed8] text-[#1d4ed8] hover:bg-[#EFF6FF]">문서 열람 ↗</a>`;
+        } else {
+          actionHtml = `<button type="button" onclick="openDocViewer(${idx})" data-title="${esc(d.title)}" class="doc-missing-btn ${btnBase} bg-white border border-slate-300 text-slate-600 hover:border-[#1d4ed8]">문서 열람</button>`;
+        }
         return `
-        <div class="p-4 rounded-xl bg-[#F8FAFC] border border-slate-300 hover:border-[#1d4ed8] transition flex flex-col justify-between">
+        <div class="doc-card p-4 rounded-xl bg-[#F8FAFC] border border-slate-300 hover:border-[#1d4ed8] transition flex flex-col justify-between" data-doc-source="${docSourceOf(d)}">
           <div>
             <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="px-2.5 py-0.5 rounded bg-[#EFF6FF] text-[#1d4ed8] text-[12px] font-extrabold">${esc(d.category)}</span>
+              <span class="px-2.5 py-0.5 rounded bg-[#EFF6FF] text-[#1d4ed8] text-[12px] font-extrabold">${esc(d.category || '기타')}</span>
               <span class="text-[12px] font-semibold text-slate-500">${esc(d.date || "")}</span>
             </div>
-            <p class="text-[15.5px] font-extrabold text-[#0F172A]">${esc(d.title)}</p>
+            <div class="flex flex-wrap items-center gap-1.5 mb-1.5">${docSourceBadge(d)}</div>
+            <p class="text-[15.5px] font-extrabold text-[#0F172A] leading-snug">${esc(d.title)}</p>
           </div>
-          <a ${linkAttrs} data-title="${esc(d.title)}" class="mt-4 inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg bg-white border border-[#1d4ed8] text-[#1d4ed8] hover:bg-[#EFF6FF] text-[13.5px] font-bold transition">
-            문서 열람 ↗
-          </a>
+          ${actionHtml}
         </div>
       `;
       }).join("");
+    }
+
+    // ── 공식 자료실 인페이지 문서 열람 모달 (비공개 Storage Signed URL, 300초 유효) ──
+    function signedUrlAbsolute(u) {
+      const s = String(u || '');
+      if (/^https?:\/\//i.test(s)) return s;
+      if (!s) return '';
+      return SUPABASE_URL + '/storage/v1' + (s.charAt(0) === '/' ? '' : '/') + s;
+    }
+
+    function closeDocViewer() {
+      docViewerToken++;
+      const m = document.getElementById('docViewerModal');
+      if (m) m.classList.add('hidden');
+      const f = document.getElementById('docViewerFrame');
+      if (f) { f.onload = null; f.src = 'about:blank'; }
+      const nt = document.getElementById('docViewerNewTab');
+      if (nt) nt.setAttribute('href', '#');
+      const dl = document.getElementById('docViewerDownload');
+      if (dl) dl.setAttribute('href', '#');
+      const ld = document.getElementById('docViewerLoading');
+      if (ld) ld.classList.add('hidden');
+    }
+
+    async function openDocViewer(idx) {
+      const d = dataRoom[idx];
+      if (!d) return;
+      if (!d.storagePath) {
+        const url = safeUrl(d.url);
+        if (d.url && url !== '#') { window.open(url, '_blank', 'noopener'); return; }
+        showToast('등록된 파일이 없습니다.');
+        return;
+      }
+      if (!sb) { showToast('문서 열람 모듈을 불러오지 못했습니다.'); return; }
+      const token = ++docViewerToken;
+      const modal = document.getElementById('docViewerModal');
+      const titleEl = document.getElementById('docViewerTitle');
+      const metaEl = document.getElementById('docViewerMeta');
+      const frame = document.getElementById('docViewerFrame');
+      const loading = document.getElementById('docViewerLoading');
+      const newTab = document.getElementById('docViewerNewTab');
+      const dl = document.getElementById('docViewerDownload');
+      if (!modal || !frame) return;
+      if (titleEl) titleEl.textContent = d.title || '';
+      if (metaEl) metaEl.innerHTML = `<span class="px-2 py-0.5 rounded bg-[#EFF6FF] text-[#1d4ed8] text-[11.5px] font-extrabold">${esc(d.category || '기타')}</span>${docSourceBadge(d)}<span class="text-[11.5px] text-slate-400 font-semibold">${esc(d.date || '')}</span>`;
+      modal.classList.remove('hidden');
+      frame.onload = null;
+      frame.src = 'about:blank';
+      if (loading) { loading.textContent = '문서를 불러오는 중...'; loading.classList.remove('hidden'); }
+      if (newTab) newTab.setAttribute('href', '#');
+      if (dl) dl.setAttribute('href', '#');
+      try {
+        const fileName = String(d.storagePath).split('/').pop() || 'document.pdf';
+        const results = await Promise.all([
+          sb.storage.from(DOC_BUCKET).createSignedUrl(d.storagePath, 300),
+          sb.storage.from(DOC_BUCKET).createSignedUrl(d.storagePath, 300, { download: fileName })
+        ]);
+        if (token !== docViewerToken) return;
+        const viewRes = results[0];
+        const dlRes = results[1];
+        if (!viewRes || viewRes.error) throw (viewRes && viewRes.error) || new Error('signed url error');
+        const viewUrl = signedUrlAbsolute(viewRes.data && viewRes.data.signedUrl);
+        if (!viewUrl) throw new Error('signed url missing');
+        frame.onload = () => { if (token === docViewerToken && loading) loading.classList.add('hidden'); };
+        frame.src = viewUrl;
+        if (newTab) newTab.setAttribute('href', viewUrl);
+        const dlUrl = (dlRes && !dlRes.error && dlRes.data && dlRes.data.signedUrl) ? signedUrlAbsolute(dlRes.data.signedUrl) : viewUrl;
+        if (dl) dl.setAttribute('href', dlUrl || viewUrl);
+        setTimeout(() => { if (token === docViewerToken && loading) loading.classList.add('hidden'); }, 2500);
+      } catch (err) {
+        if (token !== docViewerToken) return;
+        console.warn('[wonilpro] document signed url failed:', err);
+        if (isAuthError(err)) {
+          closeDocViewer();
+          await failToLogin('세션이 만료되었거나 열람 권한이 없어 로그인 화면으로 돌아왔습니다.');
+          return;
+        }
+        if (loading) loading.textContent = '문서를 불러오지 못했습니다: ' + String((err && err.message) || '권한 또는 네트워크 오류');
+        showToast('문서를 불러오지 못했습니다.');
+      }
     }
 
     function getSeverityClass(level) {
@@ -3071,6 +3227,7 @@
       }
 
       if (currentAdminTab === "extras") {
+        adminDocEditingId = null;
         area.innerHTML = `
           <div class="space-y-6">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
@@ -3100,15 +3257,43 @@
             </div>
 
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-              <h2 class="text-[19px] font-extrabold text-white">7-3. 공식 자료실 관리 (공통)</h2>
-              <form onsubmit="adminAddDoc(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                <input id="adTitle" required placeholder="문서 제목" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" />
-                <select id="adCat" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]"><option value="IR">IR</option><option value="재무">재무</option><option value="법률">법률</option></select>
-                <input id="adUrl" placeholder="다운로드 URL (구글 드라이브 등)" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" />
-                <button type="submit" class="py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14px] font-extrabold cursor-pointer">+ 문서 추가</button>
+              <div>
+                <h2 class="text-[19px] font-extrabold text-white">7-3. 공식 자료실 관리 (공통)</h2>
+                <p class="text-[12.5px] text-slate-400 mt-1">분류 — <strong class="text-emerald-300">공개</strong> = 직접 업로드·공식 제공 자료 / <strong class="text-amber-300">자료 수집</strong> = AI·시스템이 공개 자료·메모에서 수집·정리한 참고 자료 (기본값: 자료 수집)</p>
+              </div>
+              <form onsubmit="adminAddDoc(event)" class="space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                  <input id="adTitle" required placeholder="문서 제목" class="md:col-span-2 px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" />
+                  <select id="adSource" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]"><option value="collected">분류: 자료 수집</option><option value="public">분류: 공개</option></select>
+                  <select id="adCat" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]">${DOC_SLOTS.map(s => `<option value="${esc(s)}">카테고리: ${esc(s)}</option>`).join("")}</select>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                  <input id="adUrl" placeholder="외부 URL (선택 — 구글 드라이브 등)" class="md:col-span-2 px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" />
+                  <div class="md:col-span-2 flex items-center gap-2 min-w-0">
+                    <input id="adFile" type="file" accept="application/pdf,.pdf" class="hidden" onchange="onAdminDocFileChange()" />
+                    <button type="button" onclick="document.getElementById('adFile').click()" class="shrink-0 px-3 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[#93C5FD] text-[13px] font-bold cursor-pointer">📎 PDF 파일 선택</button>
+                    <span id="adFileName" class="text-[12px] text-slate-400 truncate">선택 안 함 (PDF · 25MB 이하)</span>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="adSubmitBtn" type="submit" class="px-4 py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14px] font-extrabold cursor-pointer">+ 문서 추가</button>
+                  <button id="adEditCancelBtn" type="button" onclick="cancelAdminDocEdit()" class="hidden px-4 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[14px] font-bold cursor-pointer">수정 취소</button>
+                  <span id="adEditHint" class="hidden text-[12.5px] text-amber-300 font-bold">문서를 수정 중입니다.</span>
+                </div>
               </form>
-              <div class="space-y-2">
-                ${dataRoom.map((d, i) => `<div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800 border border-slate-700 text-[14px]"><div><strong class="text-[#93C5FD]">[${esc(d.category)}]</strong> ${esc(d.title)} <span class="text-slate-400 text-[12.5px] ml-2">${esc(d.date || "")}</span></div><button type="button" onclick="adminDeleteDoc(${i})" class="shrink-0 px-2.5 py-1 rounded bg-red-600/20 text-red-300 hover:bg-red-600 hover:text-white text-[12.5px] font-bold cursor-pointer">삭제</button></div>`).join("")}
+              <div id="adminDocList" class="space-y-2">
+                ${dataRoom.map((d, i) => `<div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800 border border-slate-700 text-[14px]">
+                  <div class="min-w-0">
+                    ${adminDocSourceBadge(d)}
+                    <strong class="text-[#93C5FD]">[${esc(d.category || '기타')}]</strong> ${esc(d.title)}
+                    <span class="text-slate-400 text-[12.5px] ml-1">${esc(d.date || "")}</span>
+                    ${d.storagePath ? `<span class="block text-slate-400 text-[11.5px] mt-0.5 truncate">📄 ${esc(d.storagePath)}</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="adminEditDoc(${i})" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[12.5px] font-bold cursor-pointer">수정</button>
+                    <button type="button" onclick="adminDeleteDoc(${i})" class="px-2.5 py-1 rounded bg-red-600/20 text-red-300 hover:bg-red-600 hover:text-white text-[12.5px] font-bold cursor-pointer">삭제</button>
+                  </div>
+                </div>`).join("")}
               </div>
             </div>
           </div>
@@ -3476,35 +3661,120 @@
       showToast("Q&A 항목이 삭제되었습니다.");
     }
 
+    function adminDocSourceBadge(d) {
+      const isPub = docSourceOf(d) === 'public';
+      return `<span class="doc-source-badge inline-block px-2 py-0.5 rounded-md border text-[11.5px] font-extrabold ${isPub ? 'bg-emerald-900/50 border-emerald-600 text-emerald-300' : 'bg-amber-900/50 border-amber-600 text-amber-300'}">${isPub ? '공개' : '자료 수집'}</span>`;
+    }
+
+    function onAdminDocFileChange() {
+      const inp = document.getElementById('adFile');
+      const label = document.getElementById('adFileName');
+      const f = inp && inp.files && inp.files[0];
+      if (!label) return;
+      if (!f) { label.textContent = '선택 안 함 (PDF · 25MB 이하)'; return; }
+      const kb = Math.max(1, Math.round(f.size / 1024));
+      label.textContent = f.name + ' (' + kb + 'KB)';
+    }
+
+    function cancelAdminDocEdit() {
+      adminDocEditingId = null;
+      const t = document.getElementById('adTitle'); if (t) t.value = '';
+      const s = document.getElementById('adSource'); if (s) s.value = 'collected';
+      const c = document.getElementById('adCat'); if (c) c.value = DOC_SLOTS[0];
+      const u = document.getElementById('adUrl'); if (u) u.value = '';
+      const f = document.getElementById('adFile'); if (f) f.value = '';
+      onAdminDocFileChange();
+      const btn = document.getElementById('adSubmitBtn'); if (btn) btn.textContent = '+ 문서 추가';
+      const cb = document.getElementById('adEditCancelBtn'); if (cb) cb.classList.add('hidden');
+      const hint = document.getElementById('adEditHint'); if (hint) hint.classList.add('hidden');
+    }
+
+    function adminEditDoc(idx) {
+      const d = dataRoom[idx];
+      if (!d) return;
+      adminDocEditingId = d.dbId || null;
+      const t = document.getElementById('adTitle'); if (t) t.value = d.title || '';
+      const s = document.getElementById('adSource'); if (s) s.value = docSourceOf(d);
+      const c = document.getElementById('adCat'); if (c) c.value = DOC_SLOTS.includes(d.category) ? d.category : DOC_SLOTS[0];
+      const u = document.getElementById('adUrl'); if (u) u.value = (d.url && d.url !== '#') ? d.url : '';
+      const f = document.getElementById('adFile'); if (f) f.value = '';
+      onAdminDocFileChange();
+      const btn = document.getElementById('adSubmitBtn'); if (btn) btn.textContent = '문서 수정 저장';
+      const cb = document.getElementById('adEditCancelBtn'); if (cb) cb.classList.remove('hidden');
+      const hint = document.getElementById('adEditHint'); if (hint) hint.classList.remove('hidden');
+    }
+
+    const DOC_FILE_MAX_BYTES = 25 * 1024 * 1024;
+
     async function adminAddDoc(e) {
       e.preventDefault();
-      const payload = {
-        title: document.getElementById("adTitle").value.trim(),
-        category: document.getElementById("adCat").value,
-        url: document.getElementById("adUrl").value.trim() || "#",
-        doc_date: todaySeoul(),
-        sort_order: nextOrder(dataRoom, 'sortOrder')
-      };
-      const ok = await runWrite('자료실 문서 추가', async () => {
-        const { error } = await sb.from('wonilpro_documents').insert(payload);
-        if (error) throw error;
+      const title = String(document.getElementById("adTitle").value || '').trim();
+      const docSource = document.getElementById("adSource").value === 'public' ? 'public' : 'collected';
+      const category = document.getElementById("adCat").value;
+      const url = document.getElementById("adUrl").value.trim() || "#";
+      const fileInput = document.getElementById("adFile");
+      const file = (fileInput && fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
+      if (!title) { showToast('문서 제목을 입력해 주세요.'); return; }
+      if (!DOC_SLOTS.includes(category)) { showToast('카테고리를 선택해 주세요.'); return; }
+      if (file) {
+        const looksPdf = (file.type === 'application/pdf') || /\.pdf$/i.test(String(file.name || ''));
+        if (!looksPdf) { showToast('PDF 파일만 업로드할 수 있습니다.'); return; }
+        if (file.size > DOC_FILE_MAX_BYTES) { showToast('파일은 25MB 이하만 업로드할 수 있습니다.'); return; }
+      }
+      const editingId = adminDocEditingId;
+      let uploadedPath = '';
+      let replacedOldPath = '';
+      const ok = await runWrite(editingId ? '자료실 문서 수정' : '자료실 문서 추가', async () => {
+        if (file && sb && sb.storage) {
+          const target = editingId ? dataRoom.find(d => d.dbId === editingId) : null;
+          const oldPath = target ? target.storagePath : '';
+          const folder = (oldPath && oldPath.indexOf('/') > 0) ? oldPath.split('/')[0] : (adminCompanyId || 'common');
+          const safeName = String(file.name || 'document.pdf').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80) || 'document.pdf';
+          const path = folder + '/' + Date.now() + '-' + safeName;
+          const up = await sb.storage.from(DOC_BUCKET).upload(path, file, { contentType: file.type || 'application/pdf', upsert: false });
+          if (up.error) throw up.error;
+          uploadedPath = path;
+          if (oldPath && oldPath !== path) replacedOldPath = oldPath;
+        }
+        if (editingId) {
+          const patch = { title, category, doc_source: docSource, url };
+          if (uploadedPath) patch.storage_path = uploadedPath;
+          const { error } = await sb.from('wonilpro_documents').update(patch).eq('id', editingId);
+          if (error) throw error;
+        } else {
+          const payload = {
+            title, category, doc_source: docSource, url,
+            storage_path: uploadedPath || null,
+            doc_date: todaySeoul(),
+            sort_order: nextOrder(dataRoom, 'sortOrder')
+          };
+          const { error } = await sb.from('wonilpro_documents').insert(payload);
+          if (error) throw error;
+        }
       });
       if (!ok) return;
+      if (replacedOldPath && sb && sb.storage) {
+        try { await sb.storage.from(DOC_BUCKET).remove([replacedOldPath]); } catch (e) { console.warn('[wonilpro] old doc remove failed:', e); }
+      }
+      adminDocEditingId = null;
       await reloadData();
       refreshMainSite();
       renderAdminPanel();
-      showToast("공식 자료실 문서가 추가·저장되었습니다.");
+      showToast(uploadedPath ? "공식 자료실 문서와 PDF 파일이 저장되었습니다." : "공식 자료실 문서가 저장되었습니다.");
     }
 
     async function adminDeleteDoc(idx) {
       const target = dataRoom[idx];
       if (!target || !target.dbId) return;
-      if (!confirm(`[${target.title}] 문서를 삭제할까요?`)) return;
+      if (!confirm(`[${target.title}] 문서${target.storagePath ? '와 저장된 PDF 파일' : ''}을 삭제할까요?`)) return;
       const ok = await runWrite('자료실 문서 삭제', async () => {
         const { error } = await sb.from('wonilpro_documents').delete().eq('id', target.dbId);
         if (error) throw error;
       });
       if (!ok) return;
+      if (target.storagePath && sb && sb.storage) {
+        try { await sb.storage.from(DOC_BUCKET).remove([target.storagePath]); } catch (e) { console.warn('[wonilpro] doc file remove failed:', e); }
+      }
       await reloadData();
       refreshMainSite();
       renderAdminPanel();

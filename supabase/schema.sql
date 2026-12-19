@@ -128,14 +128,29 @@ create index if not exists wonilpro_questions_company_idx
 -- 6. 공식 자료실 문서 (전 기업 공통)
 -- -----------------------------------------------------------------------------
 create table if not exists public.wonilpro_documents (
-  id         uuid primary key default gen_random_uuid(),
-  title      text not null check (char_length(btrim(title)) between 1 and 300),
-  category   text not null default 'IR',
-  url        text not null default '#',
-  doc_date   date,
-  sort_order integer not null default 0,
-  created_at timestamptz not null default now()
+  id           uuid primary key default gen_random_uuid(),
+  title        text not null check (char_length(btrim(title)) between 1 and 300),
+  category     text,
+  url          text not null default '#',
+  doc_date     date,
+  doc_source   text not null default 'collected' check (doc_source in ('public', 'collected')),
+  storage_path text,
+  sort_order   integer not null default 0,
+  created_at   timestamptz not null default now()
 );
+
+-- 기존 설치용 마이그레이션(2026-12-20): 공식 자료실 분류·비공개 Storage 연결 컬럼
+--   doc_source : 'public' = 직접 업로드·공식 제공 자료 / 'collected' = AI·시스템이 수집·정리한 참고 자료(기본값)
+--   storage_path : 비공개 버킷 wonilpro-docs 내부 경로 (예: wonilfnb/01-boosteron-ir-deck.pdf)
+alter table public.wonilpro_documents add column if not exists doc_source text not null default 'collected';
+alter table public.wonilpro_documents add column if not exists storage_path text;
+alter table public.wonilpro_documents alter column category drop not null;
+alter table public.wonilpro_documents alter column category set default null;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'wonilpro_documents_doc_source_check') then
+    alter table public.wonilpro_documents add constraint wonilpro_documents_doc_source_check check (doc_source in ('public', 'collected'));
+  end if;
+end $$;
 
 -- -----------------------------------------------------------------------------
 -- 7. 미팅 & 기업 질문서 (관리자 전용, 기업별 1건)
@@ -239,6 +254,9 @@ grant select, insert, update, delete on table public.wonilpro_scan_drafts    to 
 -- Edge Function(create-wonilpro-user)이 서버(service_role)에서만 wonilpro_profiles를 읽고 쓰도록 최소 권한 부여
 --   (위에서 public에서 회수되어 service_role의 PUBLIC 경유 권한도 함께 빠지므로 명시 재부여 · service_role 키는 Edge Function 서버 환경변수에만 존재)
 grant select, insert, update, delete on table public.wonilpro_profiles to service_role;
+-- 서버(service_role)에서 공식 자료실 문서를 관리할 수 있도록 최소 권한 부여
+--   (마찬가지로 public 회수로 빠진 PUBLIC 경유 권한을 명시 재부여 · service_role 키는 서버에만 존재)
+grant select, insert, update, delete on table public.wonilpro_documents to service_role;
 
 -- =============================================================================
 -- RLS 정책
@@ -370,6 +388,35 @@ create policy wonilpro_scan_drafts_update on public.wonilpro_scan_drafts for upd
   with check (public.wonilpro_is_admin() and user_id = auth.uid());
 create policy wonilpro_scan_drafts_delete on public.wonilpro_scan_drafts for delete to authenticated
   using (public.wonilpro_is_admin() and user_id = auth.uid());
+
+-- =============================================================================
+-- 9. 공식 자료실 비공개 Storage 버킷 (wonilpro-docs)
+--   · Public = OFF — 비로그인(anon)은 직접 URL·목록·서명 모두 차단
+--   · 활성 검토자(viewer/admin)만 createSignedUrl(300초)로 열람·다운로드
+--   · 업로드·수정·삭제는 활성 admin만 (CMS PDF 업로드)
+--   · 기존 boosteron.kr의 공개 gallery 버킷·정책은 건드리지 않습니다.
+-- =============================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('wonilpro-docs', 'wonilpro-docs', false, 26214400, array['application/pdf', 'text/html'])
+on conflict (id) do update
+  set public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists wonilpro_docs_objects_select on storage.objects;
+drop policy if exists wonilpro_docs_objects_insert on storage.objects;
+drop policy if exists wonilpro_docs_objects_update on storage.objects;
+drop policy if exists wonilpro_docs_objects_delete on storage.objects;
+
+create policy wonilpro_docs_objects_select on storage.objects for select to authenticated
+  using (bucket_id = 'wonilpro-docs' and public.wonilpro_is_viewer());
+create policy wonilpro_docs_objects_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'wonilpro-docs' and public.wonilpro_is_admin());
+create policy wonilpro_docs_objects_update on storage.objects for update to authenticated
+  using (bucket_id = 'wonilpro-docs' and public.wonilpro_is_admin())
+  with check (bucket_id = 'wonilpro-docs' and public.wonilpro_is_admin());
+create policy wonilpro_docs_objects_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'wonilpro-docs' and public.wonilpro_is_admin());
 
 -- =============================================================================
 -- 관리자 전용 RPC : 이메일로 auth.users를 조회해 프로필(권한)을 등록/수정
