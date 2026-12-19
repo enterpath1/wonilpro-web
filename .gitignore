@@ -1,0 +1,34 @@
+# =============================================================================
+# wonilpro-web — 공개 GitHub 저장소에 절대 올리면 안 되는 파일
+# =============================================================================
+
+# 내부 검토 자료 시드 / DB 덤프 (원본 HTML에서 추출한 내부 데이터)
+supabase/seed.sql
+supabase/seed.*.sql
+supabase/*seed*.sql
+supabase/dump*.sql
+supabase/*.dump
+
+# 비공개 작업 폴더 / 백업
+private/
+*.bak
+*.backup
+*.orig
+*.orig.html
+*backup*.json
+*.dump
+
+# 원본 HTML / 첨부 파일 사본
+attachments/
+*.attachment.html
+code_artifact-*.html
+
+# 환경 변수 / 로컬 설정
+.env
+.env.*
+*.local
+
+# OS / 편집기
+.DS_Store
+Thumbs.db
+node_modules/

@@ -1,0 +1,3413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>원일 프로젝트 | 투자 검토 및 실사 분석 정보</title>
+  <!-- 보안 메타: 검색 색인 차단 · referrer 최소화 · CSP -->
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self' https://xittyrsqdfuafomavxry.supabase.co wss://xittyrsqdfuafomavxry.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Supabase JS SDK v2 (공식 Auth 세션 관리) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <!-- Pretendard 폰트 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <style>
+    :root {
+      --bg-base: #f8fafc;
+      --text-primary: #0f172a;
+      --text-body: #1e293b;
+      --text-secondary: #334155;
+      --accent: #1d4ed8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-body);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+    }
+
+    /* 좌측 다크 네이비 랜딩 패널 (미세한 그리드 패턴 배경) */
+    .auth-navy-panel {
+      background:
+        radial-gradient(circle at 82% 14%, rgba(30, 64, 175, 0.30) 0%, transparent 45%),
+        radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.14) 0%, transparent 40%),
+        linear-gradient(155deg, #0a1428 0%, #0f1d38 55%, #0a1428 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-navy-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    /* 우측 하단 대형 반투명 워터마크 (정확히 지정된 좌표) */
+    .auth-watermark {
+      position: absolute;
+      right: 36px;
+      bottom: 135px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+      opacity: 0.08;
+    }
+
+    /* 상단 7개 대메뉴 활성 탭 스타일 */
+    .top-nav-btn {
+      position: relative;
+      padding: 10px 15px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e293b;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .top-nav-btn:hover { color: #1d4ed8; background-color: #f1f5f9; }
+    .top-nav-btn.active { color: #1d4ed8; background-color: #eff6ff; border-color: #93c5fd; }
+
+    /* 어드민 사이드바 탭 버튼 */
+    .admin-nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .admin-nav-btn:hover { background-color: rgba(51, 65, 85, 0.6); color: #ffffff; }
+    .admin-nav-btn.active { background-color: #1d4ed8; color: #ffffff; }
+
+    /* 검토 기업 3개 카드 (명확한 네모 박스 테두리 · 호버 · 선택 강조) */
+    .company-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .company-card:hover {
+      border-color: #3b82f6;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.12);
+      transform: translateY(-2px);
+    }
+    .company-card.active {
+      border: 2px solid #2563eb;
+      background-color: #f8fbff;
+      box-shadow: 0 0 0 3px #dbeafe, 0 10px 26px rgba(37, 99, 235, 0.16);
+    }
+
+    /* 조직도 트리 */
+    .org-tree-wrap { overflow-x: auto; padding: 12px 0; }
+    .org-tree { display: flex; flex-direction: column; align-items: center; min-width: 720px; }
+    .tree-node { background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px 18px; text-align: center; min-width: 170px; }
+    .tree-node.ceo { background: #0f172a; color: #ffffff; border-color: #0f172a; min-width: 260px; }
+    .tree-node.dept { background: #eff6ff; border-color: #60a5fa; color: #0f172a; font-weight: 800; }
+    .tree-node.team { background: #f8fafc; color: #1e293b; font-size: 14.5px; font-weight: 700; margin-top: 10px; padding: 9px 14px; min-width: 165px; }
+    .tree-v-line { width: 2px; height: 22px; background: #334155; }
+    .tree-children { display: flex; justify-content: center; gap: 24px; position: relative; padding-top: 22px; width: 100%; }
+    .tree-children::before { content: ""; position: absolute; top: 0; left: 16.5%; right: 16.5%; height: 2px; background: #334155; }
+    .tree-branch { display: flex; flex-direction: column; align-items: center; position: relative; flex: 1; max-width: 250px; }
+    .tree-branch::before { content: ""; position: absolute; top: -22px; left: 50%; width: 2px; height: 22px; background: #334155; }
+
+    /* 차트 반응형 컨테이너 */
+    .chart-box { position: relative; width: 100%; height: 320px; }
+    .chart-box-sm { position: relative; width: 100%; height: 280px; }
+
+    /* 부드러운 전환 효과 */
+    .fade-in { animation: fadeSlide 0.22s ease; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 토스트 알림 */
+    #toastBox {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #ffffff;
+      border-left: 4px solid #3b82f6;
+      padding: 14px 20px;
+      border-radius: 10px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+      font-size: 15px;
+      font-weight: 600;
+      z-index: 100;
+      display: none;
+      max-width: 440px;
+    }
+    #toastBox.show { display: block; animation: fadeSlide 0.2s ease; }
+
+    /* A4 미팅 & 기업 질문서 전용 인쇄 스타일 (3장 완결형) */
+    #printOnlyMeetingSheet { display: none; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 12mm 13mm; }
+      html, body {
+        width: 100% !important;
+        height: auto !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body > *:not(#printOnlyMeetingSheet) { display: none !important; }
+      #printOnlyMeetingSheet {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-family: "Pretendard Variable", "Malgun Gothic", sans-serif !important;
+      }
+      .a4-page {
+        width: 100% !important;
+        min-height: 268mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        background: #ffffff !important;
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+      .a4-page:last-of-type {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      .a4-header {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-end !important;
+        border-bottom: 2.5px solid #1e3a5f !important;
+        padding-bottom: 6px !important;
+        margin-bottom: 10px !important;
+      }
+      .a4-meta-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin-bottom: 10px !important;
+        font-size: 10.5px !important;
+      }
+      .a4-meta-table th {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        border: 1px solid #94a3b8 !important;
+        padding: 5px 8px !important;
+        text-align: left !important;
+        width: 14% !important;
+      }
+      .a4-meta-table td {
+        border: 1px solid #94a3b8 !important;
+        padding: 5px 8px !important;
+        width: 36% !important;
+        color: #0f172a !important;
+      }
+      .ms-section {
+        margin-bottom: 10px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .ms-section-title {
+        background: #1e3a5f !important;
+        color: #ffffff !important;
+        font-size: 11.5px !important;
+        font-weight: 800 !important;
+        padding: 4px 10px !important;
+        border-radius: 4px 4px 0 0 !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+      }
+      .a4-q-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        border: 1px solid #94a3b8 !important;
+      }
+      .q-item {
+        border-bottom: 1px solid #cbd5e1 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .q-item:last-child { border-bottom: none !important; }
+      .a4-q-num {
+        width: 36px !important;
+        background: #f8fafc !important;
+        color: #1e3a5f !important;
+        font-size: 10px !important;
+        font-weight: 800 !important;
+        text-align: center !important;
+        vertical-align: top !important;
+        padding: 6px 4px !important;
+        border-right: 1px solid #cbd5e1 !important;
+      }
+      .a4-q-body {
+        padding: 6px 8px !important;
+        vertical-align: top !important;
+      }
+      .a4-q-label {
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        color: #0f172a !important;
+        margin-bottom: 3px !important;
+      }
+      .a4-q-ans {
+        font-size: 10px !important;
+        color: #1e293b !important;
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
+        border-top: 1px dashed #cbd5e1 !important;
+        padding-top: 3px !important;
+      }
+      .a4-ans-sm { min-height: 28px !important; }
+      .a4-ans-md { min-height: 40px !important; }
+      .a4-ans-lg { min-height: 54px !important; }
+      .a4-footer {
+        margin-top: auto !important;
+        border-top: 1px solid #cbd5e1 !important;
+        padding-top: 5px !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        font-size: 9px !important;
+        color: #64748b !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- 1. 첫 로그인 게이트 (#loginGate) — 첨부 이미지 디자인 100% 동일 구현   -->
+  <!-- ===================================================================== -->
+  <div id="loginGate" class="grid grid-cols-1 lg:grid-cols-2 min-h-screen w-full fade-in">
+    <!-- 좌측: 다크 네이비 랜딩 패널 -->
+    <aside class="auth-navy-panel relative flex flex-col justify-between p-10 lg:p-14 text-white">
+      <!-- 우측 하단 대형 반투명 워터마크 -->
+      <div class="auth-watermark hidden sm:flex" aria-hidden="true">
+        <svg width="260" height="220" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#60A5FA" />
+        </svg>
+        <span class="text-[54px] font-extrabold tracking-[0.26em] text-[#60A5FA] mt-3 pl-[0.2em] leading-none">WONIL</span>
+      </div>
+
+      <!-- 상단 브랜드 락업 -->
+      <div class="relative z-10 flex items-center gap-4">
+        <div class="flex flex-col items-center justify-center leading-none">
+          <svg width="42" height="36" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="WONIL 심볼 로고">
+            <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#60A5FA" />
+          </svg>
+          <span class="text-[11px] font-extrabold tracking-[0.22em] text-[#60A5FA] mt-1 pl-[0.14em]">WONIL</span>
+        </div>
+        <div>
+          <div class="text-[24px] sm:text-[26px] font-extrabold tracking-tight text-white leading-tight">원일 프로젝트</div>
+          <div class="text-[12px] sm:text-[13px] font-semibold tracking-[0.02em] text-slate-400 mt-0.5">Investment Review &amp; Due Diligence Information</div>
+        </div>
+      </div>
+
+      <!-- 중앙 메인 헤드라인 & 3개 핵심 카드 -->
+      <div class="relative z-10 my-12 lg:my-0 max-w-lg">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-[#BFDBFE] text-[13px] font-bold mb-6">
+          <span class="w-2 h-2 rounded-full bg-[#60A5FA]"></span>
+          <span>인가된 검토 위원 전용 보안 정보</span>
+        </div>
+
+        <h1 class="text-[32px] sm:text-[40px] font-extrabold text-white leading-[1.28] tracking-tight mb-5">
+          투명한 실사와 데이터 기반의<br />투자 검토 워크스페이스
+        </h1>
+
+        <p class="text-[16px] sm:text-[17px] text-[#CBD5E1] font-medium leading-relaxed mb-9">
+          외부 투자 제안 기업의 조직 구조, 사업성, 재무 추정 및 핵심 리스크를 단일 보드에서 검증하고 검토 위원 간 의사결정 히스토리를 안전하게 공유합니다.
+        </p>
+
+        <div class="flex flex-col gap-3.5 max-w-md">
+          <div class="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
+            <div class="w-10 h-10 rounded-lg bg-[#1E40AF]/40 border border-[#60A5FA]/40 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-[#93C5FD]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+            </div>
+            <span class="text-[16px] font-bold text-white">외부 제안 기업 정량·정성 통합 분석</span>
+          </div>
+
+          <div class="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
+            <div class="w-10 h-10 rounded-lg bg-[#1E40AF]/40 border border-[#60A5FA]/40 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-[#93C5FD]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <span class="text-[16px] font-bold text-white">P-Progress 기반 실시간 검토 현황 공유</span>
+          </div>
+
+          <div class="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
+            <div class="w-10 h-10 rounded-lg bg-[#1E40AF]/40 border border-[#60A5FA]/40 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-[#93C5FD]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+              </svg>
+            </div>
+            <span class="text-[16px] font-bold text-white">NDA 보안 기준에 따른 자료실 접근 통제</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 좌측 하단 푸터 -->
+      <div class="relative z-10 border-t border-white/15 pt-5 flex items-center justify-between text-[13px] text-slate-400">
+        <span>© 2026 Wonil Project. 승인된 관계자 전용.</span>
+        <span class="text-[#93C5FD] font-bold">보안 세션 보호 중</span>
+      </div>
+    </aside>
+
+    <!-- 우측: 순수 화이트 로그인 패널 -->
+    <section class="bg-white flex items-center justify-center p-8 lg:p-16">
+      <div class="w-full max-w-md">
+        <div class="mb-8">
+          <span class="inline-block text-[13.5px] font-extrabold text-[#1d4ed8] tracking-wider mb-1">보안 인증</span>
+          <h2 class="text-[28px] font-extrabold text-[#0F172A] leading-snug">검토 정보 접속</h2>
+          <p class="text-[15.5px] font-medium text-[#334155] mt-1.5">할당된 아이디와 비밀번호로 로그인해 주세요.</p>
+        </div>
+
+        <form id="loginForm" class="space-y-5" onsubmit="handleLoginSubmit(event)">
+          <div>
+            <label for="loginId" class="block text-[15px] font-extrabold text-[#0F172A] mb-1.5">아이디</label>
+            <input
+              id="loginId"
+              type="text"
+              required
+              autocomplete="username"
+              placeholder="발급받은 아이디를 입력하세요"
+              class="w-full px-4 py-3.5 text-[15.5px] text-[#0F172A] bg-[#F8FAFC] border border-slate-300 rounded-lg focus:outline-none focus:border-[#1d4ed8] focus:bg-white transition"
+            />
+          </div>
+
+          <div>
+            <label for="loginPassword" class="block text-[15px] font-extrabold text-[#0F172A] mb-1.5">비밀번호</label>
+            <div class="relative">
+              <input
+                id="loginPassword"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="비밀번호를 입력하세요"
+                class="w-full pl-4 pr-20 py-3.5 text-[15.5px] text-[#0F172A] bg-[#F8FAFC] border border-slate-300 rounded-lg focus:outline-none focus:border-[#1d4ed8] focus:bg-white transition"
+              />
+              <button
+                type="button"
+                onclick="togglePassword('loginPassword', this)"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-[14px] font-bold text-[#1d4ed8] hover:underline px-2 py-1 cursor-pointer"
+              >보기</button>
+            </div>
+          </div>
+
+          <div id="loginError" class="hidden p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[14.5px] font-bold">
+            아이디 또는 비밀번호가 일치하지 않거나 정지된 계정입니다.
+          </div>
+
+          <button
+            id="loginSubmitBtn"
+            type="submit"
+            class="w-full py-3.5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[16px] font-extrabold transition shadow-sm cursor-pointer"
+          >로그인</button>
+        </form>
+
+        <p class="pt-5 mt-6 border-t border-slate-200 text-[13px] font-medium text-slate-500 leading-relaxed">
+          계정은 원일 프로젝트 관리자가 발급합니다. 로그인 정보가 기억나지 않으면 담당 관리자에게 문의해 주세요.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. 메인 투자 검토 포털 (#mainPortal)                                   -->
+  <!-- ===================================================================== -->
+  <div id="mainPortal" class="hidden min-h-screen flex flex-col fade-in">
+    <header class="sticky top-0 z-40 w-full bg-white/95 backdrop-blur border-b border-slate-300 shadow-sm">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-8 pt-4 pb-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-200">
+          <div class="flex items-center gap-4 cursor-pointer shrink-0" onclick="switchTab('companies')">
+            <div class="flex flex-col items-center justify-center leading-none">
+              <svg width="38" height="33" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="WONIL 로고">
+                <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#1d4ed8" />
+              </svg>
+              <span class="text-[10.5px] font-extrabold tracking-[0.22em] text-[#1d4ed8] mt-1 pl-[0.14em]">WONIL</span>
+            </div>
+            <div>
+              <h1 class="text-[22px] sm:text-[24px] font-extrabold tracking-tight text-[#1d4ed8] leading-tight">원일 프로젝트</h1>
+              <p class="text-[12px] sm:text-[13px] font-bold tracking-[0.03em] text-[#334155] mt-0.5">투자 검토 및 실사 분석 정보</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#EFF6FF] border border-[#93C5FD] text-[#1d4ed8] text-[14px] font-extrabold">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>검토 대상:</span>
+              <span id="headerCompanyBadge" class="text-[#0F172A]">—</span>
+            </div>
+            <button
+              type="button"
+              onclick="logoutToAuth()"
+              class="px-4 py-1.5 rounded-full bg-white hover:bg-[#F1F5F9] border border-slate-300 text-[#0F172A] text-[14px] font-extrabold transition cursor-pointer"
+            >로그아웃</button>
+          </div>
+        </div>
+
+        <!-- 7개 대메뉴 탭 (순서 엄수) -->
+        <nav class="flex flex-wrap items-center gap-1.5 pt-2.5 overflow-x-auto" aria-label="주요 메뉴">
+          <button type="button" class="top-nav-btn active" data-tab="companies" onclick="switchTab('companies')">검토 기업</button>
+          <button type="button" class="top-nav-btn" data-tab="org" onclick="switchTab('org')">조직도</button>
+          <button type="button" class="top-nav-btn" data-tab="strategy" onclick="switchTab('strategy')">사업 구조 및 전략</button>
+          <button type="button" class="top-nav-btn" data-tab="business" onclick="switchTab('business')">사업·수익성 분석</button>
+          <button type="button" class="top-nav-btn" data-tab="finance" onclick="switchTab('finance')">재무 검토</button>
+          <button type="button" class="top-nav-btn" data-tab="risk" onclick="switchTab('risk')">핵심 리스크</button>
+          <button type="button" class="top-nav-btn" data-tab="qa" onclick="switchTab('qa')">Q&amp;A</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-[1280px] w-full mx-auto px-4 sm:px-8 pt-8 pb-16 flex-1">
+      <!-- [탭 1] 검토 기업 -->
+      <section id="tab-companies" class="tab-panel fade-in space-y-8">
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+            <div>
+              <span class="text-[13px] font-extrabold text-[#1d4ed8]">투자 실사 대상</span>
+              <h2 class="text-[23px] font-extrabold text-[#0F172A]">외부 검토 대상 기업</h2>
+            </div>
+            <p class="text-[15.5px] font-bold text-[#1d4ed8]">
+              현재 선택: <span id="selectedCompanyText" class="underline underline-offset-4">—</span>
+            </p>
+          </div>
+          <div id="companyGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+        </div>
+
+        <!-- 5대 핵심 역량 레이더 비교 -->
+        <div class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-6">
+            <div>
+              <span class="text-[13px] font-extrabold text-[#1d4ed8]">3개사 종합 비교</span>
+              <h3 class="text-[21px] font-extrabold text-[#0F172A]">5대 핵심 역량 레이더 비교</h3>
+            </div>
+            <span class="text-[13px] font-semibold text-[#334155]">※ 어드민에서 수정 시 즉시 반영 (100점 만점)</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+            <div class="chart-box"><canvas id="radarChart"></canvas></div>
+            <div id="radarTableWrap" class="overflow-x-auto border border-slate-300 rounded-xl"></div>
+          </div>
+        </div>
+
+        <!-- 하단 공식 자료실 (NDA) -->
+        <div class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-5">
+            <div>
+              <span class="text-[13px] font-extrabold text-[#1d4ed8]">공식 자료실</span>
+              <h3 class="text-[20px] font-extrabold text-[#0F172A]">공식 자료실 (NDA 대상)</h3>
+            </div>
+            <span class="px-3 py-1 rounded-md bg-[#F1F5F9] border border-slate-300 text-[#0F172A] text-[13px] font-bold">보안 문서</span>
+          </div>
+          <div id="dataRoomGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- [탭 2] 조직도 -->
+      <section id="tab-org" class="tab-panel hidden fade-in">
+        <div id="orgContent" class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8"></div>
+      </section>
+
+      <!-- [탭 3] 사업 구조 및 전략 -->
+      <section id="tab-strategy" class="tab-panel hidden fade-in">
+        <div class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-slate-200 mb-6">
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="text-[23px] font-extrabold text-[#0F172A]">사업 구조 및 전략</h2>
+                <span id="strategyCompanyName" class="px-3 py-1 rounded-full bg-[#EFF6FF] border border-[#93C5FD] text-[#1d4ed8] text-[14px] font-extrabold">—</span>
+              </div>
+              <p class="text-[15.5px] font-medium text-[#334155] mt-1.5">선택된 기업의 밸류체인(운영 구조), 핵심 수익 창출 방식 및 중장기 확장 전략을 검토합니다.</p>
+            </div>
+            <span class="self-start sm:self-center px-3.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-[13.5px] font-bold">전략 검토</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="p-6 rounded-xl bg-[#F8FAFC] border border-slate-300 hover:border-[#1d4ed8] transition">
+              <div class="inline-block px-2.5 py-1 rounded-md bg-[#EFF6FF] text-[#1d4ed8] text-[13px] font-extrabold mb-3">01. 사업·운영 구조 (밸류체인)</div>
+              <p id="strategyStructure" class="text-[15.5px] font-medium text-[#0F172A] leading-relaxed"></p>
+            </div>
+            <div class="p-6 rounded-xl bg-[#F8FAFC] border border-slate-300 hover:border-[#1d4ed8] transition">
+              <div class="inline-block px-2.5 py-1 rounded-md bg-[#EFF6FF] text-[#1d4ed8] text-[13px] font-extrabold mb-3">02. 핵심 수익 창출 방식</div>
+              <p id="strategyRevenue" class="text-[15.5px] font-medium text-[#0F172A] leading-relaxed"></p>
+            </div>
+            <div class="p-6 rounded-xl bg-[#F8FAFC] border border-slate-300 hover:border-[#1d4ed8] transition">
+              <div class="inline-block px-2.5 py-1 rounded-md bg-[#EFF6FF] text-[#1d4ed8] text-[13px] font-extrabold mb-3">03. 중장기 확장 전략</div>
+              <p id="strategyGrowth" class="text-[15.5px] font-medium text-[#0F172A] leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- [탭 4] 사업·수익성 분석 -->
+      <section id="tab-business" class="tab-panel hidden fade-in">
+        <div id="businessContent" class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8"></div>
+      </section>
+
+      <!-- [탭 5] 재무 검토 -->
+      <section id="tab-finance" class="tab-panel hidden fade-in">
+        <div id="financeContent" class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8"></div>
+      </section>
+
+      <!-- [탭 6] 핵심 리스크 -->
+      <section id="tab-risk" class="tab-panel hidden fade-in">
+        <div id="riskContent" class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8"></div>
+      </section>
+
+      <!-- [탭 7] Q&A -->
+      <section id="tab-qa" class="tab-panel hidden fade-in">
+        <div id="qaContent" class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8"></div>
+      </section>
+    </main>
+
+    <!-- 하단 푸터 (좌측 원일 로고 클릭 -> 독립 어드민 로그인 페이지 오픈) -->
+    <footer class="w-full bg-white border-t-2 border-slate-800 mt-auto">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <button
+            type="button"
+            onclick="openAdminGate()"
+            title="관리자 페이지 접속"
+            aria-label="원일 관리자 페이지 접속"
+            class="flex flex-col items-center justify-center leading-none shrink-0 p-1.5 -m-1.5 rounded-lg hover:bg-slate-100 hover:scale-105 transition cursor-pointer"
+          >
+            <svg width="24" height="20" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#1d4ed8" />
+            </svg>
+            <span class="text-[7px] font-extrabold tracking-[0.22em] text-[#1d4ed8] mt-0.5 pl-[0.12em]">WONIL</span>
+          </button>
+          <p class="text-[15px] font-bold text-[#0F172A]">© 2026 Wonil Project (원일 프로젝트). 모든 권리 보유.</p>
+        </div>
+        <div class="text-[14px] font-bold text-[#334155]">투자 검토 및 실사 분석 정보 · 승인된 관계자 전용</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. 독립 어드민 로그인 페이지 (#adminGate)                              -->
+  <!-- ===================================================================== -->
+  <div id="adminGate" class="hidden min-h-screen w-full auth-navy-panel flex flex-col justify-between p-6 sm:p-10 fade-in">
+    <div class="relative z-10 max-w-[1280px] w-full mx-auto flex items-center justify-between">
+      <button
+        type="button"
+        onclick="closeAdminToMain()"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-[15px] font-bold transition cursor-pointer"
+      >← 검토 정보로 돌아가기</button>
+      <div class="flex items-center gap-2 text-[#93C5FD] text-[13.5px] font-extrabold">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>보안 관리자 채널</span>
+      </div>
+    </div>
+
+    <div class="relative z-10 flex-1 flex items-center justify-center my-8">
+      <div class="w-full max-w-md bg-slate-900/95 border border-slate-700 rounded-2xl shadow-2xl p-8 sm:p-10 backdrop-blur">
+        <div class="flex flex-col items-center text-center mb-7">
+          <div class="w-14 h-12 rounded-xl bg-blue-600/20 border border-blue-500/40 flex flex-col items-center justify-center mb-4">
+            <svg width="28" height="23" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#60A5FA" />
+            </svg>
+          </div>
+          <span class="inline-block px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 text-[#93C5FD] text-[12px] font-extrabold tracking-widest mb-2">ADMIN CONSOLE</span>
+          <h2 class="text-[26px] font-extrabold text-white tracking-tight">원일 관리자 인증</h2>
+          <p class="text-[15px] font-medium text-slate-300 mt-1.5">관리자 전용 아이디와 비밀번호를 입력해 주세요.</p>
+        </div>
+
+        <form id="adminLoginForm" class="space-y-4" onsubmit="handleAdminLoginSubmit(event)">
+          <div>
+            <label for="adminLoginId" class="block text-[14.5px] font-bold text-slate-200 mb-1.5">관리자 아이디</label>
+            <input
+              id="adminLoginId"
+              type="text"
+              required
+              autocomplete="username"
+              placeholder="관리자 아이디"
+              class="w-full px-4 py-3 text-[15.5px] text-white bg-slate-800 border border-slate-600 rounded-lg placeholder:text-slate-400 focus:outline-none focus:border-blue-400"
+            />
+          </div>
+          <div>
+            <label for="adminLoginPassword" class="block text-[14.5px] font-bold text-slate-200 mb-1.5">관리자 비밀번호</label>
+            <div class="relative">
+              <input
+                id="adminLoginPassword"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="관리자 비밀번호를 입력하세요"
+                class="w-full pl-4 pr-20 py-3 text-[15.5px] text-white bg-slate-800 border border-slate-600 rounded-lg placeholder:text-slate-400 focus:outline-none focus:border-blue-400"
+              />
+              <button
+                type="button"
+                onclick="togglePassword('adminLoginPassword', this)"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-[13.5px] font-bold text-[#93C5FD] hover:underline px-2 py-1 cursor-pointer"
+              >보기</button>
+            </div>
+          </div>
+          <div id="adminLoginError" class="hidden p-3.5 rounded-lg bg-red-950/80 border border-red-500/60 text-red-200 text-[14px] font-bold">
+            관리자 아이디 또는 비밀번호가 일치하지 않습니다.
+          </div>
+          <button
+            id="adminLoginBtn"
+            type="submit"
+            class="w-full mt-2 py-3.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[16px] font-extrabold transition shadow-lg cursor-pointer"
+          >어드민 로그인</button>
+        </form>
+
+        <p class="pt-4 mt-5 border-t border-slate-700 text-[12.5px] text-slate-400 leading-relaxed">
+          관리자 계정은 서버(Supabase Auth)에서 인증되며, admin 권한이 있는 활성 계정만 입장할 수 있습니다.
+        </p>
+      </div>
+    </div>
+
+    <div class="relative z-10 max-w-[1280px] w-full mx-auto text-center text-[13px] text-slate-400">
+      © 2026 Wonil Project (원일 프로젝트). 비인가 접근 시 접속이 차단됩니다.
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. 원일 CMS 관리자 대시보드 (#adminDashboard)                          -->
+  <!-- ===================================================================== -->
+  <div id="adminDashboard" class="hidden min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col fade-in">
+    <header class="w-full bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
+      <div class="max-w-[1360px] mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5">
+          <div class="flex flex-col items-center justify-center leading-none shrink-0">
+            <svg width="32" height="27" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#60A5FA" />
+            </svg>
+            <span class="text-[9px] font-extrabold tracking-[0.22em] text-[#60A5FA] mt-0.5 pl-[0.12em]">WONIL</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-[20px] font-extrabold text-white">원일 CMS 관리자 대시보드</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/40 text-[#93C5FD] text-[12px] font-extrabold">ADMIN</span>
+            </div>
+            <p class="text-[13px] text-slate-400">접속 계정: <span id="activeAdminId" class="text-slate-200 font-bold"></span> · 저장 즉시 DB 반영 (모든 기기 동기화)</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="downloadJsonBackup()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[13.5px] font-bold transition cursor-pointer">
+            JSON 백업 다운로드
+          </button>
+          <button type="button" onclick="closeAdminToMain()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[14px] font-extrabold transition cursor-pointer">
+            홈페이지로 돌아가기
+          </button>
+          <button type="button" onclick="logoutAdmin()" class="px-4 py-2 rounded-lg bg-red-600/90 hover:bg-red-600 text-white text-[14px] font-extrabold transition cursor-pointer">
+            어드민 로그아웃
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+      <aside class="w-full lg:w-64 shrink-0 space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <label for="adminCompanySelector" class="block text-[12.5px] font-extrabold text-[#93C5FD] mb-2">편집 대상 기업 선택</label>
+          <select id="adminCompanySelector" onchange="onAdminCompanyChange()" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] font-bold focus:outline-none focus:border-blue-400"></select>
+        </div>
+
+        <nav class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-1">
+          <button type="button" class="admin-nav-btn active" data-admintab="users" onclick="switchAdminTab('users')">1. 접속 계정 관리</button>
+          <button type="button" class="admin-nav-btn" data-admintab="basic" onclick="switchAdminTab('basic')">2. 기업 기본 &amp; 레이더</button>
+          <button type="button" class="admin-nav-btn" data-admintab="org" onclick="switchAdminTab('org')">3. 조직도 관리</button>
+          <button type="button" class="admin-nav-btn" data-admintab="strategy" onclick="switchAdminTab('strategy')">4. 사업 구조 및 전략</button>
+          <button type="button" class="admin-nav-btn" data-admintab="business" onclick="switchAdminTab('business')">5. 사업·수익성 분석</button>
+          <button type="button" class="admin-nav-btn" data-admintab="finance" onclick="switchAdminTab('finance')">6. 재무 검토 데이터</button>
+          <button type="button" class="admin-nav-btn" data-admintab="extras" onclick="switchAdminTab('extras')">7. 리스크·Q&amp;A·자료실</button>
+        </nav>
+
+        <!-- 사각 테두리 박스: 스피드 스캔 (12문항 스텝-바이-스텝 위저드) -->
+        <div class="p-4 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+            <h3 class="text-[14px] font-extrabold text-white tracking-wide flex items-center gap-1.5">
+              <span class="inline-block w-2 h-2 rounded-full bg-blue-400"></span>
+              스피드 스캔
+            </h3>
+            <span id="ssProgressBadge" class="px-2 py-0.5 rounded bg-slate-800 text-[#93C5FD] border border-slate-600 text-[10.5px] font-extrabold">1 / 12</span>
+          </div>
+
+          <div class="space-y-1">
+            <input
+              id="ssFileInput"
+              type="file"
+              accept=".txt,.md,.json,.csv"
+              onchange="handleSSFile(event)"
+              class="block w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-slate-700 file:text-white hover:file:bg-slate-600 cursor-pointer bg-slate-800 border border-slate-600 rounded-lg p-1"
+            />
+            <p id="ssFileInfo" class="text-[10.5px] text-slate-400 truncate">
+              자료 파일 올리기 (.txt, .md, .json, .csv)
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-600 space-y-2">
+            <div id="ssCurrentLabel" class="text-[11.5px] font-extrabold text-[#93C5FD]">1. 기업 기본</div>
+            <p id="ssCurrentQuestion" class="text-[12px] text-slate-200 leading-snug">기업명, 업종, 홈페이지 URL을 슬래시(/)로 구분해 입력하세요.</p>
+            <input
+              id="ssAnswerInput"
+              type="text"
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitSSAnswer(); }"
+              placeholder="답변 입력 후 Enter"
+              class="w-full rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-2 text-[12px] text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400"
+            />
+            <div class="flex gap-1.5">
+              <button type="button" onclick="submitSSAnswer()" class="flex-1 py-1.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[12px] font-extrabold transition cursor-pointer">
+                답하기 (Enter)
+              </button>
+              <button type="button" onclick="skipSSQuestion()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11.5px] font-bold transition cursor-pointer">
+                건너뛰기
+              </button>
+            </div>
+          </div>
+
+          <div class="flex gap-1.5">
+            <button type="button" onclick="openSSSummaryModal()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[12px] font-bold transition cursor-pointer">
+              질문 보기
+            </button>
+            <button
+              id="ssFinalApplyBtn"
+              type="button"
+              onclick="applySpeedScanAll()"
+              disabled
+              class="flex-1 py-2 rounded-xl bg-slate-700 text-slate-400 text-[12px] font-extrabold transition cursor-not-allowed"
+            >
+              확인 후 반영하기
+            </button>
+          </div>
+
+          <p id="ssStatusText" class="text-[11px] text-slate-400 min-h-[14px] leading-snug"></p>
+
+          <!-- [추가] 미팅 & 기업 질문서 + 프린터 인쇄 버튼 (색칠된 하단 영역) -->
+          <div class="pt-2.5 border-t border-slate-700/80 flex items-center gap-1.5">
+            <button
+              type="button"
+              onclick="openMeetingSheetModal()"
+              class="flex-1 py-2 px-2.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/50 text-white text-[12px] font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>미팅&amp;기업 질문서</span>
+            </button>
+            <button
+              type="button"
+              onclick="printMeetingSheet()"
+              title="질문서 인쇄 / PDF 저장"
+              aria-label="미팅 및 기업 질문서 인쇄"
+              class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-500 hover:border-blue-400 text-slate-100 transition cursor-pointer shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4a1 1 0 011-1h10a1 1 0 011 1v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6a1 1 0 01-1 1H7a1 1 0 01-1-1v-6z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <main id="adminPanelArea" class="flex-1 min-w-0"></main>
+    </div>
+  </div>
+
+  <!-- 스피드 스캔 '질문 보기' 모달 -->
+  <div id="ssSummaryModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700">
+        <div>
+          <h3 class="text-[17px] font-extrabold text-white">스피드 스캔 — 질문 및 답변 전체 보기</h3>
+          <p class="text-[12.5px] text-slate-400 mt-0.5">각 항목을 직접 수정하거나 해당 질문으로 이동할 수 있습니다. 아래 최종 버튼을 눌러야 반영됩니다.</p>
+        </div>
+        <button type="button" onclick="closeSSSummaryModal()" class="text-slate-400 hover:text-white text-[20px] font-bold px-2 cursor-pointer">✕</button>
+      </div>
+      <div id="ssSummaryList" class="p-5 overflow-y-auto space-y-3 text-[13px]"></div>
+      <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-950/70 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="resetSSQuestions()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 text-[12.5px] font-bold cursor-pointer">
+          질문 처음부터 초기화
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeSSSummaryModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[12.5px] font-bold cursor-pointer">
+            닫기
+          </button>
+          <button type="button" onclick="confirmApplySpeedScan()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[12.5px] font-extrabold shadow-md cursor-pointer">
+            확인 후 반영하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- [추가] 미팅 & 기업 질문서 모달 (직접 대면 미팅용 + A4 인쇄 지원) -->
+  <div id="meetingSheetModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-4xl bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <!-- 모달 헤더 (인쇄 제외) -->
+      <div class="no-print flex items-center justify-between px-5 py-4 border-b border-slate-700 bg-slate-950/80">
+        <div>
+          <h3 class="text-[18px] font-extrabold text-white">미팅 &amp; 기업 질문서 (대면 실사용)</h3>
+          <p class="text-[12.5px] text-slate-400 mt-0.5">입력하신 내용은 기업별로 자동 임시 저장되며, 우측 상단/하단 프린터 버튼으로 A4 인쇄·PDF 저장이 가능합니다.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="printMeetingSheet()"
+            title="질문서 인쇄 / PDF 저장"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-500 text-white text-[12.5px] font-bold cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4a1 1 0 011-1h10a1 1 0 011 1v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6a1 1 0 01-1 1H7a1 1 0 01-1-1v-6z" />
+            </svg>
+            <span>인쇄</span>
+          </button>
+          <button type="button" onclick="closeMeetingSheetModal()" class="text-slate-400 hover:text-white text-[22px] font-bold px-2 cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <!-- 실제 인쇄 대상 영역 (#meetingSheetPrintArea) -->
+      <div id="meetingSheetPrintArea" class="p-5 sm:p-6 overflow-y-auto space-y-5 bg-white text-slate-900">
+        <!-- 문서 타이틀 -->
+        <div class="border-b-2 border-slate-900 pb-3 flex items-end justify-between gap-4">
+          <div>
+            <div class="text-[11px] font-extrabold tracking-widest text-blue-700 uppercase">WONIL PROJECT · DUE DILIGENCE</div>
+            <h2 class="text-[22px] font-extrabold text-slate-900 leading-tight mt-0.5">투자 검토 미팅 &amp; 기업 질문서</h2>
+          </div>
+          <div class="text-right text-[12px] font-bold text-slate-600">
+            <div>보안 등급: NDA 대상</div>
+            <div id="msPrintCompanyLabel" class="text-slate-900 font-extrabold mt-0.5"></div>
+          </div>
+        </div>
+
+        <!-- 미팅 기본 정보 (대상 기업 / 일자 / 장소 / 참석자 / 담당 위원) -->
+        <div class="print-section grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-300 print-card text-[12.5px]">
+          <div>
+            <label class="block font-extrabold text-slate-700 mb-1">대상 기업</label>
+            <input id="msMetaCompany" type="text" oninput="saveMeetingMeta()" class="print-input w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-900 font-bold" />
+          </div>
+          <div>
+            <label class="block font-extrabold text-slate-700 mb-1">미팅 일자</label>
+            <input id="msMetaDate" type="date" oninput="saveMeetingMeta()" class="print-input w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-900" />
+          </div>
+          <div>
+            <label class="block font-extrabold text-slate-700 mb-1">미팅 장소</label>
+            <input id="msMetaPlace" type="text" oninput="saveMeetingMeta()" placeholder="예: 원일 본사 회의실 / 화상" class="print-input w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-900" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-extrabold text-slate-700 mb-1">참석자 / 직책 (기업 측)</label>
+            <input id="msMetaAttendee" type="text" oninput="saveMeetingMeta()" placeholder="예: 홍길동 대표이사, 김OO 이사" class="print-input w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-900" />
+          </div>
+          <div>
+            <label class="block font-extrabold text-slate-700 mb-1">담당 검토 위원</label>
+            <input id="msMetaReviewer" type="text" oninput="saveMeetingMeta()" placeholder="예: 박태승 위원" class="print-input w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-900" />
+          </div>
+        </div>
+
+        <!-- 7개 카테고리 25개 순차 질문 영역 (JS 렌더링) -->
+        <div id="meetingSheetQuestionsWrap" class="space-y-4"></div>
+      </div>
+
+      <!-- 모달 하단 액션 바 (인쇄 제외) -->
+      <div class="no-print px-5 py-3.5 border-t border-slate-700 bg-slate-950/90 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="resetMeetingSheet()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 text-[12.5px] font-bold cursor-pointer">
+          초기화
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="saveMeetingSheetDraft(true)" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[12.5px] font-bold cursor-pointer">
+            임시 저장
+          </button>
+          <button type="button" onclick="syncMeetingToSpeedScan()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[12.5px] font-extrabold cursor-pointer">
+            스피드 스캔과 동기화
+          </button>
+          <button type="button" onclick="printMeetingSheet()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[12.5px] font-extrabold shadow-md cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4a1 1 0 011-1h10a1 1 0 011 1v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6a1 1 0 01-1 1H7a1 1 0 01-1-1v-6z" />
+            </svg>
+            <span>프린터 인쇄</span>
+          </button>
+          <button type="button" onclick="closeMeetingSheetModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[12.5px] font-bold cursor-pointer">
+            닫기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toastBox" role="status" aria-live="polite"></div>
+
+  <!-- A4 3장 완결형 인쇄 전용 컨테이너 (어드민 프린터 아이콘 및 모달 인쇄 버튼 연동) -->
+  <div id="printOnlyMeetingSheet" aria-hidden="true"></div>
+
+  <script>
+    // =========================================================================
+    // [SUPABASE CONFIG] 공개 클라이언트 설정
+    //  - anon(publishable) key는 공개되어도 되는 키이며, 실제 접근은 서버(PostgreSQL RLS)가 통제합니다.
+    //  - 서버 전용 비밀 키(admin/service key)는 절대 이 파일에 넣지 마세요.
+    //  - 내부 검토 자료는 로그인 후 DB에서만 불러오며, 브라우저 저장소·소스에는 남기지 않습니다.
+    // =========================================================================
+    const SUPABASE_URL = 'https://xittyrsqdfuafomavxry.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
+    const AUTH_EMAIL_DOMAIN = 'wonilpro.com';
+    const AUTO_REFRESH_MS = 20000;
+
+    const sb = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    // ── 런타임 상태 (메모리에만 유지 — 내부 데이터/세션을 브라우저 저장소에 자체 저장하지 않음) ──
+    let currentProfile = null;   // { userId, email, role, displayName }
+    let companies = {};          // id -> company object (DB에서 조회)
+    let companyOrder = [];
+    let dataRoom = [];
+    let allProfiles = [];        // 관리 화면 전용 (admin만 조회 가능)
+    let selectedId = null;
+    let currentTab = 'companies';
+    let adminCompanyId = null;
+    let currentAdminTab = 'users';
+    let currentView = 'login';   // login | portal | adminGate | adminDashboard
+    let lastDataStamp = '';
+    let refreshTimer = null;
+    let toastTimer = null;
+
+    let radarChartInstance = null, fundsChartInstance = null, revenueChartInstance = null, cashflowChartInstance = null;
+
+    // 스피드 스캔(관리자 전용) — DB(wonilpro_scan_drafts)에 저장
+    let ssIndex = 0;
+    let ssAnswers = {};
+    let ssFileName = '';
+    let ssFileContent = '';
+
+    // 미팅 & 기업 질문서(관리자 전용) — DB(wonilpro_meeting_sheets)에 저장
+    let meetingData = null;
+    let meetingSaveTimer = null;
+
+    // =========================================================================
+    // [공통 유틸]
+    // =========================================================================
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function safeUrl(u) {
+      const s = String(u || '').trim();
+      if (s === '#') return '#';
+      return /^https?:\/\//i.test(s) ? s : '#';
+    }
+
+    function todaySeoul() {
+      try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }); }
+      catch (e) { return new Date().toISOString().slice(0, 10); }
+    }
+
+    function toAuthEmail(loginId) {
+      const v = String(loginId || '').trim();
+      if (v.includes('@')) return v.toLowerCase();
+      return v.toLowerCase() + '@' + AUTH_EMAIL_DOMAIN;
+    }
+
+    function nextOrder(list, key) {
+      return (list || []).reduce((m, x) => Math.max(m, Number(x && x[key]) || 0), 0) + 1;
+    }
+    function prevOrder(list, key) {
+      return (list || []).reduce((m, x) => Math.min(m, Number(x && x[key]) || 0), 0) - 1;
+    }
+
+    function isUserTyping() {
+      const el = document.activeElement;
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable === true;
+    }
+
+    // =========================================================================
+    // [인증 오류 처리]
+    // =========================================================================
+    function isAuthError(err) {
+      if (!err) return false;
+      const status = err.status || err.statusCode || (err.cause && err.cause.status);
+      const code = err.code || '';
+      const msg = String(err.message || '').toLowerCase();
+      return status === 401 || status === 403
+        || code === 'PGRST301' || code === 'PGRST302' || code === '42501'
+        || msg.includes('jwt') || msg.includes('permission denied') || msg.includes('not authorized');
+    }
+
+    function showLoginError(msg) {
+      const box = document.getElementById('loginError');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    // 반드시 scope:'local' — 다른 기기의 관리자 세션은 끊지 않습니다.
+    async function adminLogout() {
+      if (!sb) return;
+      try { await sb.auth.signOut({ scope: 'local' }); } catch (err) { console.error(err); }
+    }
+
+    // 401/403/세션 만료 → 즉시 안내 후 로그인 화면으로 복귀
+    async function failToLogin(message) {
+      stopAutoRefresh();
+      await adminLogout();
+      currentProfile = null;
+      resetClientState();
+      showView('login');
+      showLoginError(message || '세션이 만료되었거나 접근 권한이 없습니다. 다시 로그인해 주세요.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function describeWriteError(err) {
+      const m = String((err && err.message) || '');
+      if (m.includes('auth_user_not_found')) {
+        return 'Supabase Auth에 이 이메일 계정이 없습니다. 먼저 Supabase 대시보드(Authentication → Users)에서 계정을 만든 뒤 다시 시도해 주세요.';
+      }
+      if (m.includes('invalid role') || m.includes('invalid status')) return '권한 또는 상태 값이 올바르지 않습니다.';
+      return '저장하지 못했습니다: ' + (m || '권한 또는 네트워크 오류');
+    }
+
+    async function runWrite(label, fn) {
+      try {
+        await fn();
+        return true;
+      } catch (err) {
+        console.error('[wonilpro] write failed (' + label + '):', err);
+        if (isAuthError(err)) {
+          await failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+        } else {
+          showToast(describeWriteError(err));
+        }
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // [화면 전환]
+    // =========================================================================
+    function showView(view) {
+      currentView = view;
+      const map = { login: 'loginGate', portal: 'mainPortal', adminGate: 'adminGate', adminDashboard: 'adminDashboard' };
+      Object.keys(map).forEach(k => {
+        const el = document.getElementById(map[k]);
+        if (!el) return;
+        el.classList.toggle('hidden', k !== view);
+      });
+      ['ssSummaryModal', 'meetingSheetModal'].forEach(id => {
+        const m = document.getElementById(id);
+        if (m) m.classList.add('hidden');
+      });
+    }
+
+    function resetClientState() {
+      stopAutoRefresh();
+      companies = {};
+      companyOrder = [];
+      dataRoom = [];
+      allProfiles = [];
+      selectedId = null;
+      adminCompanyId = null;
+      lastDataStamp = '';
+      meetingData = null;
+      clearTimeout(meetingSaveTimer);
+      ssIndex = 0;
+      ssAnswers = {};
+      ssFileName = '';
+      ssFileContent = '';
+      currentTab = 'companies';
+
+      ['radarChartInstance', 'fundsChartInstance', 'revenueChartInstance', 'cashflowChartInstance'];
+      try {
+        [radarChartInstance, fundsChartInstance, revenueChartInstance, cashflowChartInstance].forEach(c => { if (c && typeof c.destroy === 'function') c.destroy(); });
+      } catch (e) { /* noop */ }
+      radarChartInstance = null; fundsChartInstance = null; revenueChartInstance = null; cashflowChartInstance = null;
+
+      // 화면에 남아 있는 내부 데이터 제거
+      ['companyGrid', 'radarTableWrap', 'dataRoomGrid', 'orgContent', 'businessContent', 'financeContent', 'riskContent', 'qaContent',
+       'adminPanelArea', 'adminCompanySelector', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'printOnlyMeetingSheet',
+       'ssCurrentLabel', 'ssCurrentQuestion', 'ssStatusText', 'ssFileInfo'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+      });
+      ['headerCompanyBadge', 'selectedCompanyText', 'strategyCompanyName', 'activeAdminId', 'strategyStructure', 'strategyRevenue', 'strategyGrowth', 'msPrintCompanyLabel'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '';
+      });
+      ['msMetaCompany', 'msMetaDate', 'msMetaPlace', 'msMetaAttendee', 'msMetaReviewer'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== 'tab-companies'));
+      document.querySelectorAll('.top-nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === 'companies'));
+    }
+
+    function togglePassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      if (input.type === 'password') { input.type = 'text'; btn.textContent = '숨김'; }
+      else { input.type = 'password'; btn.textContent = '보기'; }
+    }
+
+    let toastTimerRef = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.add('show');
+      if (toastTimerRef) clearTimeout(toastTimerRef);
+      toastTimerRef = setTimeout(() => box.classList.remove('show'), 3200);
+    }
+
+    // =========================================================================
+    // [로그인 / 세션]
+    // =========================================================================
+    async function bootAuth() {
+      if (!sb) {
+        showLoginError('보안 인증 모듈을 불러오지 못했습니다. 네트워크 확인 후 새로고침해 주세요.');
+        showView('login');
+        return;
+      }
+      try {
+        const { data } = await sb.auth.getSession();
+        const session = data && data.session;
+        if (session && session.user) {
+          await enterWithSession(session.user);
+        } else {
+          showView('login');
+        }
+      } catch (err) {
+        console.warn('[wonilpro] getSession failed:', err);
+        showView('login');
+      }
+      sb.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT' && currentView !== 'login') {
+          currentProfile = null;
+          resetClientState();
+          showView('login');
+        }
+      });
+    }
+
+    async function fetchOwnProfile(userId) {
+      const res = await sb.from('wonilpro_profiles')
+        .select('user_id,email,role,display_name,status')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (res.error) throw res.error;
+      return res.data;
+    }
+
+    async function enterWithSession(user) {
+      let profile = null;
+      try {
+        profile = await fetchOwnProfile(user.id);
+      } catch (err) {
+        console.error('[wonilpro] profile fetch failed:', err);
+        await adminLogout();
+        showView('login');
+        showLoginError('계정 권한을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        return false;
+      }
+      if (!profile || profile.status !== 'active') {
+        await adminLogout();
+        showView('login');
+        showLoginError('승인되지 않았거나 정지된 계정입니다. 원일 프로젝트 관리자에게 문의해 주세요.');
+        return false;
+      }
+      currentProfile = {
+        userId: profile.user_id,
+        email: profile.email,
+        role: profile.role,
+        displayName: profile.display_name || profile.email
+      };
+      try {
+        await reloadData();
+      } catch (err) {
+        console.error('[wonilpro] initial data load failed:', err);
+        if (isAuthError(err)) {
+          await failToLogin('세션이 만료되었거나 접근 권한이 없습니다. 다시 로그인해 주세요.');
+        } else {
+          await adminLogout();
+          currentProfile = null;
+          resetClientState();
+          showView('login');
+          showLoginError('검토 자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        }
+        return false;
+      }
+      selectedId = companies[selectedId] ? selectedId : (companyOrder[0] || null);
+      showView('portal');
+      refreshMainSite();
+      startAutoRefresh();
+      showToast(`${currentProfile.displayName}님, 정상 로그인되었습니다.`);
+      return true;
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      if (!sb) { showLoginError('보안 인증 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return; }
+      const idRaw = document.getElementById('loginId').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const errorBox = document.getElementById('loginError');
+      const btn = document.getElementById('loginSubmitBtn');
+      errorBox.classList.add('hidden');
+      if (!idRaw || !password) return;
+
+      const prevLabel = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '인증 확인 중...'; }
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email: toAuthEmail(idRaw), password });
+        if (error || !data || !data.user) {
+          const m = String((error && error.message) || '').toLowerCase();
+          showLoginError(m.includes('invalid login') || m.includes('invalid credentials')
+            ? '아이디 또는 비밀번호가 일치하지 않습니다.'
+            : '로그인하지 못했습니다. 아이디·비밀번호를 확인해 주세요.');
+          return;
+        }
+        const ok = await enterWithSession(data.user);
+        if (ok) {
+          document.getElementById('loginForm').reset();
+          errorBox.classList.add('hidden');
+        }
+      } catch (err) {
+        console.error('[wonilpro] login failed:', err);
+        showLoginError('로그인 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prevLabel; }
+      }
+    }
+
+    async function logoutToAuth() {
+      await adminLogout();
+      currentProfile = null;
+      resetClientState();
+      showView('login');
+      document.getElementById('loginForm').reset();
+      document.getElementById('loginError').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('보안 정보에서 정상 로그아웃되었습니다.');
+    }
+
+    // =========================================================================
+    // [관리자 인증]
+    // =========================================================================
+    function openAdminGate() {
+      if (currentProfile && currentProfile.role === 'admin') { openAdminDashboard(); return; }
+      showView('adminGate');
+      document.getElementById('adminLoginForm').reset();
+      document.getElementById('adminLoginError').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function closeAdminToMain() {
+      if (!currentProfile) { showView('login'); return; }
+      try {
+        const changed = await reloadData();
+        selectedId = companies[selectedId] ? selectedId : (companyOrder[0] || null);
+        showView('portal');
+        if (changed || currentView === 'portal') refreshMainSite();
+      } catch (err) {
+        if (isAuthError(err)) { await failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.'); return; }
+        showView('portal');
+        refreshMainSite();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function handleAdminLoginSubmit(e) {
+      e.preventDefault();
+      if (!sb) return;
+      const adminId = document.getElementById('adminLoginId').value.trim();
+      const adminPw = document.getElementById('adminLoginPassword').value;
+      const errBox = document.getElementById('adminLoginError');
+      const btn = document.getElementById('adminLoginBtn');
+      errBox.classList.add('hidden');
+      const prevLabel = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '권한 확인 중...'; }
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email: toAuthEmail(adminId), password: adminPw });
+        if (error || !data || !data.user) {
+          errBox.textContent = '관리자 아이디 또는 비밀번호가 일치하지 않습니다.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        let prof = null;
+        try { prof = await fetchOwnProfile(data.user.id); } catch (perr) { prof = null; }
+        if (!prof || prof.role !== 'admin' || prof.status !== 'active') {
+          await adminLogout();
+          currentProfile = null;
+          resetClientState();
+          showView('adminGate');
+          errBox.textContent = '관리자 권한이 있는 활성 계정이 아닙니다.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        currentProfile = {
+          userId: prof.user_id,
+          email: prof.email,
+          role: prof.role,
+          displayName: prof.display_name || prof.email
+        };
+        await reloadData();
+        selectedId = companies[selectedId] ? selectedId : (companyOrder[0] || null);
+        await openAdminDashboard();
+        showToast(`[${currentProfile.displayName}] CMS 관리자 대시보드에 로그인되었습니다.`);
+      } catch (err) {
+        console.error('[wonilpro] admin login failed:', err);
+        errBox.textContent = '로그인 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+        errBox.classList.remove('hidden');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prevLabel; }
+      }
+    }
+
+    async function openAdminDashboard() {
+      if (!currentProfile || currentProfile.role !== 'admin') { openAdminGate(); return; }
+      showView('adminDashboard');
+      document.getElementById('activeAdminId').textContent = currentProfile.email;
+      populateAdminCompanySelector();
+      adminCompanyId = companies[selectedId] ? selectedId : (companyOrder[0] || null);
+      const sel = document.getElementById('adminCompanySelector');
+      if (sel) sel.value = adminCompanyId || '';
+      await loadAdminCompanyDrafts();
+      await switchAdminTab(currentAdminTab);
+      startAutoRefresh();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function logoutAdmin() {
+      await adminLogout();
+      currentProfile = null;
+      resetClientState();
+      document.getElementById('adminLoginForm').reset();
+      document.getElementById('adminLoginError').classList.add('hidden');
+      showView('adminGate');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('관리자 콘솔에서 로그아웃되었습니다.');
+    }
+
+    // =========================================================================
+    // [DB 조회 / 상태 구성]
+    // =========================================================================
+    function orderedCompanyList() {
+      return companyOrder.map(id => companies[id]).filter(Boolean);
+    }
+
+    function populateAdminCompanySelector() {
+      const sel = document.getElementById('adminCompanySelector');
+      if (!sel) return;
+      sel.innerHTML = orderedCompanyList().map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    }
+
+    async function fetchAllData() {
+      const [cRes, rRes, kRes, qRes, dRes] = await Promise.all([
+        sb.from('wonilpro_companies').select('*').order('sort_order', { ascending: true }),
+        sb.from('wonilpro_org_roles').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+        sb.from('wonilpro_risks').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+        sb.from('wonilpro_questions').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+        sb.from('wonilpro_documents').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true })
+      ]);
+      const results = [cRes, rRes, kRes, qRes, dRes];
+      for (const r of results) {
+        if (r.error) throw r.error;
+      }
+      return [cRes.data || [], rRes.data || [], kRes.data || [], qRes.data || [], dRes.data || []];
+    }
+
+    function buildState(rows, roleRows, riskRows, qaRows, docRows) {
+      const next = {};
+      companyOrder = rows.map(r => r.id);
+      rows.forEach(r => {
+        const org = (r.org && typeof r.org === 'object') ? r.org : {};
+        const strategy = (r.strategy && typeof r.strategy === 'object') ? r.strategy : {};
+        const uof = (r.use_of_funds && typeof r.use_of_funds === 'object') ? r.use_of_funds : {};
+        const fm = (r.fin_metrics && typeof r.fin_metrics === 'object') ? r.fin_metrics : {};
+        const rc = (r.revenue_chart && typeof r.revenue_chart === 'object') ? r.revenue_chart : {};
+        const cf = (r.cashflow_chart && typeof r.cashflow_chart === 'object') ? r.cashflow_chart : {};
+        next[r.id] = {
+          id: r.id,
+          sortOrder: r.sort_order,
+          name: r.name || '',
+          badge: r.badge || '',
+          website: r.website || '',
+          desc: r.description || '',
+          status: r.status || '',
+          radarScores: Array.isArray(r.radar_scores) ? r.radar_scores.map(Number) : [0, 0, 0, 0, 0],
+          org: {
+            ceo: org.ceo || '',
+            ceoSub: org.ceoSub || '',
+            depts: Array.isArray(org.depts)
+              ? org.depts.map(d => ({ name: (d && d.name) || '', teams: Array.isArray(d && d.teams) ? d.teams : [] }))
+              : [],
+            roles: roleRows.filter(x => x.company_id === r.id).map(x => ({
+              dbId: x.id, sortOrder: x.sort_order, dept: x.dept || '', position: x.position || '', name: x.name || '', role: x.role || ''
+            }))
+          },
+          strategy: {
+            structure: strategy.structure || '',
+            revenue: strategy.revenue || '',
+            growth: strategy.growth || ''
+          },
+          unitEconomics: Array.isArray(r.unit_economics)
+            ? r.unit_economics.map(u => ({ label: (u && u.label) || '', value: (u && u.value) || '', sub: (u && u.sub) || '' }))
+            : [],
+          useOfFunds: {
+            totalAmount: uof.totalAmount != null ? uof.totalAmount : 0,
+            pct: Array.isArray(uof.pct) ? uof.pct.map(Number) : [0, 0, 0, 0],
+            notes: Array.isArray(uof.notes) ? uof.notes.slice() : ['', '', '', '']
+          },
+          finMetrics: {
+            bep: fm.bep || '', runway: fm.runway || '', targetMargin: fm.targetMargin || ''
+          },
+          revenueChart: {
+            years: Array.isArray(rc.years) ? rc.years.slice() : [],
+            revenue: Array.isArray(rc.revenue) ? rc.revenue.map(Number) : [],
+            profit: Array.isArray(rc.profit) ? rc.profit.map(Number) : []
+          },
+          cashflowChart: {
+            quarters: Array.isArray(cf.quarters) ? cf.quarters.slice() : [],
+            best: Array.isArray(cf.best) ? cf.best.map(Number) : [],
+            base: Array.isArray(cf.base) ? cf.base.map(Number) : [],
+            worst: Array.isArray(cf.worst) ? cf.worst.map(Number) : []
+          },
+          risks: riskRows.filter(x => x.company_id === r.id).map(x => ({
+            dbId: x.id, sortOrder: x.sort_order, category: x.category || '기타', level: x.level || '중간', item: x.item || '', mitigation: x.mitigation || ''
+          })),
+          qa: qaRows.filter(x => x.company_id === r.id).map(x => ({
+            dbId: x.id, sortOrder: x.sort_order,
+            q: x.question || '',
+            a: x.answer == null ? '' : x.answer,
+            pending: x.answer == null,
+            date: x.asked_date || ''
+          }))
+        };
+      });
+      companies = next;
+      dataRoom = docRows.map(d => ({
+        dbId: d.id, sortOrder: d.sort_order, title: d.title || '', category: d.category || 'IR', url: d.url || '#', date: d.doc_date || ''
+      }));
+    }
+
+    async function reloadData() {
+      const payload = await fetchAllData();
+      const stamp = JSON.stringify(payload);
+      const changed = stamp !== lastDataStamp;
+      lastDataStamp = stamp;
+      buildState(payload[0], payload[1], payload[2], payload[3], payload[4]);
+      if (!companies[selectedId]) selectedId = companyOrder[0] || null;
+      if (!companies[adminCompanyId]) adminCompanyId = companyOrder[0] || null;
+      return changed;
+    }
+
+    // ── 자동 동기화 (다른 브라우저·기기에서 수정한 내용 반영) ──
+    async function refreshFromServer(forceUi) {
+      if (!sb || !currentProfile || document.hidden) return;
+      if (isUserTyping()) return;
+      try {
+        const changed = await reloadData();
+        if (currentView === 'portal') {
+          if (changed || forceUi) refreshMainSite();
+        } else if (currentView === 'adminDashboard') {
+          if (changed || forceUi) {
+            if (currentAdminTab === 'users') await loadProfiles();
+            renderAdminPanel();
+          }
+        }
+      } catch (err) {
+        console.warn('[wonilpro] sync failed:', err);
+        if (isAuthError(err)) {
+          await failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+        }
+      }
+    }
+
+    function onVisibilitySync() { refreshFromServer(false); }
+    function onFocusSync() { refreshFromServer(false); }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      refreshTimer = setInterval(() => { refreshFromServer(false); }, AUTO_REFRESH_MS);
+      document.addEventListener('visibilitychange', onVisibilitySync);
+      window.addEventListener('focus', onFocusSync);
+    }
+
+    function stopAutoRefresh() {
+      if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+      document.removeEventListener('visibilitychange', onVisibilitySync);
+      window.removeEventListener('focus', onFocusSync);
+    }
+
+    // =========================================================================
+    // [메인 포털 렌더링]
+    // =========================================================================
+    function refreshMainSite() {
+      const comp = companies[selectedId];
+      if (!comp) {
+        const badge = document.getElementById('headerCompanyBadge');
+        if (badge) badge.textContent = '—';
+        return;
+      }
+      document.getElementById('headerCompanyBadge').textContent = comp.name;
+      document.getElementById('selectedCompanyText').textContent = comp.name;
+      renderCompanyGrid();
+      renderRadarTable();
+      renderDataRoom();
+      updateAllTabsContent();
+      if (currentTab === 'companies') setTimeout(() => renderRadarChart(), 0);
+      if (currentTab === 'business') setTimeout(() => renderFundsChart(comp), 0);
+      if (currentTab === 'finance') setTimeout(() => renderFinancialCharts(comp), 0);
+    }
+
+    function selectCompany(id) {
+      if (!companies[id]) return;
+      selectedId = id;
+      refreshMainSite();
+      showToast(`[${companies[id].name}] 데이터로 전환되었습니다.`);
+    }
+
+    function switchTab(tabKey) {
+      currentTab = tabKey;
+      document.querySelectorAll('.top-nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabKey));
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== `tab-${tabKey}`));
+      const comp = companies[selectedId];
+      if (tabKey === 'companies') setTimeout(() => renderRadarChart(), 0);
+      if (tabKey === 'business') setTimeout(() => renderFundsChart(comp), 0);
+      if (tabKey === 'finance') setTimeout(() => renderFinancialCharts(comp), 0);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCompanyGrid() {
+      const grid = document.getElementById('companyGrid');
+      if (!grid) return;
+      grid.innerHTML = orderedCompanyList().map(c => {
+        const active = c.id === selectedId;
+        const url = safeUrl(c.website);
+        const linkHtml = (c.website && url !== '#')
+          ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="text-[13px] font-extrabold text-[#1d4ed8] hover:underline whitespace-nowrap">${esc(c.website)} ↗</a>`
+          : "";
+        return `
+          <div role="button" tabindex="0" onclick="selectCompany('${esc(c.id)}')" class="company-card ${active ? "active" : ""}">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2.5">
+                <h3 class="text-[19.5px] font-extrabold text-[#0F172A] leading-snug">${esc(c.name)}</h3>
+                <span class="shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-md ${active ? "bg-[#1d4ed8] text-white" : "bg-[#F1F5F9] text-[#0F172A]"}">${active ? "선택됨" : "선택"}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mb-3">
+                <span class="inline-block px-3 py-1 rounded-md bg-[#EFF6FF] border border-[#93C5FD] text-[#1d4ed8] text-[13px] font-extrabold">${esc(c.badge)}</span>
+                ${linkHtml}
+              </div>
+              <p class="text-[15px] font-medium text-[#1E293B]">${esc(c.desc)}</p>
+            </div>
+            <div class="mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
+              <span class="text-[14px] font-bold text-[#0F172A]">${esc(c.status)}</span>
+              <span class="text-[16px] font-extrabold text-[#1d4ed8]">${active ? "✓" : "→"}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function shortLabel(name) {
+      return String(name || '').replace(/^\(주\)\s*/, '');
+    }
+
+    function renderRadarTable() {
+      const labels = ["시장성", "수익성", "팀 역량", "규제 안전성", "확장성"];
+      const list = orderedCompanyList();
+      const colorClasses = ["text-[#1d4ed8]", "text-emerald-700", "text-amber-700"];
+      const avg = arr => ((arr || []).reduce((a, b) => a + Number(b), 0) / ((arr && arr.length) || 1)).toFixed(1);
+
+      const wrap = document.getElementById('radarTableWrap');
+      if (!wrap) return;
+      wrap.innerHTML = `
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-[#0F172A] text-white text-[14.5px]">
+              <th class="py-3 px-4 font-extrabold">평가 항목</th>
+              ${list.map(c => `<th class="py-3 px-3 font-extrabold text-center">${esc(shortLabel(c.name))}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 text-[15px] font-semibold text-[#0F172A]">
+            ${labels.map((lbl, idx) => `
+              <tr class="bg-white hover:bg-[#F8FAFC]">
+                <td class="py-3 px-4 font-extrabold text-[#1E293B]">${lbl}</td>
+                ${list.map((c, ci) => `<td class="py-3 px-3 text-center font-bold ${colorClasses[ci % colorClasses.length]}">${esc(c.radarScores[idx])}</td>`).join("")}
+              </tr>
+            `).join("")}
+            <tr class="bg-[#EFF6FF] font-extrabold text-[#0F172A]">
+              <td class="py-3 px-4">종합 평균</td>
+              ${list.map((c, ci) => `<td class="py-3 px-3 text-center ${colorClasses[ci % colorClasses.length]}">${avg(c.radarScores)}점</td>`).join("")}
+            </tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderDataRoom() {
+      const grid = document.getElementById('dataRoomGrid');
+      if (!grid) return;
+      grid.innerHTML = dataRoom.map(d => {
+        const url = safeUrl(d.url);
+        const linkAttrs = (d.url && url !== '#')
+          ? `href="${esc(url)}" target="_blank" rel="noopener noreferrer"`
+          : `href="#" onclick="event.preventDefault(); showToast('[' + this.dataset.title + '] 열람 권한을 요청했습니다.');"`;
+        return `
+        <div class="p-4 rounded-xl bg-[#F8FAFC] border border-slate-300 hover:border-[#1d4ed8] transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded bg-[#EFF6FF] text-[#1d4ed8] text-[12px] font-extrabold">${esc(d.category)}</span>
+              <span class="text-[12px] font-semibold text-slate-500">${esc(d.date || "")}</span>
+            </div>
+            <p class="text-[15.5px] font-extrabold text-[#0F172A]">${esc(d.title)}</p>
+          </div>
+          <a ${linkAttrs} data-title="${esc(d.title)}" class="mt-4 inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg bg-white border border-[#1d4ed8] text-[#1d4ed8] hover:bg-[#EFF6FF] text-[13.5px] font-bold transition">
+            문서 열람 ↗
+          </a>
+        </div>
+      `;
+      }).join("");
+    }
+
+    function getSeverityClass(level) {
+      if (level === "높음" || level === "상") return "bg-red-50 text-red-700 border-red-300";
+      if (level === "낮음" || level === "하") return "bg-emerald-50 text-emerald-700 border-emerald-300";
+      return "bg-amber-50 text-amber-800 border-amber-300";
+    }
+
+    function updateAllTabsContent() {
+      const comp = companies[selectedId];
+      if (!comp) return;
+
+      document.getElementById("orgContent").innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 border-b border-slate-200 mb-6">
+          <div>
+            <h2 class="text-[23px] font-extrabold text-[#0F172A]">조직도 — ${esc(comp.name)}</h2>
+            <p class="text-[15px] font-medium text-[#334155] mt-1">핵심 경영진 및 부서별 인력·역할 구조</p>
+          </div>
+          <span class="px-3 py-1 rounded-md bg-[#EFF6FF] border border-[#93C5FD] text-[#1d4ed8] text-[13.5px] font-extrabold">${esc(comp.badge)}</span>
+        </div>
+        <div class="org-tree-wrap mb-8">
+          <div class="org-tree">
+            <div class="tree-node ceo">
+              <div class="text-[17px] font-extrabold">${esc(comp.org.ceo)}</div>
+              <div class="text-[13.5px] opacity-90 mt-1">${esc(comp.org.ceoSub)}</div>
+            </div>
+            <div class="tree-v-line"></div>
+            <div class="tree-children">
+              ${comp.org.depts.map(d => `
+                <div class="tree-branch">
+                  <div class="tree-node dept">${esc(d.name)}</div>
+                  <div class="tree-v-line"></div>
+                  ${d.teams.map(t => `<div class="tree-node team">${esc(t)}</div>`).join("")}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+        <div class="overflow-x-auto border border-slate-300 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#0F172A] text-white text-[14.5px]">
+                <th class="py-3 px-5 font-extrabold">부서명</th>
+                <th class="py-3 px-4 font-extrabold">직책</th>
+                <th class="py-3 px-4 font-extrabold">담당자명</th>
+                <th class="py-3 px-5 font-extrabold">핵심 역할 및 경력 요약</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-[15px] font-semibold text-[#0F172A]">
+              ${comp.org.roles.map(r => `
+                <tr class="bg-white hover:bg-[#F8FAFC]">
+                  <td class="py-3 px-5 font-extrabold text-[#1E293B]">${esc(r.dept)}</td>
+                  <td class="py-3 px-4 text-[#1d4ed8] font-bold">${esc(r.position)}</td>
+                  <td class="py-3 px-4">${esc(r.name)}</td>
+                  <td class="py-3 px-5 font-medium text-[#334155]">${esc(r.role)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById("strategyCompanyName").textContent = comp.name;
+      document.getElementById("strategyStructure").textContent = comp.strategy.structure;
+      document.getElementById("strategyRevenue").textContent = comp.strategy.revenue;
+      document.getElementById("strategyGrowth").textContent = comp.strategy.growth;
+
+      const totalAmt = Number(comp.useOfFunds.totalAmount) || 0;
+      const fundLabels = ["설비·인프라", "마케팅·영업", "핵심 인력", "운영 예비비"];
+      document.getElementById("businessContent").innerHTML = `
+        <div class="pb-5 border-b border-slate-200 mb-6">
+          <h2 class="text-[23px] font-extrabold text-[#0F172A]">사업·수익성 분석 — ${esc(comp.name)}</h2>
+          <p class="text-[15px] font-medium text-[#334155] mt-1">단위 경제성(Unit Economics) 및 투자금 사용처 비중</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          ${comp.unitEconomics.map(u => `
+            <div class="p-5 rounded-xl bg-[#EFF6FF] border border-[#93C5FD]">
+              <div class="text-[13.5px] font-bold text-[#1d4ed8]">${esc(u.label)}</div>
+              <div class="text-[24px] font-extrabold text-[#0F172A] mt-1">${esc(u.value)}</div>
+              <div class="text-[13.5px] font-medium text-[#334155] mt-1">${esc(u.sub)}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="border-t border-slate-200 pt-7">
+          <h3 class="text-[19px] font-extrabold text-[#0F172A] mb-5">투자금 사용처 비중 (총 ${esc(totalAmt)}억 원)</h3>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+            <div class="chart-box-sm"><canvas id="fundsChart"></canvas></div>
+            <div class="overflow-x-auto border border-slate-300 rounded-xl">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-[#0F172A] text-white text-[14.5px]">
+                    <th class="py-3 px-4 font-extrabold">사용 항목</th>
+                    <th class="py-3 px-3 font-extrabold text-right">비중</th>
+                    <th class="py-3 px-3 font-extrabold text-right">금액</th>
+                    <th class="py-3 px-4 font-extrabold">주요 내용</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-[14.5px] font-semibold text-[#0F172A]">
+                  ${fundLabels.map((lbl, i) => `
+                    <tr class="bg-white hover:bg-[#F8FAFC]">
+                      <td class="py-3 px-4 font-extrabold">${lbl}</td>
+                      <td class="py-3 px-3 text-right text-[#1d4ed8] font-extrabold">${esc(comp.useOfFunds.pct[i])}%</td>
+                      <td class="py-3 px-3 text-right">${((totalAmt * Number(comp.useOfFunds.pct[i] || 0)) / 100).toFixed(1)}억 원</td>
+                      <td class="py-3 px-4 text-[#334155] font-medium">${esc(comp.useOfFunds.notes[i] || "")}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("financeContent").innerHTML = `
+        <div class="pb-5 border-b border-slate-200 mb-6">
+          <h2 class="text-[23px] font-extrabold text-[#0F172A]">재무 검토 — ${esc(comp.name)}</h2>
+          <p class="text-[15px] font-medium text-[#334155] mt-1">3개년 매출·영업이익 추정 및 시나리오별 현금흐름 &amp; 런웨이 분석</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-7">
+          <div class="p-5 rounded-xl bg-[#EFF6FF] border border-[#93C5FD]">
+            <div class="text-[13.5px] font-bold text-[#1d4ed8]">예상 BEP 시점</div>
+            <div class="text-[24px] font-extrabold text-[#0F172A] mt-1">${esc(comp.finMetrics.bep)}</div>
+          </div>
+          <div class="p-5 rounded-xl bg-[#EFF6FF] border border-[#93C5FD]">
+            <div class="text-[13.5px] font-bold text-[#1d4ed8]">런웨이 (Runway)</div>
+            <div class="text-[24px] font-extrabold text-[#0F172A] mt-1">${esc(comp.finMetrics.runway)}</div>
+          </div>
+          <div class="p-5 rounded-xl bg-[#EFF6FF] border border-[#93C5FD]">
+            <div class="text-[13.5px] font-bold text-[#1d4ed8]">목표 영업이익률</div>
+            <div class="text-[24px] font-extrabold text-[#0F172A] mt-1">${esc(comp.finMetrics.targetMargin)}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="p-5 rounded-xl bg-[#F8FAFC] border border-slate-300">
+            <h3 class="text-[18px] font-extrabold text-[#0F172A] mb-1">3개년 매출·영업이익 추정 추이</h3>
+            <p class="text-[13px] font-medium text-[#334155] mb-3">막대: 추정 매출액(억 원) / 꺾은선: 영업이익(억 원)</p>
+            <div class="chart-box"><canvas id="revenueChart"></canvas></div>
+          </div>
+          <div class="p-5 rounded-xl bg-[#F8FAFC] border border-slate-300">
+            <h3 class="text-[18px] font-extrabold text-[#0F172A] mb-1">시나리오별 현금흐름 &amp; 런웨이 (Q1~Q8)</h3>
+            <p class="text-[13px] font-medium text-[#334155] mb-3">낙관(Best) / 기준(Base) / 보수(Worst) 누적 현금 잔고</p>
+            <div class="chart-box"><canvas id="cashflowChart"></canvas></div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("riskContent").innerHTML = `
+        <div class="pb-5 border-b border-slate-200 mb-6">
+          <h2 class="text-[23px] font-extrabold text-[#0F172A]">핵심 리스크 — ${esc(comp.name)}</h2>
+          <p class="text-[15px] font-medium text-[#334155] mt-1">업종별 주요 리스크 요인 및 대응 방안 점검표</p>
+        </div>
+        <div class="overflow-x-auto border border-slate-300 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#0F172A] text-white text-[14.5px]">
+                <th class="py-3.5 px-4 font-extrabold w-28">구분</th>
+                <th class="py-3.5 px-5 font-extrabold">리스크 항목</th>
+                <th class="py-3.5 px-4 font-extrabold text-center w-28">심각도</th>
+                <th class="py-3.5 px-5 font-extrabold">대응 방안</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-[15px] font-semibold text-[#0F172A]">
+              ${comp.risks.map(r => `
+                <tr class="bg-white hover:bg-[#F8FAFC]">
+                  <td class="py-4 px-4 font-bold text-[#1d4ed8]">${esc(r.category || "기타")}</td>
+                  <td class="py-4 px-5 font-extrabold text-[#0F172A]">${esc(r.item)}</td>
+                  <td class="py-4 px-4 text-center">
+                    <span class="inline-block px-3 py-1 rounded-md border text-[13px] font-extrabold ${getSeverityClass(r.level)}">${esc(r.level)}</span>
+                  </td>
+                  <td class="py-4 px-5 font-medium text-[#1E293B]">${esc(r.mitigation)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById("qaContent").innerHTML = `
+        <div class="pb-5 border-b border-slate-200 mb-6">
+          <h2 class="text-[23px] font-extrabold text-[#0F172A]">실사 질의응답 (Q&amp;A) — ${esc(comp.name)}</h2>
+          <p class="text-[15px] font-medium text-[#334155] mt-1">주요 확인 사항 및 신규 검토 질의 등록</p>
+        </div>
+        <div class="space-y-4 mb-8">
+          ${comp.qa.map(item => `
+            <div class="p-5 rounded-xl bg-[#F8FAFC] border ${item.pending ? "border-dashed border-amber-300" : "border-slate-300"}">
+              <div class="flex items-start justify-between gap-3 mb-2">
+                <div class="text-[16px] font-extrabold text-[#0F172A]">Q. ${esc(item.q)}</div>
+                <span class="text-[12.5px] font-semibold text-slate-500 shrink-0">${esc(item.date || "")}</span>
+              </div>
+              <div class="text-[15px] font-medium text-[#1E293B]"><strong class="text-[#1d4ed8]">A.</strong> ${item.pending ? esc("실사 검토 위원 신규 질의가 접수되었습니다. 대상 기업 답변 확인 후 업데이트됩니다.") : esc(item.a)}</div>
+              ${item.pending ? '<div class="mt-2 inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-300 text-amber-800 text-[12px] font-extrabold">답변 대기 중</div>' : ''}
+            </div>
+          `).join("")}
+        </div>
+        <form onsubmit="handleNewQuestion(event)" class="p-6 rounded-xl bg-[#EFF6FF] border border-[#93C5FD] space-y-4">
+          <h3 class="text-[18px] font-extrabold text-[#0F172A]">신규 검토 질의 등록</h3>
+          <textarea id="newQuestionText" rows="3" required placeholder="${esc(comp.name)}에 대해 추가로 확인할 실사 질의를 입력하세요." class="w-full p-3.5 rounded-lg border border-slate-300 bg-white text-[15px] text-[#0F172A] focus:outline-none focus:border-[#1d4ed8]"></textarea>
+          <div class="flex justify-end">
+            <button type="submit" class="px-6 py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[15px] font-extrabold cursor-pointer">질의 등록하기</button>
+          </div>
+        </form>
+      `;
+    }
+
+    async function handleNewQuestion(e) {
+      e.preventDefault();
+      if (!currentProfile || !companies[selectedId]) return;
+      const ta = document.getElementById("newQuestionText");
+      const text = (ta && ta.value ? ta.value : "").trim();
+      if (!text) return;
+      const comp = companies[selectedId];
+      const ok = await runWrite('실사 질의 등록', async () => {
+        const { error } = await sb.from('wonilpro_questions').insert({
+          company_id: selectedId,
+          question: text,
+          answer: null,
+          asked_by: currentProfile.userId,
+          asked_date: todaySeoul(),
+          sort_order: nextOrder(comp.qa, 'sortOrder')
+        });
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await reloadData();
+      updateAllTabsContent();
+      showToast("신규 실사 질의가 등록·저장되었습니다.");
+    }
+
+    // =========================================================================
+    // [Chart.js 렌더링]
+    // =========================================================================
+    function renderRadarChart() {
+      const canvas = document.getElementById("radarChart");
+      if (!canvas) return;
+      if (radarChartInstance) radarChartInstance.destroy();
+      const list = orderedCompanyList();
+      const palette = [
+        { borderColor: "#1d4ed8", backgroundColor: "rgba(29, 78, 216, 0.16)" },
+        { borderColor: "#059669", backgroundColor: "rgba(5, 150, 105, 0.14)" },
+        { borderColor: "#d97706", backgroundColor: "rgba(217, 119, 6, 0.14)" }
+      ];
+      radarChartInstance = new Chart(canvas.getContext("2d"), {
+        type: "radar",
+        data: {
+          labels: ["시장성", "수익성", "팀 역량", "규제 안전성", "확장성"],
+          datasets: list.map((c, i) => ({
+            label: c.name,
+            data: c.radarScores,
+            borderColor: palette[i % palette.length].borderColor,
+            backgroundColor: palette[i % palette.length].backgroundColor,
+            borderWidth: 2.5
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { r: { min: 40, max: 100, ticks: { stepSize: 20 } } },
+          plugins: { legend: { position: "bottom", labels: { font: { size: 13, weight: "bold" } } } }
+        }
+      });
+    }
+
+    function renderFundsChart(comp) {
+      const canvas = document.getElementById("fundsChart");
+      if (!canvas || !comp) return;
+      if (fundsChartInstance) fundsChartInstance.destroy();
+      fundsChartInstance = new Chart(canvas.getContext("2d"), {
+        type: "doughnut",
+        data: {
+          labels: ["설비·인프라", "마케팅·영업", "핵심 인력", "운영 예비비"],
+          datasets: [{ data: comp.useOfFunds.pct, backgroundColor: ["#1d4ed8", "#059669", "#d97706", "#94a3b8"], borderWidth: 3, borderColor: "#ffffff" }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "60%",
+          plugins: { legend: { position: "bottom", labels: { font: { size: 13, weight: "bold" } } } }
+        }
+      });
+    }
+
+    function renderFinancialCharts(comp) {
+      if (!comp) return;
+      const revCanvas = document.getElementById("revenueChart");
+      if (revCanvas) {
+        if (revenueChartInstance) revenueChartInstance.destroy();
+        revenueChartInstance = new Chart(revCanvas.getContext("2d"), {
+          data: {
+            labels: comp.revenueChart.years,
+            datasets: [
+              { type: "bar", label: "추정 매출액 (억 원)", data: comp.revenueChart.revenue, backgroundColor: "rgba(29, 78, 216, 0.85)", borderRadius: 6, yAxisID: "y" },
+              { type: "line", label: "영업이익 (억 원)", data: comp.revenueChart.profit, borderColor: "#059669", backgroundColor: "#059669", borderWidth: 3, tension: 0.3, yAxisID: "y1" }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { type: "linear", position: "left" },
+              y1: { type: "linear", position: "right", grid: { drawOnChartArea: false } }
+            },
+            plugins: { legend: { position: "bottom" } }
+          }
+        });
+      }
+
+      const cfCanvas = document.getElementById("cashflowChart");
+      if (cfCanvas) {
+        if (cashflowChartInstance) cashflowChartInstance.destroy();
+        cashflowChartInstance = new Chart(cfCanvas.getContext("2d"), {
+          type: "line",
+          data: {
+            labels: comp.cashflowChart.quarters,
+            datasets: [
+              { label: "낙관 (Best)", data: comp.cashflowChart.best, borderColor: "#059669", backgroundColor: "transparent", borderWidth: 2.5, tension: 0.3 },
+              { label: "기준 (Base)", data: comp.cashflowChart.base, borderColor: "#1d4ed8", backgroundColor: "rgba(29, 78, 216, 0.08)", fill: true, borderWidth: 3, tension: 0.3 },
+              { label: "보수 (Worst)", data: comp.cashflowChart.worst, borderColor: "#dc2626", backgroundColor: "transparent", borderDash: [5, 5], borderWidth: 2.5, tension: 0.3 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // [원일 CMS 관리자 대시보드]
+    // =========================================================================
+    async function onAdminCompanyChange() {
+      const sel = document.getElementById('adminCompanySelector');
+      adminCompanyId = sel ? sel.value : null;
+      await loadAdminCompanyDrafts();
+      renderAdminPanel();
+    }
+
+    async function switchAdminTab(tabKey) {
+      currentAdminTab = tabKey;
+      document.querySelectorAll(".admin-nav-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.admintab === tabKey));
+      if (tabKey === "users") await loadProfiles();
+      renderAdminPanel();
+      renderSSCurrent();
+    }
+
+    async function loadProfiles() {
+      if (!currentProfile || currentProfile.role !== "admin") return;
+      const res = await sb.from('wonilpro_profiles')
+        .select('user_id,email,role,display_name,status,created_at')
+        .order('created_at', { ascending: true });
+      if (res.error) {
+        if (isAuthError(res.error)) { await failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.'); return; }
+        showToast('계정 목록을 불러오지 못했습니다.');
+        return;
+      }
+      allProfiles = res.data || [];
+    }
+
+    function renderAdminPanel() {
+      const area = document.getElementById("adminPanelArea");
+      if (!area) return;
+      const comp = companies[adminCompanyId];
+      if (!comp && currentAdminTab !== "users") {
+        area.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-slate-300 text-[14px]">검토 대상 기업 데이터를 불러오는 중이거나 등록된 기업이 없습니다.</div>`;
+        return;
+      }
+
+      if (currentAdminTab === "users") {
+        area.innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+            <div class="pb-4 border-b border-slate-800">
+              <h2 class="text-[20px] font-extrabold text-white">1. 접속 계정 관리 (권한 · 상태)</h2>
+              <p class="text-[14px] text-slate-400 mt-1">Supabase Auth에 등록된 이메일 계정에 관리자(admin) 또는 검토자(viewer) 권한을 부여·회수합니다. <span class="text-slate-300 font-bold">신규 계정 생성은 Supabase 대시보드(Authentication → Users)에서 먼저</span> 한 뒤, 아래에서 이메일로 권한을 등록하세요. 비밀번호는 이 화면·소스 어디에도 저장·표시되지 않습니다.</p>
+            </div>
+            <form onsubmit="adminUpsertProfile(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+              <div><label class="block text-[13px] font-bold text-slate-300 mb-1">계정 이메일 (로그인 아이디)</label><input id="admNewEmail" type="email" required placeholder="reviewer2@wonilpro.com" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px]" /></div>
+              <div><label class="block text-[13px] font-bold text-slate-300 mb-1">이름/소속</label><input id="admNewName" required placeholder="예: 외부 검토 위원 2" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px]" /></div>
+              <div><label class="block text-[13px] font-bold text-slate-300 mb-1">권한</label><select id="admNewRole" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px]"><option value="viewer">검토자 (viewer)</option><option value="admin">관리자 (admin)</option></select></div>
+              <div><label class="block text-[13px] font-bold text-slate-300 mb-1">상태</label><select id="admNewStatus" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px]"><option value="active">활성</option><option value="suspended">정지</option></select></div>
+              <button type="submit" class="py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14.5px] font-extrabold cursor-pointer">+ 권한 등록/수정</button>
+            </form>
+            <div class="overflow-x-auto border border-slate-800 rounded-xl">
+              <table class="w-full text-left border-collapse">
+                <thead><tr class="bg-slate-800 text-slate-200 text-[14px]"><th class="py-3 px-4 font-extrabold">계정 이메일</th><th class="py-3 px-4 font-extrabold">이름/소속</th><th class="py-3 px-4 font-extrabold text-center">권한</th><th class="py-3 px-4 font-extrabold text-center">상태</th><th class="py-3 px-4 font-extrabold text-center">관리</th></tr></thead>
+                <tbody class="divide-y divide-slate-800 text-[14.5px]">
+                  ${allProfiles.map((u) => {
+                    const isSelf = currentProfile && u.user_id === currentProfile.userId;
+                    return `
+                    <tr class="bg-slate-900">
+                      <td class="py-3 px-4 font-extrabold text-white">${esc(u.email)}${isSelf ? ' <span class="ml-1 text-[11px] text-[#93C5FD]">(현재 계정)</span>' : ''}</td>
+                      <td class="py-3 px-4 text-slate-200">${esc(u.display_name || "")}</td>
+                      <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 rounded text-[12.5px] font-bold ${u.role === "admin" ? "bg-blue-500/20 text-[#93C5FD] border border-blue-400/40" : "bg-slate-700/60 text-slate-200 border border-slate-600"}">${u.role === "admin" ? "admin" : "viewer"}</span></td>
+                      <td class="py-3 px-4 text-center"><button type="button" onclick="adminToggleUserStatus('${esc(u.user_id)}')" class="px-2.5 py-1 rounded text-[12.5px] font-bold cursor-pointer ${u.status === "active" ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-red-500/20 text-red-300 border border-red-500/40"}">${u.status === "active" ? "활성" : "정지"}</button></td>
+                      <td class="py-3 px-4 text-center"><button type="button" onclick="adminDeleteUser('${esc(u.user_id)}')" class="px-3 py-1 rounded bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white text-[13px] font-bold cursor-pointer">권한 삭제</button></td>
+                    </tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (currentAdminTab === "basic") {
+        const s = comp.radarScores;
+        area.innerHTML = `
+          <form onsubmit="adminSaveBasic(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+            <div class="pb-4 border-b border-slate-800 flex items-center justify-between">
+              <div><h2 class="text-[20px] font-extrabold text-white">2. 기업 기본 정보 &amp; 5대 역량 레이더 점수</h2><p class="text-[14px] text-slate-400 mt-1">편집 중: <strong class="text-[#93C5FD]">${esc(comp.name)}</strong></p></div>
+              <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14.5px] font-extrabold cursor-pointer">저장 및 홈페이지 반영</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div><label class="block text-[13.5px] font-bold text-slate-300 mb-1">기업명</label><input id="abName" value="${esc(comp.name)}" required class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white" /></div>
+              <div><label class="block text-[13.5px] font-bold text-slate-300 mb-1">업종 태그</label><input id="abBadge" value="${esc(comp.badge)}" required class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white" /></div>
+              <div><label class="block text-[13.5px] font-bold text-slate-300 mb-1">웹사이트 URL</label><input id="abUrl" value="${esc(comp.website)}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white" /></div>
+              <div><label class="block text-[13.5px] font-bold text-slate-300 mb-1">진행 상태 뱃지</label><input id="abStatus" value="${esc(comp.status)}" required class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white" /></div>
+              <div class="md:col-span-2"><label class="block text-[13.5px] font-bold text-slate-300 mb-1">한 줄 요약 설명</label><input id="abDesc" value="${esc(comp.desc)}" required class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white" /></div>
+            </div>
+            <div class="pt-4 border-t border-slate-800">
+              <h3 class="text-[16px] font-extrabold text-white mb-3">5대 핵심 역량 레이더 점수 (0~100)</h3>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div><label class="block text-[12.5px] text-slate-400 mb-1">시장성</label><input id="abR0" type="number" min="0" max="100" value="${esc(s[0])}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold" /></div>
+                <div><label class="block text-[12.5px] text-slate-400 mb-1">수익성</label><input id="abR1" type="number" min="0" max="100" value="${esc(s[1])}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold" /></div>
+                <div><label class="block text-[12.5px] text-slate-400 mb-1">팀 역량</label><input id="abR2" type="number" min="0" max="100" value="${esc(s[2])}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold" /></div>
+                <div><label class="block text-[12.5px] text-slate-400 mb-1">규제 안전성</label><input id="abR3" type="number" min="0" max="100" value="${esc(s[3])}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold" /></div>
+                <div><label class="block text-[12.5px] text-slate-400 mb-1">확장성</label><input id="abR4" type="number" min="0" max="100" value="${esc(s[4])}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold" /></div>
+              </div>
+            </div>
+          </form>
+        `;
+        return;
+      }
+
+      if (currentAdminTab === "org") {
+        area.innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+            <div class="pb-4 border-b border-slate-800"><h2 class="text-[20px] font-extrabold text-white">3. 조직도 관리 — ${esc(comp.name)}</h2><p class="text-[14px] text-slate-400 mt-1">부서·직책·담당자명·핵심 역할을 추가하거나 삭제하면 홈페이지 조직도 탭 표에 즉시 반영됩니다.</p></div>
+            <form onsubmit="adminAddRole(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+              <div><label class="block text-[12.5px] text-slate-300 mb-1">부서명</label><input id="aoDept" required placeholder="예: 영업본부" class="w-full px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" /></div>
+              <div><label class="block text-[12.5px] text-slate-300 mb-1">직책</label><input id="aoPos" required placeholder="예: 본부장" class="w-full px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" /></div>
+              <div><label class="block text-[12.5px] text-slate-300 mb-1">담당자명</label><input id="aoName" required placeholder="예: 김담당" class="w-full px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" /></div>
+              <div><label class="block text-[12.5px] text-slate-300 mb-1">핵심 역할 및 경력</label><input id="aoRole" required placeholder="역할 요약" class="w-full px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" /></div>
+              <button type="submit" class="py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14px] font-extrabold cursor-pointer">+ 인원 추가</button>
+            </form>
+            <div class="overflow-x-auto border border-slate-800 rounded-xl">
+              <table class="w-full text-left border-collapse">
+                <thead><tr class="bg-slate-800 text-slate-200 text-[14px]"><th class="py-3 px-4">부서명</th><th class="py-3 px-4">직책</th><th class="py-3 px-4">담당자명</th><th class="py-3 px-4">핵심 역할</th><th class="py-3 px-4 text-center">삭제</th></tr></thead>
+                <tbody class="divide-y divide-slate-800 text-[14.5px]">
+                  ${comp.org.roles.map((r, i) => `<tr class="bg-slate-900"><td class="py-3 px-4 font-bold text-white">${esc(r.dept)}</td><td class="py-3 px-4 text-[#93C5FD]">${esc(r.position)}</td><td class="py-3 px-4">${esc(r.name)}</td><td class="py-3 px-4 text-slate-300">${esc(r.role)}</td><td class="py-3 px-4 text-center"><button type="button" onclick="adminDeleteRole(${i})" class="px-3 py-1 rounded bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white text-[13px] font-bold cursor-pointer">삭제</button></td></tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (currentAdminTab === "strategy") {
+        area.innerHTML = `
+          <form onsubmit="adminSaveStrategy(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+            <div class="pb-4 border-b border-slate-800 flex items-center justify-between">
+              <div><h2 class="text-[20px] font-extrabold text-white">4. 사업 구조 및 전략 — ${esc(comp.name)}</h2><p class="text-[14px] text-slate-400 mt-1">저장 시 홈페이지 '사업 구조 및 전략' 탭 3열 카드에 즉시 반영됩니다.</p></div>
+              <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14.5px] font-extrabold cursor-pointer">저장 및 홈페이지 반영</button>
+            </div>
+            <div><label class="block text-[14px] font-bold text-[#93C5FD] mb-1.5">01. 사업·운영 구조 (밸류체인)</label><textarea id="asStructure" rows="3" class="w-full p-3.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[15px]">${esc(comp.strategy.structure)}</textarea></div>
+            <div><label class="block text-[14px] font-bold text-[#93C5FD] mb-1.5">02. 핵심 수익 창출 방식</label><textarea id="asRevenue" rows="3" class="w-full p-3.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[15px]">${esc(comp.strategy.revenue)}</textarea></div>
+            <div><label class="block text-[14px] font-bold text-[#93C5FD] mb-1.5">03. 중장기 확장 전략</label><textarea id="asGrowth" rows="3" class="w-full p-3.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[15px]">${esc(comp.strategy.growth)}</textarea></div>
+          </form>
+        `;
+        return;
+      }
+
+      if (currentAdminTab === "business") {
+        area.innerHTML = `
+          <form onsubmit="adminSaveBusiness(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+            <div class="pb-4 border-b border-slate-800 flex items-center justify-between">
+              <div><h2 class="text-[20px] font-extrabold text-white">5. 사업·수익성 분석 — ${esc(comp.name)}</h2><p class="text-[14px] text-slate-400 mt-1">단위 경제성 카드 3종 및 도넛 차트(투자금 사용처) 데이터를 수정합니다.</p></div>
+              <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14.5px] font-extrabold cursor-pointer">저장 및 홈페이지 반영</button>
+            </div>
+            <div class="space-y-3">
+              <h3 class="text-[16px] font-extrabold text-white">단위 경제성(Unit Economics) 카드 3종</h3>
+              ${comp.unitEconomics.map((u, i) => `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-800/60 border border-slate-700">
+                  <div><label class="block text-[12px] text-slate-400 mb-1">지표명</label><input id="auL${i}" value="${esc(u.label)}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" /></div>
+                  <div><label class="block text-[12px] text-slate-400 mb-1">수치</label><input id="auV${i}" value="${esc(u.value)}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold text-[14px]" /></div>
+                  <div><label class="block text-[12px] text-slate-400 mb-1">설명</label><input id="auS${i}" value="${esc(u.sub)}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" /></div>
+                </div>
+              `).join("")}
+            </div>
+            <div class="pt-4 border-t border-slate-800 space-y-4">
+              <div class="max-w-xs"><label class="block text-[13.5px] font-bold text-[#93C5FD] mb-1">총 투자 금액 (단위: 억 원)</label><input id="afTotal" type="number" step="0.1" value="${esc(comp.useOfFunds.totalAmount)}" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold" /></div>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div><label class="block text-[12.5px] text-slate-300 mb-1">설비·인프라 (%)</label><input id="afP0" type="number" value="${esc(comp.useOfFunds.pct[0])}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold" /></div>
+                <div><label class="block text-[12.5px] text-slate-300 mb-1">마케팅·영업 (%)</label><input id="afP1" type="number" value="${esc(comp.useOfFunds.pct[1])}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold" /></div>
+                <div><label class="block text-[12.5px] text-slate-300 mb-1">핵심 인력 (%)</label><input id="afP2" type="number" value="${esc(comp.useOfFunds.pct[2])}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold" /></div>
+                <div><label class="block text-[12.5px] text-slate-300 mb-1">운영 예비비 (%)</label><input id="afP3" type="number" value="${esc(comp.useOfFunds.pct[3])}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold" /></div>
+              </div>
+            </div>
+          </form>
+        `;
+        return;
+      }
+
+      if (currentAdminTab === "finance") {
+        area.innerHTML = `
+          <form onsubmit="adminSaveFinance(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+            <div class="pb-4 border-b border-slate-800 flex items-center justify-between">
+              <div><h2 class="text-[20px] font-extrabold text-white">6. 재무 검토 데이터 — ${esc(comp.name)}</h2><p class="text-[14px] text-slate-400 mt-1">KPI 요약 카드와 매출/영업이익·현금흐름 그래프를 즉시 갱신합니다.</p></div>
+              <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14.5px] font-extrabold cursor-pointer">저장 및 홈페이지 반영</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div><label class="block text-[13px] font-bold text-slate-300 mb-1">예상 BEP 시점</label><input id="afinBep" value="${esc(comp.finMetrics.bep)}" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white" /></div>
+              <div><label class="block text-[13px] font-bold text-slate-300 mb-1">런웨이 (개월)</label><input id="afinRunway" value="${esc(comp.finMetrics.runway)}" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white" /></div>
+              <div><label class="block text-[13px] font-bold text-slate-300 mb-1">목표 영업이익률</label><input id="afinMargin" value="${esc(comp.finMetrics.targetMargin)}" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white" /></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-800">
+              <div><label class="block text-[13px] font-bold text-[#93C5FD] mb-1">2026~2028 매출액 (쉼표 구분, 억 원)</label><input id="afinRev" value="${esc(comp.revenueChart.revenue.join(", "))}" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white font-mono" /></div>
+              <div><label class="block text-[13px] font-bold text-[#93C5FD] mb-1">2026~2028 영업이익 (쉼표 구분, 억 원)</label><input id="afinProfit" value="${esc(comp.revenueChart.profit.join(", "))}" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white font-mono" /></div>
+            </div>
+            <div class="space-y-3 pt-4 border-t border-slate-800">
+              <h3 class="text-[15.5px] font-extrabold text-white">시나리오별 분기 현금흐름 (Q1~Q8, 쉼표 구분 8개 숫자)</h3>
+              <div><label class="block text-[12.5px] text-emerald-300 mb-1">낙관 (Best)</label><input id="afinBest" value="${esc(comp.cashflowChart.best.join(", "))}" class="w-full px-3.5 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-mono" /></div>
+              <div><label class="block text-[12.5px] text-blue-300 mb-1">기준 (Base)</label><input id="afinBase" value="${esc(comp.cashflowChart.base.join(", "))}" class="w-full px-3.5 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-mono" /></div>
+              <div><label class="block text-[12.5px] text-red-300 mb-1">보수 (Worst)</label><input id="afinWorst" value="${esc(comp.cashflowChart.worst.join(", "))}" class="w-full px-3.5 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white font-mono" /></div>
+            </div>
+          </form>
+        `;
+        return;
+      }
+
+      if (currentAdminTab === "extras") {
+        area.innerHTML = `
+          <div class="space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+              <h2 class="text-[19px] font-extrabold text-white">7-1. 핵심 리스크 관리 — ${esc(comp.name)}</h2>
+              <form onsubmit="adminAddRisk(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+                <select id="arCat" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]"><option value="법률">법률</option><option value="재무">재무</option><option value="운영">운영</option></select>
+                <select id="arLevel" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]"><option value="높음">높음</option><option value="중간">중간</option><option value="낮음">낮음</option></select>
+                <input id="arItem" required placeholder="리스크 내용" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" />
+                <input id="arMit" required placeholder="대응 방안" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" />
+                <button type="submit" class="py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14px] font-extrabold cursor-pointer">+ 리스크 추가</button>
+              </form>
+              <div class="space-y-2">
+                ${comp.risks.map((r, i) => `<div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800 border border-slate-700 text-[14px]"><div><strong class="text-[#93C5FD]">[${esc(r.category || "기타")}/${esc(r.level)}]</strong> ${esc(r.item)} — <span class="text-slate-300">${esc(r.mitigation)}</span></div><button type="button" onclick="adminDeleteRisk(${i})" class="shrink-0 px-2.5 py-1 rounded bg-red-600/20 text-red-300 hover:bg-red-600 hover:text-white text-[12.5px] font-bold cursor-pointer">삭제</button></div>`).join("")}
+              </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+              <h2 class="text-[19px] font-extrabold text-white">7-2. Q&amp;A 관리 — ${esc(comp.name)}</h2>
+              <form onsubmit="adminAddQa(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                <input id="aqQ" required placeholder="질문(Q)" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" />
+                <input id="aqA" required placeholder="답변(A)" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" />
+                <button type="submit" class="py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14px] font-extrabold cursor-pointer">+ Q&amp;A 추가</button>
+              </form>
+              <div class="space-y-2">
+                ${comp.qa.map((item, i) => `<div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800 border border-slate-700 text-[14px]"><div><strong class="text-white">Q. ${esc(item.q)}</strong><div class="text-slate-300 mt-0.5">${item.pending ? '<span class="text-amber-300 font-bold">[답변 대기 중]</span>' : 'A. ' + esc(item.a)}</div></div><button type="button" onclick="adminDeleteQa(${i})" class="shrink-0 px-2.5 py-1 rounded bg-red-600/20 text-red-300 hover:bg-red-600 hover:text-white text-[12.5px] font-bold cursor-pointer">삭제</button></div>`).join("")}
+              </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+              <h2 class="text-[19px] font-extrabold text-white">7-3. 공식 자료실 관리 (공통)</h2>
+              <form onsubmit="adminAddDoc(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                <input id="adTitle" required placeholder="문서 제목" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" />
+                <select id="adCat" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]"><option value="IR">IR</option><option value="재무">재무</option><option value="법률">법률</option></select>
+                <input id="adUrl" placeholder="다운로드 URL (구글 드라이브 등)" class="px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14px]" />
+                <button type="submit" class="py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14px] font-extrabold cursor-pointer">+ 문서 추가</button>
+              </form>
+              <div class="space-y-2">
+                ${dataRoom.map((d, i) => `<div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800 border border-slate-700 text-[14px]"><div><strong class="text-[#93C5FD]">[${esc(d.category)}]</strong> ${esc(d.title)} <span class="text-slate-400 text-[12.5px] ml-2">${esc(d.date || "")}</span></div><button type="button" onclick="adminDeleteDoc(${i})" class="shrink-0 px-2.5 py-1 rounded bg-red-600/20 text-red-300 hover:bg-red-600 hover:text-white text-[12.5px] font-bold cursor-pointer">삭제</button></div>`).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // [관리자 DB 쓰기 동작]
+    // =========================================================================
+    async function updateCompany(patch) {
+      const { error } = await sb.from('wonilpro_companies')
+        .update(Object.assign({}, patch, { updated_at: new Date().toISOString() }))
+        .eq('id', adminCompanyId);
+      if (error) throw error;
+    }
+
+    async function adminUpsertProfile(e) {
+      e.preventDefault();
+      const email = document.getElementById("admNewEmail").value.trim().toLowerCase();
+      const name = document.getElementById("admNewName").value.trim();
+      const role = document.getElementById("admNewRole").value;
+      const status = document.getElementById("admNewStatus").value;
+      if (!email) return;
+      const ok = await runWrite('계정 권한 저장', async () => {
+        const { error } = await sb.rpc('wonilpro_admin_upsert_profile', {
+          p_email: email, p_display_name: name, p_role: role, p_status: status
+        });
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await loadProfiles();
+      renderAdminPanel();
+      showToast(`[${email}] 계정 권한이 저장되었습니다.`);
+    }
+
+    async function adminToggleUserStatus(uid) {
+      const target = allProfiles.find(p => p.user_id === uid);
+      if (!target) return;
+      if (currentProfile && uid === currentProfile.userId) {
+        showToast("현재 로그인한 본인 계정의 상태는 변경할 수 없습니다.");
+        return;
+      }
+      const next = target.status === "active" ? "suspended" : "active";
+      const ok = await runWrite('계정 상태 변경', async () => {
+        const { error } = await sb.from('wonilpro_profiles')
+          .update({ status: next, updated_at: new Date().toISOString() })
+          .eq('user_id', uid);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await loadProfiles();
+      renderAdminPanel();
+      showToast("계정 상태가 변경되었습니다.");
+    }
+
+    async function adminDeleteUser(uid) {
+      const target = allProfiles.find(p => p.user_id === uid);
+      if (!target) return;
+      if (currentProfile && uid === currentProfile.userId) {
+        showToast("현재 로그인한 본인 계정은 삭제할 수 없습니다.");
+        return;
+      }
+      if (!confirm(`[${target.email}] 계정의 접근 권한을 삭제할까요? (Supabase Auth 계정 자체는 유지됩니다)`)) return;
+      const ok = await runWrite('계정 권한 삭제', async () => {
+        const { error } = await sb.from('wonilpro_profiles').delete().eq('user_id', uid);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await loadProfiles();
+      renderAdminPanel();
+      showToast("계정 권한이 삭제되었습니다.");
+    }
+
+    async function adminSaveBasic(e) {
+      e.preventDefault();
+      const name = document.getElementById("abName").value.trim();
+      const badge = document.getElementById("abBadge").value.trim();
+      const website = document.getElementById("abUrl").value.trim();
+      const status = document.getElementById("abStatus").value.trim();
+      const desc = document.getElementById("abDesc").value.trim();
+      const radar = [0, 1, 2, 3, 4].map(i => Math.min(100, Math.max(0, Number(document.getElementById(`abR${i}`).value) || 0)));
+      const ok = await runWrite('기본 정보 저장', () => updateCompany({
+        name, badge, website, status, description: desc, radar_scores: radar
+      }));
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      renderAdminPanel();
+      showToast(`[${name}] 기본 정보 및 레이더 점수가 저장되었습니다.`);
+    }
+
+    async function adminAddRole(e) {
+      e.preventDefault();
+      const comp = companies[adminCompanyId];
+      if (!comp) return;
+      const dept = document.getElementById("aoDept").value.trim();
+      const position = document.getElementById("aoPos").value.trim();
+      const name = document.getElementById("aoName").value.trim();
+      const role = document.getElementById("aoRole").value.trim();
+      const ok = await runWrite('조직도 인원 추가', async () => {
+        const { error } = await sb.from('wonilpro_org_roles').insert({
+          company_id: adminCompanyId, sort_order: nextOrder(comp.org.roles, 'sortOrder'),
+          dept, position, name, role
+        });
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      renderAdminPanel();
+      showToast("조직도 인원이 추가·저장되었습니다.");
+    }
+
+    async function adminDeleteRole(idx) {
+      const comp = companies[adminCompanyId];
+      if (!comp) return;
+      const target = comp.org.roles[idx];
+      if (!target || !target.dbId) return;
+      if (!confirm(`[${target.name}] 조직도 항목을 삭제할까요?`)) return;
+      const ok = await runWrite('조직도 항목 삭제', async () => {
+        const { error } = await sb.from('wonilpro_org_roles').delete().eq('id', target.dbId);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      renderAdminPanel();
+      showToast("조직도 항목이 삭제되었습니다.");
+    }
+
+    async function adminSaveStrategy(e) {
+      e.preventDefault();
+      const comp = companies[adminCompanyId];
+      if (!comp) return;
+      const strategy = {
+        structure: document.getElementById("asStructure").value.trim(),
+        revenue: document.getElementById("asRevenue").value.trim(),
+        growth: document.getElementById("asGrowth").value.trim()
+      };
+      const ok = await runWrite('사업 구조 및 전략 저장', () => updateCompany({ strategy }));
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      showToast(`[${comp.name}] 사업 구조 및 전략이 저장되었습니다.`);
+    }
+
+    async function adminSaveBusiness(e) {
+      e.preventDefault();
+      const comp = companies[adminCompanyId];
+      if (!comp) return;
+      const unitEconomics = [0, 1, 2].map(i => ({
+        label: document.getElementById(`auL${i}`).value.trim(),
+        value: document.getElementById(`auV${i}`).value.trim(),
+        sub: document.getElementById(`auS${i}`).value.trim()
+      }));
+      const useOfFunds = Object.assign({}, comp.useOfFunds, {
+        totalAmount: Number(document.getElementById("afTotal").value) || 0,
+        pct: [0, 1, 2, 3].map(i => Number(document.getElementById(`afP${i}`).value) || 0)
+      });
+      const ok = await runWrite('사업·수익성 분석 저장', () => updateCompany({
+        unit_economics: unitEconomics, use_of_funds: useOfFunds
+      }));
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      showToast(`[${comp.name}] 사업·수익성 분석 데이터가 저장되었습니다.`);
+    }
+
+    function parseNumList(str) {
+      return String(str || "").split(",").map(s => Number(s.trim())).filter(n => !Number.isNaN(n));
+    }
+
+    async function adminSaveFinance(e) {
+      e.preventDefault();
+      const comp = companies[adminCompanyId];
+      if (!comp) return;
+      const finMetrics = {
+        bep: document.getElementById("afinBep").value.trim(),
+        runway: document.getElementById("afinRunway").value.trim(),
+        targetMargin: document.getElementById("afinMargin").value.trim()
+      };
+      const revenueChart = {
+        years: comp.revenueChart.years.slice(),
+        revenue: comp.revenueChart.revenue.slice(),
+        profit: comp.revenueChart.profit.slice()
+      };
+      const cashflowChart = {
+        quarters: comp.cashflowChart.quarters.slice(),
+        best: comp.cashflowChart.best.slice(),
+        base: comp.cashflowChart.base.slice(),
+        worst: comp.cashflowChart.worst.slice()
+      };
+      const rev = parseNumList(document.getElementById("afinRev").value);
+      const prof = parseNumList(document.getElementById("afinProfit").value);
+      const best = parseNumList(document.getElementById("afinBest").value);
+      const base = parseNumList(document.getElementById("afinBase").value);
+      const worst = parseNumList(document.getElementById("afinWorst").value);
+      if (rev.length === 3) revenueChart.revenue = rev;
+      if (prof.length === 3) revenueChart.profit = prof;
+      if (best.length === 8) cashflowChart.best = best;
+      if (base.length === 8) cashflowChart.base = base;
+      if (worst.length === 8) cashflowChart.worst = worst;
+      const ok = await runWrite('재무 검토 데이터 저장', () => updateCompany({
+        fin_metrics: finMetrics, revenue_chart: revenueChart, cashflow_chart: cashflowChart
+      }));
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      showToast(`[${comp.name}] 재무 검토 데이터가 저장되었습니다.`);
+    }
+
+    async function adminAddRisk(e) {
+      e.preventDefault();
+      const comp = companies[adminCompanyId];
+      if (!comp) return;
+      const payload = {
+        company_id: adminCompanyId,
+        sort_order: nextOrder(comp.risks, 'sortOrder'),
+        category: document.getElementById("arCat").value,
+        level: document.getElementById("arLevel").value,
+        item: document.getElementById("arItem").value.trim(),
+        mitigation: document.getElementById("arMit").value.trim()
+      };
+      const ok = await runWrite('리스크 추가', async () => {
+        const { error } = await sb.from('wonilpro_risks').insert(payload);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      renderAdminPanel();
+      showToast("핵심 리스크 항목이 추가·저장되었습니다.");
+    }
+
+    async function adminDeleteRisk(idx) {
+      const comp = companies[adminCompanyId];
+      if (!comp) return;
+      const target = comp.risks[idx];
+      if (!target || !target.dbId) return;
+      if (!confirm("이 리스크 항목을 삭제할까요?")) return;
+      const ok = await runWrite('리스크 삭제', async () => {
+        const { error } = await sb.from('wonilpro_risks').delete().eq('id', target.dbId);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      renderAdminPanel();
+      showToast("리스크 항목이 삭제되었습니다.");
+    }
+
+    async function adminAddQa(e) {
+      e.preventDefault();
+      const comp = companies[adminCompanyId];
+      if (!comp) return;
+      const payload = {
+        company_id: adminCompanyId,
+        question: document.getElementById("aqQ").value.trim(),
+        answer: document.getElementById("aqA").value.trim(),
+        asked_by: currentProfile.userId,
+        asked_date: todaySeoul(),
+        sort_order: nextOrder(comp.qa, 'sortOrder'),
+        answered_at: new Date().toISOString()
+      };
+      const ok = await runWrite('Q&A 추가', async () => {
+        const { error } = await sb.from('wonilpro_questions').insert(payload);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      renderAdminPanel();
+      showToast("Q&A 항목이 추가·저장되었습니다.");
+    }
+
+    async function adminDeleteQa(idx) {
+      const comp = companies[adminCompanyId];
+      if (!comp) return;
+      const target = comp.qa[idx];
+      if (!target || !target.dbId) return;
+      if (!confirm("이 Q&A 항목을 삭제할까요?")) return;
+      const ok = await runWrite('Q&A 삭제', async () => {
+        const { error } = await sb.from('wonilpro_questions').delete().eq('id', target.dbId);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      renderAdminPanel();
+      showToast("Q&A 항목이 삭제되었습니다.");
+    }
+
+    async function adminAddDoc(e) {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById("adTitle").value.trim(),
+        category: document.getElementById("adCat").value,
+        url: document.getElementById("adUrl").value.trim() || "#",
+        doc_date: todaySeoul(),
+        sort_order: nextOrder(dataRoom, 'sortOrder')
+      };
+      const ok = await runWrite('자료실 문서 추가', async () => {
+        const { error } = await sb.from('wonilpro_documents').insert(payload);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      renderAdminPanel();
+      showToast("공식 자료실 문서가 추가·저장되었습니다.");
+    }
+
+    async function adminDeleteDoc(idx) {
+      const target = dataRoom[idx];
+      if (!target || !target.dbId) return;
+      if (!confirm(`[${target.title}] 문서를 삭제할까요?`)) return;
+      const ok = await runWrite('자료실 문서 삭제', async () => {
+        const { error } = await sb.from('wonilpro_documents').delete().eq('id', target.dbId);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      await reloadData();
+      refreshMainSite();
+      renderAdminPanel();
+      showToast("공식 자료실 문서가 삭제되었습니다.");
+    }
+
+    async function downloadJsonBackup() {
+      if (!currentProfile || currentProfile.role !== "admin") return;
+      const payload = { companies, dataRoom, exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `wonilpro_backup_${todaySeoul()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("현재 전체 데이터를 JSON 파일로 백업 다운로드했습니다.");
+    }
+
+    // =========================================================================
+    // [스피드 스캔 위저드 (12문항 · 초안은 DB wonilpro_scan_drafts에 저장)]
+    // =========================================================================
+    const SS_QUESTIONS = [
+      { key: "basic", label: "1. 기업 기본", q: "기업명, 업종, 홈페이지 URL을 슬래시(/)로 구분해 입력하세요.", placeholder: "예: 회사명 / 업종·분야 / https://example.com" },
+      { key: "summary", label: "2. 한 줄 요약", q: "이 회사를 한 줄로 요약하면 무엇인가요?", placeholder: "예: 핵심 사업을 한 줄로 요약" },
+      { key: "radar", label: "3. 레이더 점수", q: "시장성, 수익성, 팀, 규제, 확장성 점수(0~100)를 쉼표로 입력하세요.", placeholder: "예: 85, 80, 75, 70, 90" },
+      { key: "org", label: "4. 핵심 인력", q: "추가/핵심 인력을 '부서 / 직책 / 성함 / 역할' 형식으로 입력하세요.", placeholder: "예: 영업본부 / 본부장 / 홍길동 / B2B 수주 총괄" },
+      { key: "structure", label: "5. 사업·운영 구조", q: "밸류체인(운영 구조)을 한 줄로 입력하세요.", placeholder: "예: 본사 직접 제조·물류 및 가맹점 통합 공급 구조" },
+      { key: "revenue", label: "6. 수익 창출 방식", q: "핵심 수익 모델을 한 줄로 입력하세요.", placeholder: "예: 원부자재 공급 마진, 가맹비 및 로열티 수익" },
+      { key: "growth", label: "7. 중장기 확장 전략", q: "중장기 확장 전략을 한 줄로 입력하세요.", placeholder: "예: 직·가맹 확대 및 온·오프라인 유통망 확장" },
+      { key: "funds", label: "8. 투자금·사용처", q: "총 투자금(억)과 설비/마케팅/인력/예비비 비중(%)을 입력하세요.", placeholder: "예: 10 / 40, 30, 20, 10" },
+      { key: "finance3y", label: "9. 3개년 매출·이익", q: "2026~2028년 매출(억)과 영업이익(억)을 '/'로 구분해 입력하세요.", placeholder: "예: 18,34,52 / -1,3,9" },
+      { key: "bep", label: "10. BEP·런웨이·이익률", q: "예상 BEP 시점, 런웨이, 목표 영업이익률을 '/'로 구분해 입력하세요.", placeholder: "예: 2027년 2분기 / 24개월 / 18%" },
+      { key: "risk", label: "11. 핵심 리스크·대응", q: "가장 큰 리스크와 대응 방안을 '/'로 구분해 입력하세요.", placeholder: "예: 원재료 단가 상승 / 연간 단가 계약으로 방어" },
+      { key: "qa", label: "12. 핵심 Q&A", q: "예상 질문(Q)과 답변(A)을 '/'로 구분해 입력하세요.", placeholder: "예: 초기 물량 확보는? / 인증 OEM 계약 제조로 안정 확보" }
+    ];
+
+    function renderSSCurrent() {
+      const badge = document.getElementById("ssProgressBadge");
+      const label = document.getElementById("ssCurrentLabel");
+      const qEl = document.getElementById("ssCurrentQuestion");
+      const input = document.getElementById("ssAnswerInput");
+      const finalBtn = document.getElementById("ssFinalApplyBtn");
+      const statusEl = document.getElementById("ssStatusText");
+      if (!badge || !label || !qEl || !input) return;
+
+      if (ssIndex >= SS_QUESTIONS.length) {
+        badge.textContent = "12 / 12 완료";
+        label.textContent = "모든 질문 입력 완료 (미반영 대기 중)";
+        qEl.textContent = "아직 홈페이지에 반영되지 않았습니다. '질문 보기'에서 내용을 확인한 뒤 아래 '확인 후 반영하기' 버튼을 눌러주세요.";
+        input.value = "";
+        input.disabled = true;
+        input.placeholder = "최종 버튼을 누르면 각 란에 반영됩니다.";
+        if (finalBtn) {
+          finalBtn.disabled = false;
+          finalBtn.className = "flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[12px] font-extrabold transition shadow-md cursor-pointer";
+        }
+        if (statusEl) {
+          statusEl.className = "text-[11px] text-amber-300 min-h-[14px] leading-snug";
+          statusEl.textContent = "대기 중: '확인 후 반영하기'를 눌러야 적용됩니다.";
+        }
+        return;
+      }
+
+      const item = SS_QUESTIONS[ssIndex];
+      badge.textContent = `${ssIndex + 1} / ${SS_QUESTIONS.length}`;
+      label.textContent = item.label;
+      qEl.textContent = item.q;
+      input.disabled = false;
+      input.placeholder = item.placeholder;
+      input.value = ssAnswers[item.key] || "";
+
+      if (finalBtn) {
+        finalBtn.disabled = true;
+        finalBtn.className = "flex-1 py-2 rounded-xl bg-slate-700 text-slate-400 text-[12px] font-extrabold transition cursor-not-allowed";
+      }
+      if (statusEl) {
+        statusEl.className = "text-[11px] text-slate-400 min-h-[14px] leading-snug";
+        statusEl.textContent = "답변은 관리자 계정 초안으로 서버에 자동 저장됩니다.";
+      }
+    }
+
+    async function saveScanDraft() {
+      if (!currentProfile || currentProfile.role !== "admin" || !adminCompanyId) return;
+      const payload = {
+        company_id: adminCompanyId,
+        user_id: currentProfile.userId,
+        answers: ssAnswers,
+        file_name: ssFileName,
+        file_content: ssFileContent,
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await sb.from('wonilpro_scan_drafts').upsert(payload, { onConflict: 'company_id,user_id' });
+      if (error) throw error;
+    }
+
+    function saveScanDraftQuiet() {
+      saveScanDraft().catch(err => {
+        console.error('[wonilpro] scan draft save failed:', err);
+        if (isAuthError(err)) failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+        else showToast(describeWriteError(err));
+      });
+    }
+
+    function submitSSAnswer() {
+      if (ssIndex >= SS_QUESTIONS.length) return;
+      const input = document.getElementById("ssAnswerInput");
+      const item = SS_QUESTIONS[ssIndex];
+      ssAnswers[item.key] = (input.value || "").trim();
+      saveScanDraftQuiet();
+      ssIndex++;
+      renderSSCurrent();
+      if (ssIndex < SS_QUESTIONS.length) input.focus();
+    }
+
+    function skipSSQuestion() {
+      if (ssIndex >= SS_QUESTIONS.length) return;
+      ssIndex++;
+      renderSSCurrent();
+    }
+
+    function handleSSFile(event) {
+      const file = event.target.files && event.target.files[0];
+      const infoEl = document.getElementById("ssFileInfo");
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        ssFileName = file.name;
+        ssFileContent = String((e.target && e.target.result) || "").slice(0, 200000);
+        saveScanDraftQuiet();
+        if (infoEl) infoEl.textContent = `저장됨: ${file.name} (${Math.max(1, Math.round(file.size / 1024))}KB)`;
+        showToast(`[${file.name}] 파일이 스피드 스캔에 저장되었습니다.`);
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function openSSSummaryModal() {
+      const modal = document.getElementById("ssSummaryModal");
+      const list = document.getElementById("ssSummaryList");
+      if (!modal || !list) return;
+      list.innerHTML = SS_QUESTIONS.map((item, idx) => `
+        <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-[#93C5FD]">${esc(item.label)}</span>
+            <button type="button" onclick="jumpToSS(${idx})" class="text-[11.5px] text-slate-300 hover:text-white underline cursor-pointer">이 질문으로 이동</button>
+          </div>
+          <div class="text-slate-300 text-[12px]">${esc(item.q)}</div>
+          <input
+            type="text"
+            value="${esc(ssAnswers[item.key] || "")}"
+            onchange="ssAnswers['${esc(item.key)}']=this.value.trim(); saveScanDraftQuiet();"
+            placeholder="미입력 (비워두면 기존 값 유지)"
+            class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-white text-[12.5px] placeholder:text-slate-500 focus:outline-none focus:border-blue-400"
+          />
+        </div>
+      `).join("");
+      modal.classList.remove("hidden");
+    }
+
+    function closeSSSummaryModal() {
+      document.getElementById("ssSummaryModal")?.classList.add("hidden");
+      renderSSCurrent();
+    }
+
+    function jumpToSS(idx) {
+      ssIndex = idx;
+      closeSSSummaryModal();
+      setTimeout(() => document.getElementById("ssAnswerInput")?.focus(), 50);
+    }
+
+    async function resetSSQuestions() {
+      ssIndex = 0;
+      ssAnswers = {};
+      ssFileName = "";
+      ssFileContent = "";
+      closeSSSummaryModal();
+      renderSSCurrent();
+      try { await saveScanDraft(); } catch (err) { console.error(err); }
+      const infoEl = document.getElementById("ssFileInfo");
+      if (infoEl) infoEl.textContent = "자료 파일 올리기 (.txt, .md, .json, .csv)";
+      showToast("스피드 스캔 질문과 임시 답변이 초기화되었습니다.");
+    }
+
+    async function confirmApplySpeedScan() {
+      const done = await applySpeedScanAll();
+      if (done) closeSSSummaryModal();
+    }
+
+    async function applySpeedScanAll() {
+      const comp = companies[adminCompanyId];
+      if (!comp || !currentProfile || currentProfile.role !== "admin") return false;
+      const a = ssAnswers || {};
+      const patch = {};
+      let appliedCount = 0;
+      let newRole = null, newRisk = null, newQa = null;
+
+      if (a.basic) {
+        const parts = a.basic.split("/").map(s => s.trim());
+        if (parts[0]) patch.name = parts[0];
+        if (parts[1]) patch.badge = parts[1];
+        if (parts[2]) patch.website = parts[2];
+        appliedCount++;
+      }
+      if (a.summary) { patch.description = a.summary; appliedCount++; }
+      if (a.radar) {
+        const nums = parseNumList(a.radar).slice(0, 5);
+        if (nums.length === 5) { patch.radar_scores = nums.map(n => Math.min(100, Math.max(0, n))); appliedCount++; }
+      }
+      if (a.org) {
+        const parts = a.org.split("/").map(s => s.trim());
+        if (parts.length >= 2) {
+          newRole = {
+            company_id: adminCompanyId,
+            sort_order: prevOrder(comp.org.roles, 'sortOrder'),
+            dept: parts[0] || "핵심부서",
+            position: parts[1] || "담당",
+            name: parts[2] || "미정",
+            role: parts[3] || parts.slice(2).join(" ") || "스피드 스캔 입력"
+          };
+          appliedCount++;
+        }
+      }
+      const strategyPatch = {};
+      if (a.structure) { strategyPatch.structure = a.structure; appliedCount++; }
+      if (a.revenue) { strategyPatch.revenue = a.revenue; appliedCount++; }
+      if (a.growth) { strategyPatch.growth = a.growth; appliedCount++; }
+      if (Object.keys(strategyPatch).length) patch.strategy = Object.assign({}, comp.strategy, strategyPatch);
+
+      if (a.funds) {
+        const [totalStr, pctStr] = a.funds.split("/").map(s => s.trim());
+        const totalNum = parseFloat(totalStr);
+        const uof = Object.assign({}, comp.useOfFunds);
+        if (!Number.isNaN(totalNum)) uof.totalAmount = totalNum;
+        if (pctStr) { const pcts = parseNumList(pctStr); if (pcts.length === 4) uof.pct = pcts; }
+        patch.use_of_funds = uof;
+        appliedCount++;
+      }
+      if (a.finance3y) {
+        const [revStr, profStr] = a.finance3y.split("/").map(s => s.trim());
+        const rc = Object.assign({}, comp.revenueChart, {
+          years: comp.revenueChart.years.slice(), revenue: comp.revenueChart.revenue.slice(), profit: comp.revenueChart.profit.slice()
+        });
+        if (revStr) { const revs = parseNumList(revStr); if (revs.length === 3) rc.revenue = revs; }
+        if (profStr) { const profs = parseNumList(profStr); if (profs.length === 3) rc.profit = profs; }
+        patch.revenue_chart = rc;
+        appliedCount++;
+      }
+      if (a.bep) {
+        const parts = a.bep.split("/").map(s => s.trim());
+        const fm = Object.assign({}, comp.finMetrics);
+        if (parts[0]) fm.bep = parts[0];
+        if (parts[1]) fm.runway = parts[1];
+        if (parts[2]) fm.targetMargin = parts[2];
+        patch.fin_metrics = fm;
+        appliedCount++;
+      }
+      if (a.risk) {
+        const parts = a.risk.split("/").map(s => s.trim());
+        newRisk = {
+          company_id: adminCompanyId,
+          sort_order: prevOrder(comp.risks, 'sortOrder'),
+          category: "스캔",
+          level: "높음",
+          item: parts[0] || a.risk,
+          mitigation: parts[1] || "스피드 스캔으로 등록된 점검 항목입니다."
+        };
+        appliedCount++;
+      }
+      if (a.qa) {
+        const parts = a.qa.split("/").map(s => s.trim());
+        newQa = {
+          company_id: adminCompanyId,
+          question: parts[0] || a.qa,
+          answer: parts[1] || "답변 검토 중입니다.",
+          asked_by: currentProfile.userId,
+          asked_date: todaySeoul(),
+          answered_at: new Date().toISOString(),
+          sort_order: prevOrder(comp.qa, 'sortOrder')
+        };
+        appliedCount++;
+      }
+
+      const ok = await runWrite('스피드 스캔 반영', async () => {
+        if (Object.keys(patch).length) await updateCompany(patch);
+        if (newRole) {
+          const { error } = await sb.from('wonilpro_org_roles').insert(newRole);
+          if (error) throw error;
+        }
+        if (newRisk) {
+          const { error } = await sb.from('wonilpro_risks').insert(newRisk);
+          if (error) throw error;
+        }
+        if (newQa) {
+          const { error } = await sb.from('wonilpro_questions').insert(newQa);
+          if (error) throw error;
+        }
+      });
+      if (!ok) return false;
+
+      await reloadData();
+      refreshMainSite();
+      renderAdminPanel();
+      const updatedName = (companies[adminCompanyId] && companies[adminCompanyId].name) || "";
+      const statusEl = document.getElementById("ssStatusText");
+      if (statusEl) {
+        statusEl.className = "text-[11px] text-emerald-400 min-h-[14px] leading-snug";
+        statusEl.textContent = `반영 완료! [${updatedName}]에 ${appliedCount}개 항목이 업데이트되었습니다.`;
+      }
+      showToast(`[스피드 스캔] ${updatedName} 데이터에 ${appliedCount}개 항목이 최종 반영되었습니다.`);
+      return true;
+    }
+
+    // =========================================================================
+    // [미팅 & 기업 질문서 (7개 카테고리 · 23개 순차 질문 + 증빙 체크리스트 + A4 3장 인쇄)]
+    //  - 입력 내용은 DB(wonilpro_meeting_sheets)에 기업별로 저장됩니다.
+    // =========================================================================
+    const MEETING_SECTIONS = [
+      {
+        title: "1. 기업 개요 및 조직 역량",
+        tag: "COMPANY & TEAM",
+        page: 1,
+        items: [
+          { id: "q1", num: "Q1", q: "설립 배경 및 핵심 미션 (업종, 주요 연혁, 대표자 경력 요약)", size: "md" },
+          { id: "q2", num: "Q2", q: "현재 지분 구조 및 주요 주주 현황 (대표이사 지분율, 기존 투자자 여부)", size: "md" },
+          { id: "q3", num: "Q3", q: "핵심 경영진 및 인력 구성 (총 인원, 개발/영업/관리 비중, 주요 경력)", size: "md" },
+          { id: "q4", num: "Q4", q: "향후 1년 내 핵심 인재 채용 및 조직 확장 계획", size: "sm" }
+        ]
+      },
+      {
+        title: "2. 사업 구조 및 시장성",
+        tag: "BUSINESS & MARKET",
+        page: 1,
+        items: [
+          { id: "q5", num: "Q5", q: "핵심 제품·서비스 및 해결하려는 고객의 문제 (한 줄 정의 및 타깃 고객)", size: "md" },
+          { id: "q6", num: "Q6", q: "전체 밸류체인(운영 구조) (제조/소싱 → 물류/유통 → 판매/가맹 통합 여부)", size: "md" },
+          { id: "q7", num: "Q7", q: "목표 시장 규모(TAM/SAM/SOM) 및 성장률 근거", size: "md" },
+          { id: "q8", num: "Q8", q: "주요 경쟁사 대비 차별점 및 진입 장벽 (가격, 품질, 네트워크, 독점 공급 등)", size: "md" }
+        ]
+      },
+      {
+        title: "3. 수익 모델 및 영업 전략",
+        tag: "REVENUE & GO-TO-MARKET",
+        page: 2,
+        items: [
+          { id: "q9", num: "Q9", q: "핵심 수익 구조(BM) 및 과금 방식 (제품 마진, 가맹/로열티, 구독/수수료 등)", size: "md" },
+          { id: "q10", num: "Q10", q: "현재 확보된 주요 고객사, 계약 현황 및 파이프라인 (MOU, LOI, 재구매율 포함)", size: "md" },
+          { id: "q11", num: "Q11", q: "초기 고객 확보 채널 및 마케팅/영업 전략 (B2B 직판, 대리점, 온라인 등)", size: "md" },
+          { id: "q12", num: "Q12", q: "단위 경제성(Unit Economics) (객단가, 원가율, 영업이익률, 고객 획득 비용 등)", size: "sm" }
+        ]
+      },
+      {
+        title: "4. 재무 현황 및 투자금 사용처",
+        tag: "FINANCE & USE OF FUNDS",
+        page: 2,
+        items: [
+          { id: "q13", num: "Q13", q: "최근 2개년 매출·영업이익·당기순이익 실적 (신규 법인은 최근 월 매출 추이)", size: "sm" },
+          { id: "q14", num: "Q14", q: "향후 3개년 추정 매출 및 영업이익 (2026 / 2027 / 2028년 기준)", size: "sm" },
+          { id: "q15", num: "Q15", q: "요청 투자 금액, 희망 밸류에이션(기업가치) 및 투자 조건 (보통주/RCPS/전환사채 등)", size: "md" },
+          { id: "q16", num: "Q16", q: "투자금 사용처 비중(%), 예상 BEP(손익분기점) 및 런웨이(개월)", size: "md" }
+        ]
+      },
+      {
+        title: "5. 기술 · 지식재산권(IP) · 인허가",
+        tag: "TECH & LICENSING",
+        page: 2,
+        items: [
+          { id: "q17", num: "Q17", q: "보유 특허, 상표권, 독점 레시피·솔루션 등 핵심 자산 현황", size: "sm" },
+          { id: "q18", num: "Q18", q: "사업 영위에 필요한 필수 인허가·면허·자격 확보 여부 (미확보 시 취득 일정)", size: "md" },
+          { id: "q19", num: "Q19", q: "외주/파트너 의존도 및 보안·인프라 안정성 관리 방안", size: "sm" }
+        ]
+      },
+      {
+        title: "6. 핵심 리스크 및 법무 / 규제 점검",
+        tag: "RISK & COMPLIANCE",
+        page: 3,
+        items: [
+          { id: "q20", num: "Q20", q: "사업 진행 시 가장 큰 리스크 요인 1~2가지 및 대응 방안 (규제, 원가 상승, 수주 지연 등)", size: "lg" },
+          { id: "q21", num: "Q21", q: "현재 진행 중인 소송, 우발채무, 세무 이슈 및 기존 차입금 현황", size: "lg" }
+        ]
+      },
+      {
+        title: "7. 향후 마일스톤 및 투자자 협력 요청 사항",
+        tag: "MILESTONES & NEXT STEPS",
+        page: 3,
+        items: [
+          { id: "q22", num: "Q22", q: "향후 6개월 / 12개월 핵심 마일스톤 및 KPI 목표", size: "lg" },
+          { id: "q23", num: "Q23", q: "투자금 외 원일 프로젝트(검토 위원)에게 기대하는 시너지 및 추가 질의", size: "lg" }
+        ]
+      }
+    ];
+
+    const MEETING_CHECKLIST = [
+      { id: "chk1", label: "1. 사업자등록증 / 법인등기부등본 / 주주명부" },
+      { id: "chk2", label: "2. 최근 2개년 표준재무제표증명 및 부가세 과표" },
+      { id: "chk3", label: "3. IR 피치덱(사업계획서) 및 3개년 추정 손익표" },
+      { id: "chk4", label: "4. 핵심 특허·상표권·인허가 증빙 사본" },
+      { id: "chk5", label: "5. 주요 계약서 / MOU / LOI 및 매출처 목록" }
+    ];
+
+    function escapePrintHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function emptyMeetingData() {
+      return { meta: {}, answers: {}, checks: {}, opinion: "", result: "" };
+    }
+
+    function normalizeMeetingRow(row) {
+      return {
+        meta: (row && row.meta && typeof row.meta === "object") ? row.meta : {},
+        answers: (row && row.answers && typeof row.answers === "object") ? row.answers : {},
+        checks: (row && row.checks && typeof row.checks === "object") ? row.checks : {},
+        opinion: (row && row.opinion) || "",
+        result: (row && row.result) || ""
+      };
+    }
+
+    async function persistMeetingData() {
+      if (!currentProfile || currentProfile.role !== "admin" || !adminCompanyId) return;
+      if (!meetingData) meetingData = emptyMeetingData();
+      const payload = {
+        company_id: adminCompanyId,
+        meta: meetingData.meta || {},
+        answers: meetingData.answers || {},
+        checks: meetingData.checks || {},
+        opinion: meetingData.opinion || "",
+        result: meetingData.result || "",
+        updated_by: currentProfile.userId,
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await sb.from('wonilpro_meeting_sheets').upsert(payload, { onConflict: 'company_id' });
+      if (error) throw error;
+    }
+
+    function scheduleMeetingSave() {
+      if (!currentProfile || currentProfile.role !== "admin" || !adminCompanyId) return;
+      clearTimeout(meetingSaveTimer);
+      meetingSaveTimer = setTimeout(() => {
+        persistMeetingData().catch(err => {
+          console.error('[wonilpro] meeting save failed:', err);
+          if (isAuthError(err)) failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+          else showToast(describeWriteError(err));
+        });
+      }, 500);
+    }
+
+    async function loadAdminCompanyDrafts() {
+      ssIndex = 0; ssAnswers = {}; ssFileName = ""; ssFileContent = "";
+      meetingData = emptyMeetingData();
+      const infoEl = document.getElementById("ssFileInfo");
+      if (!currentProfile || currentProfile.role !== "admin" || !adminCompanyId) {
+        renderSSCurrent();
+        return;
+      }
+      try {
+        const [dRes, mRes] = await Promise.all([
+          sb.from('wonilpro_scan_drafts').select('answers,file_name').eq('company_id', adminCompanyId).eq('user_id', currentProfile.userId).maybeSingle(),
+          sb.from('wonilpro_meeting_sheets').select('meta,answers,checks,opinion,result').eq('company_id', adminCompanyId).maybeSingle()
+        ]);
+        if (dRes.error) throw dRes.error;
+        if (mRes.error) throw mRes.error;
+        if (dRes.data) {
+          ssAnswers = (dRes.data.answers && typeof dRes.data.answers === 'object') ? dRes.data.answers : {};
+          ssFileName = dRes.data.file_name || "";
+        }
+        if (mRes.data) meetingData = normalizeMeetingRow(mRes.data);
+      } catch (err) {
+        console.error('[wonilpro] drafts load failed:', err);
+        if (isAuthError(err)) {
+          await failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+          return;
+        }
+        showToast('임시 저장된 초안을 불러오지 못했습니다.');
+      }
+      if (infoEl) infoEl.textContent = ssFileName ? `저장됨: ${ssFileName}` : "자료 파일 올리기 (.txt, .md, .json, .csv)";
+      renderSSCurrent();
+    }
+
+    function openMeetingSheetModal() {
+      const comp = companies[adminCompanyId];
+      if (!comp) return;
+      const data = meetingData || emptyMeetingData();
+      const today = todaySeoul();
+
+      document.getElementById("msPrintCompanyLabel").textContent = comp.name;
+      document.getElementById("msMetaCompany").value = data.meta.company || comp.name;
+      document.getElementById("msMetaDate").value = data.meta.date || today;
+      document.getElementById("msMetaPlace").value = data.meta.place || "";
+      document.getElementById("msMetaAttendee").value = data.meta.attendee || "";
+      document.getElementById("msMetaReviewer").value = data.meta.reviewer || "";
+
+      const wrap = document.getElementById("meetingSheetQuestionsWrap");
+      const sectionsHtml = MEETING_SECTIONS.map(sec => `
+        <div class="border border-slate-300 rounded-xl overflow-hidden">
+          <div class="bg-slate-900 text-white px-4 py-2 text-[13.5px] font-extrabold flex items-center justify-between">
+            <span>${esc(sec.title)}</span>
+            <span class="text-[10.5px] font-semibold text-slate-300">${esc(sec.tag)}</span>
+          </div>
+          <div class="divide-y divide-slate-200 bg-white">
+            ${sec.items.map(it => {
+              const val = escapePrintHtml(data.answers[it.id] || "");
+              return `
+                <div class="p-3 space-y-1.5">
+                  <div class="text-[13px] font-bold text-slate-900"><span class="text-blue-700 font-extrabold mr-1.5">${esc(it.num)}</span>${esc(it.q)}</div>
+                  <textarea
+                    id="msAns_${it.id}"
+                    rows="2"
+                    oninput="saveMeetingAnswer('${it.id}', this.value)"
+                    placeholder="미팅 답변 및 메모를 입력하세요."
+                    class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 focus:bg-white text-[12.5px] text-slate-900 focus:outline-none focus:border-blue-500 resize-y"
+                  >${val}</textarea>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      const checklistHtml = `
+        <div class="border border-slate-300 rounded-xl overflow-hidden">
+          <div class="bg-slate-800 text-white px-4 py-2 text-[13.5px] font-extrabold">실사 증빙 자료 수령 체크리스트</div>
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-white text-[12.5px]">
+            ${MEETING_CHECKLIST.map(chk => `
+              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  ${data.checks[chk.id] ? "checked" : ""}
+                  onchange="saveMeetingCheck('${chk.id}', this.checked)"
+                  class="w-4 h-4 accent-blue-700"
+                />
+                <span>${esc(chk.label)}</span>
+              </label>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      const opinionVal = escapePrintHtml(data.opinion || "");
+      const opinionHtml = `
+        <div class="border border-slate-300 rounded-xl overflow-hidden">
+          <div class="bg-slate-900 text-white px-4 py-2 text-[13.5px] font-extrabold">검토 위원 종합 의견 및 후속 조치</div>
+          <div class="p-4 bg-white space-y-3">
+            <textarea
+              rows="3"
+              oninput="saveMeetingOpinion(this.value)"
+              placeholder="미팅 총평, 추가 확인 필요 사항, 투자 검토 진행 여부 등을 기록하세요."
+              class="w-full px-3 py-2 rounded border border-slate-300 bg-slate-50 focus:bg-white text-[12.5px] text-slate-900 focus:outline-none focus:border-blue-500 resize-y"
+            >${opinionVal}</textarea>
+            <div class="flex flex-wrap items-center gap-4 text-[12.5px] font-bold text-slate-800">
+              <span>검토 결과:</span>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="msResult" value="진행" ${data.result === "진행" ? "checked" : ""} onchange="saveMeetingResult(this.value)" class="accent-blue-700" /> 진행</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="msResult" value="보류" ${data.result === "보류" ? "checked" : ""} onchange="saveMeetingResult(this.value)" class="accent-blue-700" /> 보류</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="msResult" value="반려" ${data.result === "반려" ? "checked" : ""} onchange="saveMeetingResult(this.value)" class="accent-blue-700" /> 반려</label>
+            </div>
+          </div>
+        </div>
+      `;
+
+      wrap.innerHTML = sectionsHtml + checklistHtml + opinionHtml;
+      document.getElementById("meetingSheetModal").classList.remove("hidden");
+    }
+
+    function closeMeetingSheetModal() {
+      document.getElementById("meetingSheetModal")?.classList.add("hidden");
+      if (meetingSaveTimer) {
+        clearTimeout(meetingSaveTimer);
+        meetingSaveTimer = null;
+        persistMeetingData().catch(err => console.error('[wonilpro] meeting save failed:', err));
+      }
+    }
+
+    function saveMeetingMeta() {
+      if (!meetingData) meetingData = emptyMeetingData();
+      meetingData.meta = {
+        company: document.getElementById("msMetaCompany").value.trim(),
+        date: document.getElementById("msMetaDate").value,
+        place: document.getElementById("msMetaPlace").value.trim(),
+        attendee: document.getElementById("msMetaAttendee").value.trim(),
+        reviewer: document.getElementById("msMetaReviewer").value.trim()
+      };
+      scheduleMeetingSave();
+    }
+
+    function saveMeetingAnswer(id, val) {
+      if (!meetingData) meetingData = emptyMeetingData();
+      meetingData.answers[id] = val;
+      scheduleMeetingSave();
+    }
+
+    function saveMeetingCheck(id, checked) {
+      if (!meetingData) meetingData = emptyMeetingData();
+      meetingData.checks[id] = checked;
+      scheduleMeetingSave();
+    }
+
+    function saveMeetingOpinion(val) {
+      if (!meetingData) meetingData = emptyMeetingData();
+      meetingData.opinion = val;
+      scheduleMeetingSave();
+    }
+
+    function saveMeetingResult(val) {
+      if (!meetingData) meetingData = emptyMeetingData();
+      meetingData.result = val;
+      scheduleMeetingSave();
+    }
+
+    async function saveMeetingSheetDraft(notify) {
+      saveMeetingMeta();
+      clearTimeout(meetingSaveTimer);
+      meetingSaveTimer = null;
+      try {
+        await persistMeetingData();
+        if (notify) showToast("미팅&기업 질문서 내용이 서버에 저장되었습니다.");
+      } catch (err) {
+        console.error('[wonilpro] meeting save failed:', err);
+        if (isAuthError(err)) failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+        else showToast(describeWriteError(err));
+      }
+    }
+
+    async function resetMeetingSheet() {
+      if (!confirm("현재 기업의 미팅&기업 질문서 입력 내용을 모두 지웁니다. 계속할까요?")) return;
+      const ok = await runWrite('미팅 질문서 초기화', async () => {
+        const { error } = await sb.from('wonilpro_meeting_sheets').delete().eq('company_id', adminCompanyId);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      meetingData = emptyMeetingData();
+      openMeetingSheetModal();
+      showToast("현재 기업의 미팅&기업 질문서가 초기화되었습니다.");
+    }
+
+    function syncMeetingToSpeedScan() {
+      const data = meetingData || emptyMeetingData();
+      const a = data.answers || {};
+      if (a.q5) ssAnswers.summary = a.q5.trim();
+      if (a.q6) ssAnswers.structure = a.q6.trim();
+      if (a.q8) ssAnswers.growth = a.q8.trim();
+      if (a.q9) ssAnswers.revenue = a.q9.trim();
+      if (a.q16) ssAnswers.bep = a.q16.trim();
+      if (a.q20) ssAnswers.risk = a.q20.trim();
+      if (a.q3) ssAnswers.org = a.q3.trim();
+      saveScanDraftQuiet();
+      renderSSCurrent();
+      showToast("미팅 질문서 핵심 답변이 스피드 스캔 임시 저장(초안)으로 동기화되었습니다.");
+    }
+
+    function renderPrintHeader(badgeText, titleText) {
+      return `
+        <div class="a4-header">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:32px;height:32px;background:#1e3a5f;color:#fff;font-weight:900;font-size:16px;border-radius:4px;display:flex;align-items:center;justify-content:center;letter-spacing:-1px;">1И</div>
+            <div>
+              <div style="font-size:15px;font-weight:800;color:#0f172a;line-height:1.1;">원일 프로젝트 (Wonil Project)</div>
+              <div style="font-size:9.5px;color:#475569;margin-top:2px;">Investment Review &amp; Due Diligence Information</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="display:inline-block;font-size:9px;font-weight:700;color:#1e3a5f;background:#e0f2fe;padding:2px 6px;border-radius:3px;margin-bottom:2px;">${badgeText}</div>
+            <div style="font-size:14px;font-weight:800;color:#0f172a;">${titleText}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPrintSection(sec, answers) {
+      return `
+        <div class="ms-section">
+          <div class="ms-section-title">
+            <span>${esc(sec.title)}</span>
+            <span style="font-size:9px;color:#cbd5e1;font-weight:500;">${esc(sec.tag)}</span>
+          </div>
+          <table class="a4-q-table">
+            ${sec.items.map(it => {
+              const sizeClass = it.size === "lg" ? "a4-ans-lg" : (it.size === "md" ? "a4-ans-md" : "a4-ans-sm");
+              const val = escapePrintHtml(answers[it.id] || "");
+              return `
+                <tr class="q-item">
+                  <td class="a4-q-num">${esc(it.num)}</td>
+                  <td class="a4-q-body">
+                    <div class="a4-q-label">${esc(it.q)}</div>
+                    <div class="a4-q-ans ${sizeClass}">${val}</div>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </table>
+        </div>
+      `;
+    }
+
+    function buildPrintOnlyMeetingSheet() {
+      const comp = companies[adminCompanyId];
+      const data = meetingData || emptyMeetingData();
+      const answers = data.answers || {};
+      const checks = data.checks || {};
+      const companyName = escapePrintHtml((data.meta && data.meta.company) || (comp ? comp.name : ""));
+      const meetingDate = escapePrintHtml((data.meta && data.meta.date) || "2026년    월    일");
+      const meetingPlace = escapePrintHtml((data.meta && data.meta.place) || "");
+      const reviewer = escapePrintHtml((data.meta && data.meta.reviewer) || "");
+      const attendee = escapePrintHtml((data.meta && data.meta.attendee) || "");
+      const opinion = escapePrintHtml(data.opinion || "");
+
+      const p1Sections = MEETING_SECTIONS.filter(s => s.page === 1).map(s => renderPrintSection(s, answers)).join("");
+      const p2Sections = MEETING_SECTIONS.filter(s => s.page === 2).map(s => renderPrintSection(s, answers)).join("");
+      const p3Sections = MEETING_SECTIONS.filter(s => s.page === 3).map(s => renderPrintSection(s, answers)).join("");
+
+      const chkHtml = MEETING_CHECKLIST.map(chk => {
+        const mark = checks[chk.id] ? "■" : "□";
+        return `<div style="font-size:10px;color:#1e293b;">${mark} ${esc(chk.label)}</div>`;
+      }).join("");
+
+      const r1 = data.result === "진행" ? "■" : "□";
+      const r2 = data.result === "보류" ? "■" : "□";
+      const r3 = data.result === "반려" ? "■" : "□";
+
+      document.getElementById("printOnlyMeetingSheet").innerHTML = `
+        <!-- PAGE 1 / 3 -->
+        <div class="a4-page">
+          <div>
+            ${renderPrintHeader("CONFIDENTIAL · 실사 미팅용", "미팅 & 기업 실사 질문서")}
+            <table class="a4-meta-table">
+              <tr>
+                <th>대상 기업명</th><td><strong>${companyName}</strong></td>
+                <th>미팅 일자</th><td>${meetingDate}</td>
+              </tr>
+              <tr>
+                <th>미팅 장소</th><td>${meetingPlace}</td>
+                <th>담당 검토 위원</th><td>${reviewer}</td>
+              </tr>
+              <tr>
+                <th>기업 참석자</th><td colspan="3">${attendee}</td>
+              </tr>
+            </table>
+            ${p1Sections}
+          </div>
+          <div class="a4-footer">
+            <span>© 2026 Wonil Project. 승인된 관계자 전용.</span>
+            <span>Page 1 / 3</span>
+          </div>
+        </div>
+
+        <!-- PAGE 2 / 3 -->
+        <div class="a4-page">
+          <div>
+            ${renderPrintHeader("SECTION 3 ~ 5", "수익 모델 · 재무 · 기술/인허가")}
+            ${p2Sections}
+          </div>
+          <div class="a4-footer">
+            <span>© 2026 Wonil Project. 승인된 관계자 전용.</span>
+            <span>Page 2 / 3</span>
+          </div>
+        </div>
+
+        <!-- PAGE 3 / 3 -->
+        <div class="a4-page">
+          <div>
+            ${renderPrintHeader("SECTION 6 ~ 7 · CHECKLIST", "리스크 · 마일스톤 · 종합 의견")}
+            ${p3Sections}
+
+            <div class="ms-section">
+              <div class="ms-section-title">
+                <span>실사 증빙 자료 수령 체크리스트</span>
+                <span style="font-size:9px;color:#cbd5e1;font-weight:500;">DUE DILIGENCE DOCUMENTS</span>
+              </div>
+              <div style="border:1px solid #94a3b8;border-top:none;padding:8px 10px;background:#f8fafc;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;">
+                ${chkHtml}
+              </div>
+            </div>
+
+            <div class="ms-section">
+              <div class="ms-section-title">
+                <span>검토 위원 종합 의견 및 후속 조치</span>
+                <span style="font-size:9px;color:#cbd5e1;font-weight:500;">REVIEWER SUMMARY</span>
+              </div>
+              <div style="border:1px solid #94a3b8;border-top:none;padding:10px;background:#ffffff;">
+                <div style="min-height:92px;font-size:10px;color:#0f172a;white-space:pre-wrap;word-break:break-word;">${opinion}</div>
+                <div style="margin-top:12px;padding-top:8px;border-top:1px solid #cbd5e1;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px;font-size:10px;color:#0f172a;">
+                  <div><strong>검토 결과:</strong> ${r1} 진행 &nbsp; ${r2} 보류 &nbsp; ${r3} 반려</div>
+                  <div style="display:flex;align-items:center;gap:6px;"><strong>작성일:</strong><span style="flex:1;border-bottom:1px solid #475569;height:14px;"></span></div>
+                  <div style="display:flex;align-items:center;gap:6px;"><strong>검토 위원 (서명):</strong><span style="flex:1;border-bottom:1px solid #475569;height:14px;"></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="a4-footer">
+            <span>© 2026 Wonil Project. 승인된 관계자 전용.</span>
+            <span>Page 3 / 3</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function printMeetingSheet() {
+      buildPrintOnlyMeetingSheet();
+      setTimeout(() => {
+        window.print();
+      }, 100);
+    }
+
+    // =========================================================================
+    // [초기화]
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      renderSSCurrent();
+      bootAuth();
+    });
+  </script>
+</body>
+</html>

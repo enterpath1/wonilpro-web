@@ -1,0 +1,107 @@
+# wonilpro.com — Supabase 보안 구성 및 배포 안내
+
+> 이 문서에는 비밀번호·service_role 키·내부 검토 자료가 없습니다. 실제 초기 데이터는
+> 같은 폴더의 `seed.sql`(저장소에 커밋하지 않음, `.gitignore` 대상)에만 있습니다.
+
+## 1. 대상 프로젝트와 격리 원칙
+
+| 항목 | 값 |
+|---|---|
+| Supabase 프로젝트 | `boosteron` (ref `xittyrsqdfuafomavxry`, 서울 리전) |
+| 프론트엔드 설정 | `index.html` 상단 `SUPABASE_URL` / `SUPABASE_ANON_KEY` (RLS로 보호되는 공개 anon(publishable) key만 사용) |
+| 절대 금지 | `service_role` / secret key를 프론트엔드·저장소·문서 어디에도 넣지 않음 |
+| 기존 서비스 | `boosteron.kr`의 `inquiries`, `gallery_items`, `gallery` 버킷 등은 **일절 수정하지 않음** |
+| 새 객체 | 모든 테이블·함수·정책이 `wonilpro_` 접두사로 완전히 분리됨 |
+
+## 2. 테이블 구조 (요약)
+
+| 테이블 | 용도 | anon(비로그인) | viewer(검토자) | admin(관리자) |
+|---|---|---|---|---|
+| `wonilpro_profiles` | 계정 권한(`admin`/`viewer`), 상태(`active`/`suspended`) | 차단 | 본인 행만 SELECT | 전체 CRUD |
+| `wonilpro_companies` | 검토 대상 기업 기본·레이더·조직구조·전략·단위경제성·자금사용처·재무지표·차트 | 차단 | SELECT | 전체 CRUD |
+| `wonilpro_org_roles` | 조직도 인원 목록 | 차단 | SELECT | 전체 CRUD |
+| `wonilpro_risks` | 핵심 리스크 목록 | 차단 | SELECT | 전체 CRUD |
+| `wonilpro_questions` | 실사 Q&A | 차단 | SELECT + **미답변 질문 INSERT만** | 전체 CRUD |
+| `wonilpro_documents` | 공식 자료실 문서 | 차단 | SELECT | 전체 CRUD |
+| `wonilpro_meeting_sheets` | 미팅 & 기업 질문서(기업별 1건) | 차단 | 차단 | SELECT/쓰기 |
+| `wonilpro_scan_drafts` | 스피드 스캔 초안(관리자 본인별) | 차단 | 차단 | 본인 초안만 |
+
+- 권한 판정은 모두 DB 측 `SECURITY DEFINER` 함수 `wonilpro_is_admin()` / `wonilpro_is_viewer()`가
+  `wonilpro_profiles`를 조회해 결정합니다. 클라이언트가 보낸 값은 신뢰하지 않습니다.
+- `anon` 역할은 `wonilpro_*` 테이블 권한 자체가 회수되어 있고 RLS 정책도 없으므로 어떤 요청도 0행/거부됩니다.
+- 관리자 화면의 "계정 권한 등록/수정"은 `wonilpro_admin_upsert_profile(email, name, role, status)` RPC를 통해
+  `auth.users`에서 이메일로 `user_id`를 찾아 프로필을 등록합니다(함수 내부에서 admin 재검증).
+
+## 3. 실서버 적용 순서 (승인 후 실행)
+
+### 3-1. 스키마 적용
+1. Supabase 대시보드 → 프로젝트 `boosteron` → **SQL Editor** → New query
+2. `supabase/schema.sql` 전체를 붙여넣고 **Run**
+   - 기존 `inquiries` / `gallery_items` / `gallery` 버킷은 건드리지 않습니다.
+
+### 3-2. 로그인 계정 생성 (Supabase Auth)
+**Authentication → Users → Add user → Create new user** 에서 계정을 만듭니다.
+- `admin@wonilpro.com` — 원일 프로젝트 관리자 (최초 1개)
+- `reviewer1@wonilpro.com` — 외부 검토 위원 예시 (필요 인원만큼)
+- **Auto Confirm User** 체크(이메일 인증 메일 왕복 없이 바로 로그인 가능)
+- 비밀번호는 반드시 새롭고 강한 값으로 직접 생성해 **비밀번호 관리( vault )에만 보관**하고,
+  채팅·문서·코드·저장소에는 절대 남기지 않습니다.
+- ⚠️ 원본 HTML에 하드코딩돼 있던 예전 기본 비밀번호들은 이미 공개된 값이므로 **절대 재사용하지 마세요.**
+
+### 3-3. 초기 데이터 시드
+1. `supabase/seed.sql`(gitignore 대상)을 SQL Editor에서 실행
+   - 프로필 2건(이메일로 `auth.users` 연결) + 기업 3개사 전체 검토 데이터 + Q&A + 자료실 문서가 들어갑니다.
+   - `admin@wonilpro.com` 계정을 3-2에서 먼저 만들지 않았다면 프로필 insert가 0행이 되며 notice가 뜹니다.
+     계정 생성 후 seed.sql의 0번 구간만 다시 실행하면 됩니다.
+2. 확인:
+   ```sql
+   select id, name from public.wonilpro_companies order by sort_order;
+   select email, role, status from public.wonilpro_profiles order by created_at;
+   select (select count(*) from public.wonilpro_org_roles) as roles,
+          (select count(*) from public.wonilpro_risks) as risks,
+          (select count(*) from public.wonilpro_questions) as questions,
+          (select count(*) from public.wonilpro_documents) as documents;
+   ```
+   기대값: 기업 3, 프로필 2, roles 12, risks 9, questions 6, documents 4.
+
+### 3-4. RLS 동작 점검 (대시보드 또는 curl)
+```bash
+# anon key로 비로그인 조회 → 0행(또는 권한 오류)이어야 정상
+curl -s "https://xittyrsqdfuafomavxry.supabase.co/rest/v1/wonilpro_companies?select=id,name" \
+  -H "apikey: <SUPABASE_ANON_KEY>" -H "Authorization: Bearer <SUPABASE_ANON_KEY>"
+```
+- 결과가 `[]` 또는 `permission denied` 이면 정상입니다. 데이터가 1행이라도 나오면 schema.sql의 revoke/RLS 적용을 재확인하세요.
+- 로그인 후(브라우저) 관리자 계정으로 ① 기업 수정 → 다른 기기/시크릿 창에서 반영 확인,
+  ② viewer 계정으로 CMS 저장 시도 → 거부되는지 확인, ③ viewer로 Q&A 질문 등록 → 등록되는지 확인.
+
+## 4. 로그인·화면 동작
+
+- 로그인 아이디 칸에는 **이메일 앞부분만 입력해도 됩니다.** (예: `admin` → `admin@wonilpro.com`, `reviewer1` → `reviewer1@wonilpro.com`)
+  전체 이메일을 넣어도 그대로 사용합니다. 매핑 도메인은 `index.html`의 `AUTH_EMAIL_DOMAIN = 'wonilpro.com'` 입니다.
+- 모든 로그인은 `supabase.auth.signInWithPassword()` 서버 인증입니다. 소스에 비밀번호·계정 비교 로직이 없습니다.
+- 로그아웃(검토자·관리자 모두)은 `signOut({ scope: 'local' })`만 사용해 다른 기기의 세션을 끊지 않습니다.
+- 로그인 후 데이터는 DB에서만 조회하며, 브라우저에는 내부 데이터를 `localStorage`에 저장하지 않습니다.
+  (세션 토큰은 Supabase SDK의 공식 세션 관리가 자체 저장합니다.)
+- 관리자 저장은 즉시 DB에 반영되고, 열려 있는 다른 화면은 20초 주기 + 탭 복귀 시 자동 동기화됩니다.
+- 세션이 만료되거나 401/403 응답이 오면 즉시 안내 후 로그인 화면으로 돌아갑니다.
+
+## 5. GitHub Pages / 도메인 배포 절차 (아직 실행하지 않음)
+
+1. GitHub에 `wonilpro-web` 저장소 생성(공개 Pages용). `web/wonilpro-web/` 내용만 올립니다.
+   - `supabase/seed.sql`은 `.gitignore`로 제외되므로 올라가지 않습니다.
+   - `_config.yml`의 `exclude` 덕분에 `supabase/` 문서·SQL은 Pages 빌드에서도 빠집니다.
+2. 저장소 **Settings → Pages**: Source `Deploy from a branch`, Branch `main` / `/ (root)`.
+3. 후이즈 DNS(`wonilpro.com`, 등록기관 whois.co.kr):
+   - A 레코드 4개: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - `www` CNAME → `enterpath1.github.io`
+   - (boosteron.kr과 동일한 방식)
+4. Pages 설정에서 Custom domain `wonilpro.com` → DNS 체크 후 **Enforce HTTPS** 켜기.
+5. 배포 후 확인: `https://wonilpro.com/` 첫 화면에 로그인 게이트만 보이고, 소스 보기(View Source)에서
+   내부 기업명·비밀번호·검토 데이터가 보이지 않아야 합니다. `https://wonilpro.com/supabase/schema.sql`은 404여야 합니다.
+
+## 6. 계정 운영 메모
+
+- 새 검토 위원 추가: ① Supabase Auth에서 이메일 계정 생성 → ② 관리자 화면 "1. 접속 계정 관리"에서 이메일·이름·권한(`viewer`) 등록.
+- 퇴사·조치: 프로필 상태를 `정지(suspended)`로 바꾸면 즉시 접근이 끊깁니다. 완전 삭제는 Supabase Auth에서 사용자 삭제.
+- 관리자 계정을 최소 2개 이상 두면 한 계정 분실 시 복구가 쉽습니다.
+- `supabase/seed.sql`은 백업처럼 보관하되 공개 저장소·메일 첨부·메신저 공유는 하지 마세요.
