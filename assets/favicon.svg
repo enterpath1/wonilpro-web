@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="원일 프로젝트">
+  <!-- 원일 프로젝트 파비콘: 좌측 상단 로고 마크(도형)만 사용 — 영문 텍스트 제외 -->
+  <defs>
+    <linearGradient id="wonil-fav-bg" x1="8" y1="8" x2="92" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1E3A8A"/>
+      <stop offset="0.55" stop-color="#12244C"/>
+      <stop offset="1" stop-color="#0A1428"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="96" height="96" rx="22" fill="url(#wonil-fav-bg)"/>
+  <rect x="2" y="2" width="96" height="96" rx="22" fill="none" stroke="#60A5FA" stroke-opacity="0.45" stroke-width="2"/>
+  <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#60A5FA" transform="translate(50 50) scale(0.78) translate(-50.5 -42)"/>
+</svg>
