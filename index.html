@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>원일 프로젝트 | 투자 검토 및 실사 분석 정보</title>
+  <title>WONIL PROJECT | 투자 검토 및 실사 분석 정보</title>
   <!-- 파비콘: 좌측 상단 WONIL 로고 마크(도형)만 — 영문 WONIL 텍스트 제외 -->
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
@@ -655,7 +655,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     border-bottom-width: 0 !important;
   }
 
-  /* 왼쪽: WONIL 로고 마크 + '원일 프로젝트' 한 줄 (부제 숨김) */
+  /* 왼쪽: WONIL 로고 마크 + 'WONIL PROJECT' 한 줄 (부제 숨김) */
   #mainPortal header .wonil-mh-brand { gap: 8px !important; min-width: 0; }
   #mainPortal header .wonil-mh-logo svg { width: 26px; height: 23px; }
   #mainPortal header .wonil-mh-logo > span {
@@ -692,6 +692,13 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
   #mainPortal header .wonil-mh-logo > span { font-size: 7.5px; }
   #mainPortal header .wonil-mh-actions { gap: 4px; }
   .wonil-mh-panel-inner { padding-left: 12px; padding-right: 12px; }
+}
+
+/* 320px 미만(280px 폴드 커버) — 'WONIL PROJECT' 영문 타이틀도 한 줄에 들어오도록 미세 조정 */
+@media (max-width: 319.98px) {
+  #mainPortal header .wonil-mh-brand { gap: 6px !important; }
+  #mainPortal header .wonil-mh-title { font-size: 13.5px; letter-spacing: -0.03em; }
+  #mainPortal header .wonil-mh-logo svg { width: 22px; height: 19px; }
 }
   </style>
 
@@ -858,7 +865,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           <span class="text-[11px] font-extrabold tracking-[0.22em] text-[#60A5FA] mt-1 pl-[0.14em]">WONIL</span>
         </div>
         <div>
-          <div class="text-[24px] sm:text-[26px] font-extrabold tracking-tight text-white leading-tight">원일 프로젝트</div>
+          <div class="text-[24px] sm:text-[26px] font-extrabold tracking-tight text-white leading-tight">WONIL PROJECT</div>
           <div class="text-[12px] sm:text-[13px] font-semibold tracking-[0.02em] text-slate-400 mt-0.5">Investment Review &amp; Due Diligence Information</div>
         </div>
       </div>
@@ -910,7 +917,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
       <!-- 좌측 하단 푸터 -->
       <div class="relative z-10 border-t border-white/15 pt-5 flex items-center justify-between text-[13px] text-slate-400">
-        <span>© 2026 Wonil Project. 승인된 관계자 전용.</span>
+        <span>© 2026 WONIL PROJECT. 승인된 관계자 전용.</span>
         <span class="text-[#93C5FD] font-bold">보안 세션 보호 중</span>
       </div>
     </aside>
@@ -975,7 +982,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         </form>
 
         <p class="pt-5 mt-6 border-t border-slate-200 text-[13px] font-medium text-slate-500 leading-relaxed">
-          계정은 원일 프로젝트 관리자가 발급합니다. 로그인 정보가 기억나지 않으면 담당 관리자에게 문의해 주세요.
+          계정은 WONIL PROJECT 관리자가 발급합니다. 로그인 정보가 기억나지 않으면 담당 관리자에게 문의해 주세요.
         </p>
       </div>
     </section>
@@ -1131,7 +1138,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               <span class="text-[10.5px] font-extrabold tracking-[0.22em] text-[#1d4ed8] mt-1 pl-[0.14em]">WONIL</span>
             </div>
             <div>
-              <h1 class="wonil-mh-title text-[22px] sm:text-[24px] font-extrabold tracking-tight text-[#1d4ed8] leading-tight">원일 프로젝트</h1>
+              <h1 class="wonil-mh-title text-[22px] sm:text-[24px] font-extrabold tracking-tight text-[#1d4ed8] leading-tight">WONIL PROJECT</h1>
               <p class="wonil-mh-sub text-[12px] sm:text-[13px] font-bold tracking-[0.03em] text-[#334155] mt-0.5">투자 검토 및 실사 분석 정보</p>
             </div>
           </div>
@@ -1331,7 +1338,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             </svg>
             <span class="text-[7px] font-extrabold tracking-[0.22em] text-[#1d4ed8] mt-0.5 pl-[0.12em]">WONIL</span>
           </button>
-          <p class="text-[15px] font-bold text-[#0F172A]">© 2026 Wonil Project (원일 프로젝트). 모든 권리 보유.</p>
+          <p class="text-[15px] font-bold text-[#0F172A]">© 2026 WONIL PROJECT. 모든 권리 보유.</p>
         </div>
         <div class="text-[14px] font-bold text-[#334155]">투자 검토 및 실사 분석 정보 · 승인된 관계자 전용</div>
       </div>
@@ -1363,7 +1370,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             </svg>
           </div>
           <span class="inline-block px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 text-[#93C5FD] text-[12px] font-extrabold tracking-widest mb-2">ADMIN CONSOLE</span>
-          <h2 class="text-[26px] font-extrabold text-white tracking-tight">원일 관리자 인증</h2>
+          <h2 class="text-[26px] font-extrabold text-white tracking-tight">WONIL PROJECT 관리자 인증</h2>
           <p class="text-[15px] font-medium text-slate-300 mt-1.5">관리자 전용 아이디와 비밀번호를 입력해 주세요.</p>
         </div>
 
@@ -1414,7 +1421,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     </div>
 
     <div class="relative z-10 max-w-[1280px] w-full mx-auto text-center text-[13px] text-slate-400">
-      © 2026 Wonil Project (원일 프로젝트). 비인가 접근 시 접속이 차단됩니다.
+      © 2026 WONIL PROJECT. 비인가 접근 시 접속이 차단됩니다.
     </div>
   </div>
 
@@ -1568,7 +1575,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="text-[20px] font-extrabold text-white">원일 CMS 관리자 대시보드</h1>
+              <h1 class="text-[20px] font-extrabold text-white">WONIL PROJECT CMS 관리자 대시보드</h1>
               <span class="px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/40 text-[#93C5FD] text-[12px] font-extrabold">ADMIN</span>
             </div>
             <p class="text-[13px] text-slate-400">접속 계정: <span id="activeAdminId" class="text-slate-200 font-bold"></span> · 저장 즉시 DB 반영 (모든 기기 동기화)</p>
@@ -2295,7 +2302,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       if (!profile || profile.status !== 'active') {
         await adminLogout();
         showView('login');
-        showLoginError('승인되지 않았거나 정지된 계정입니다. 원일 프로젝트 관리자에게 문의해 주세요.');
+        showLoginError('승인되지 않았거나 정지된 계정입니다. WONIL PROJECT 관리자에게 문의해 주세요.');
         return false;
       }
       currentProfile = {
@@ -4991,7 +4998,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
     function downloadSSUploadTemplate() {
       const lines = [
-        "# 원일 프로젝트 — 기업 자료 자동 분배 양식 (.txt)",
+        "# WONIL PROJECT — 기업 자료 자동 분배 양식 (.txt)",
         "# 각 항목의 콜론(:) 뒤에 내용을 적어 저장한 뒤, 어드민 '자료 파일 올리기'로 올려 주세요.",
         "# 비어 있는 항목은 '자료 부족'으로 표시됩니다. 여러 명/여러 건은 세미콜론(;)으로 구분합니다.",
         "",
@@ -5493,7 +5500,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         page: 3,
         items: [
           { id: "q22", num: "Q22", q: "향후 6개월 / 12개월 핵심 마일스톤 및 KPI 목표", size: "lg" },
-          { id: "q23", num: "Q23", q: "투자금 외 원일 프로젝트(검토 위원)에게 기대하는 시너지 및 추가 질의", size: "lg" }
+          { id: "q23", num: "Q23", q: "투자금 외 WONIL PROJECT(검토 위원)에게 기대하는 시너지 및 추가 질의", size: "lg" }
         ]
       }
     ];
@@ -5782,7 +5789,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           <div style="display:flex;align-items:center;gap:10px;">
             <div style="width:32px;height:32px;background:#1e3a5f;color:#fff;font-weight:900;font-size:16px;border-radius:4px;display:flex;align-items:center;justify-content:center;letter-spacing:-1px;">1И</div>
             <div>
-              <div style="font-size:15px;font-weight:800;color:#0f172a;line-height:1.1;">원일 프로젝트 (Wonil Project)</div>
+              <div style="font-size:15px;font-weight:800;color:#0f172a;line-height:1.1;">WONIL PROJECT</div>
               <div style="font-size:9.5px;color:#475569;margin-top:2px;">Investment Review &amp; Due Diligence Information</div>
             </div>
           </div>
@@ -5866,7 +5873,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             ${p1Sections}
           </div>
           <div class="a4-footer">
-            <span>© 2026 Wonil Project. 승인된 관계자 전용.</span>
+            <span>© 2026 WONIL PROJECT. 승인된 관계자 전용.</span>
             <span>Page 1 / 3</span>
           </div>
         </div>
@@ -5878,7 +5885,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             ${p2Sections}
           </div>
           <div class="a4-footer">
-            <span>© 2026 Wonil Project. 승인된 관계자 전용.</span>
+            <span>© 2026 WONIL PROJECT. 승인된 관계자 전용.</span>
             <span>Page 2 / 3</span>
           </div>
         </div>
@@ -5915,7 +5922,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             </div>
           </div>
           <div class="a4-footer">
-            <span>© 2026 Wonil Project. 승인된 관계자 전용.</span>
+            <span>© 2026 WONIL PROJECT. 승인된 관계자 전용.</span>
             <span>Page 3 / 3</span>
           </div>
         </div>
