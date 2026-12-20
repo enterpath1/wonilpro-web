@@ -526,6 +526,175 @@
     }
   </style>
 
+  <style id="wonil-mobile-header-css">
+/* =====================================================================
+   모바일 헤더 (lg 미만, < 1024px) — 한 줄 압축 + ☰ 드로어 메뉴
+   - PC(1024px 이상) 헤더 레이아웃·기능은 건드리지 않는다.
+   - 이 style 블록과 아래 .wonil-mh-* 클래스/요소만으로 동작한다.
+   ===================================================================== */
+
+/* PC에서는 모바일 전용 요소를 완전히 숨긴다 */
+#mainPortal header .wonil-mh-actions,
+#mainPortal header .wonil-mh-panel { display: none; }
+
+/* ☰ 메뉴 버튼 (최소 44px 터치 영역) */
+.wonil-mh-menu-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  padding: 0; margin: 0;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0F172A;
+  font-size: 20px; font-weight: 800; line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.wonil-mh-menu-btn:hover { background: #f1f5f9; border-color: #3b82f6; color: #1d4ed8; }
+.wonil-mh-menu-btn:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.wonil-mh-menu-btn .wonil-mh-menu-ico { display: block; line-height: 1; }
+html.dark-mode .wonil-mh-menu-btn { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+html.dark-mode .wonil-mh-menu-btn:hover { background: #334155; border-color: #60a5fa; color: #f8fafc; }
+html.dark-mode .wonil-mh-menu-btn:focus-visible { outline-color: #93c5fd; }
+
+/* ☰ 드로어 패널 — 헤더 바로 아래에 겹쳐서 열린다 (본문을 밀지 않음) */
+.wonil-mh-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 55;
+  display: none;
+  background: #ffffff;
+  border-bottom: 1px solid #cbd5e1;
+  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.18);
+  color: #0F172A;
+}
+.wonil-mh-panel.open { display: block; }
+.wonil-mh-panel-inner {
+  max-height: calc(100vh - 56px);
+  max-height: calc(100dvh - 56px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 현재 검토 대상 */
+.wonil-mh-target {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: #EFF6FF;
+  border: 1px solid #93C5FD;
+  color: #1d4ed8;
+  font-size: 14px; font-weight: 800;
+  line-height: 1.35;
+}
+.wonil-mh-target-dot { width: 8px; height: 8px; border-radius: 9999px; background: #10b981; flex: none; }
+.wonil-mh-target-name { color: #0F172A; word-break: break-word; }
+
+/* 7개 대메뉴 탭 — 세로 목록, 각 항목 44px 이상 */
+.wonil-mh-nav { display: flex; flex-direction: column; gap: 4px; }
+.wonil-mh-nav .top-nav-btn {
+  display: flex; align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  text-align: left;
+  white-space: normal;
+  border-radius: 10px;
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+
+/* 로그아웃 */
+.wonil-mh-footer { display: flex; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+.wonil-mh-logout {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 46px; padding: 10px 16px;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0F172A;
+  font-size: 14.5px; font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.wonil-mh-logout:hover { background: #f1f5f9; border-color: #3b82f6; color: #1d4ed8; }
+.wonil-mh-logout:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+
+/* 다크 모드 — 패널 고대비 */
+html.dark-mode .wonil-mh-panel { background: #131c31; border-bottom-color: #334155; box-shadow: 0 18px 38px rgba(0, 0, 0, 0.55); color: #f1f5f9; }
+html.dark-mode .wonil-mh-target { background: rgba(59, 130, 246, 0.14); border-color: rgba(96, 165, 250, 0.45); color: #93c5fd; }
+html.dark-mode .wonil-mh-target-name { color: #f8fafc; }
+html.dark-mode .wonil-mh-footer { border-top-color: #334155; }
+html.dark-mode .wonil-mh-logout { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+html.dark-mode .wonil-mh-logout:hover { background: #334155; border-color: #60a5fa; color: #f8fafc; }
+html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
+
+@media (max-width: 1023.98px) {
+  /* PC 전용 영역(데스크톱 액션·탭)은 모바일에서 숨김 */
+  #mainPortal header .wonil-mh-desk { display: none !important; }
+
+  /* 헤더 컨테이너: 상하 여백 0 → 한 줄 56px */
+  #mainPortal header > .wonil-mh-inner { padding-top: 0; padding-bottom: 0; }
+  #mainPortal header .wonil-mh-row {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    height: 56px;
+    padding-bottom: 0 !important;
+    border-bottom-width: 0 !important;
+  }
+
+  /* 왼쪽: WONIL 로고 마크 + '원일 프로젝트' 한 줄 (부제 숨김) */
+  #mainPortal header .wonil-mh-brand { gap: 8px !important; min-width: 0; }
+  #mainPortal header .wonil-mh-logo svg { width: 26px; height: 23px; }
+  #mainPortal header .wonil-mh-logo > span {
+    font-size: 8px; line-height: 1; margin-top: 2px; letter-spacing: 0.18em;
+  }
+  #mainPortal header .wonil-mh-title {
+    font-size: 18px; line-height: 1.2; white-space: nowrap;
+  }
+  #mainPortal header .wonil-mh-sub { display: none !important; }
+
+  /* 오른쪽: 다크/라이트 토글(아이콘 44px) + ☰ 메뉴(44px) */
+  #mainPortal header .wonil-mh-actions {
+    display: flex; align-items: center; gap: 6px;
+    flex: none;
+  }
+  #mainPortal header .wonil-mh-actions .theme-toggle-btn {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    padding: 0; border-radius: 12px;
+    font-size: 18px; line-height: 1;
+  }
+  #mainPortal header .wonil-mh-actions .theme-toggle-txt { display: none; }
+  #mainPortal header .wonil-mh-actions .theme-toggle-ico { display: inline-block; line-height: 1; }
+  #mainPortal header .wonil-mh-menu-btn { display: inline-flex; }
+
+  /* ☰ 패널 열림 */
+  #mainPortal header .wonil-mh-panel.open { display: block; }
+}
+
+/* 아주 좁은 화면(폴드 커버 등 < 360px)에서도 한 줄 유지 */
+@media (max-width: 359.98px) {
+  #mainPortal header > .wonil-mh-inner { padding-left: 12px; padding-right: 12px; }
+  #mainPortal header .wonil-mh-title { font-size: 16.5px; }
+  #mainPortal header .wonil-mh-logo svg { width: 23px; height: 20px; }
+  #mainPortal header .wonil-mh-logo > span { font-size: 7.5px; }
+  #mainPortal header .wonil-mh-actions { gap: 4px; }
+  .wonil-mh-panel-inner { padding-left: 12px; padding-right: 12px; }
+}
+  </style>
+
   <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
   <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
 </head>
@@ -952,22 +1121,22 @@
         </svg>
       </div>
     </div>
-      <div class="max-w-[1280px] mx-auto px-4 sm:px-8 pt-4 pb-2.5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-200">
-          <div class="flex items-center gap-4 cursor-pointer shrink-0" onclick="switchTab('companies')">
-            <div class="flex flex-col items-center justify-center leading-none">
+      <div class="wonil-mh-inner max-w-[1280px] mx-auto px-4 sm:px-8 pt-4 pb-2.5">
+        <div class="wonil-mh-row flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-200">
+          <div class="wonil-mh-brand flex items-center gap-4 cursor-pointer shrink-0" onclick="switchTab('companies')">
+            <div class="wonil-mh-logo flex flex-col items-center justify-center leading-none">
               <svg width="38" height="33" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="WONIL 로고">
                 <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#1d4ed8" />
               </svg>
               <span class="text-[10.5px] font-extrabold tracking-[0.22em] text-[#1d4ed8] mt-1 pl-[0.14em]">WONIL</span>
             </div>
             <div>
-              <h1 class="text-[22px] sm:text-[24px] font-extrabold tracking-tight text-[#1d4ed8] leading-tight">원일 프로젝트</h1>
-              <p class="text-[12px] sm:text-[13px] font-bold tracking-[0.03em] text-[#334155] mt-0.5">투자 검토 및 실사 분석 정보</p>
+              <h1 class="wonil-mh-title text-[22px] sm:text-[24px] font-extrabold tracking-tight text-[#1d4ed8] leading-tight">원일 프로젝트</h1>
+              <p class="wonil-mh-sub text-[12px] sm:text-[13px] font-bold tracking-[0.03em] text-[#334155] mt-0.5">투자 검토 및 실사 분석 정보</p>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
+          <div class="wonil-mh-desk flex flex-wrap items-center gap-2.5 self-start sm:self-center">
             <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#EFF6FF] border border-[#93C5FD] text-[#1d4ed8] text-[14px] font-extrabold">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
               <span>검토 대상:</span>
@@ -986,10 +1155,30 @@
               class="px-4 py-1.5 rounded-full bg-white hover:bg-[#F1F5F9] border border-slate-300 text-[#0F172A] text-[14px] font-extrabold transition cursor-pointer"
             >로그아웃</button>
           </div>
+
+          <!-- 모바일(lg 미만) 한 줄 헤더: 다크/라이트 토글 + ☰ 메뉴 -->
+          <div class="wonil-mh-actions">
+            <button
+              type="button"
+              onclick="toggleTheme()"
+              class="theme-toggle-btn"
+              aria-label="다크/라이트 모드 전환"
+              aria-pressed="false"
+            ><span class="theme-toggle-label">🌙 다크</span></button>
+            <button
+              type="button"
+              id="wonilMobileMenuBtn"
+              class="wonil-mh-menu-btn"
+              aria-label="메뉴 열기"
+              aria-controls="wonilMobileMenuPanel"
+              aria-expanded="false"
+              onclick="toggleMobileMenu(event)"
+            ><span class="wonil-mh-menu-ico" aria-hidden="true">☰</span></button>
+          </div>
         </div>
 
         <!-- 7개 대메뉴 탭 (순서 엄수) -->
-        <nav class="flex flex-wrap items-center gap-1.5 pt-2.5 overflow-x-auto" aria-label="주요 메뉴">
+        <nav class="wonil-mh-desk flex flex-wrap items-center gap-1.5 pt-2.5 overflow-x-auto" aria-label="주요 메뉴">
           <button type="button" class="top-nav-btn active" data-tab="companies" onclick="switchTab('companies')">검토 기업</button>
           <button type="button" class="top-nav-btn" data-tab="org" onclick="switchTab('org')">조직도</button>
           <button type="button" class="top-nav-btn" data-tab="strategy" onclick="switchTab('strategy')">사업 구조 및 전략</button>
@@ -998,6 +1187,29 @@
           <button type="button" class="top-nav-btn" data-tab="risk" onclick="switchTab('risk')">핵심 리스크</button>
           <button type="button" class="top-nav-btn" data-tab="qa" onclick="switchTab('qa')">Q&amp;A</button>
         </nav>
+      </div>
+
+      <!-- 모바일(lg 미만) ☰ 드로어 메뉴 — 헤더 바로 아래에 겹쳐 열린다 -->
+      <div id="wonilMobileMenuPanel" class="wonil-mh-panel" role="dialog" aria-label="모바일 메뉴" aria-hidden="true">
+        <div class="wonil-mh-panel-inner">
+          <div class="wonil-mh-target">
+            <span class="wonil-mh-target-dot" aria-hidden="true"></span>
+            <span>검토 대상:</span>
+            <span id="headerCompanyBadgeMobile" class="wonil-mh-target-name">—</span>
+          </div>
+          <nav class="wonil-mh-nav" aria-label="주요 메뉴 (모바일)">
+            <button type="button" class="top-nav-btn active" data-tab="companies" onclick="switchTab('companies')">검토 기업</button>
+            <button type="button" class="top-nav-btn" data-tab="org" onclick="switchTab('org')">조직도</button>
+            <button type="button" class="top-nav-btn" data-tab="strategy" onclick="switchTab('strategy')">사업 구조 및 전략</button>
+            <button type="button" class="top-nav-btn" data-tab="business" onclick="switchTab('business')">사업·수익성 분석</button>
+            <button type="button" class="top-nav-btn" data-tab="finance" onclick="switchTab('finance')">재무 검토</button>
+            <button type="button" class="top-nav-btn" data-tab="risk" onclick="switchTab('risk')">핵심 리스크</button>
+            <button type="button" class="top-nav-btn" data-tab="qa" onclick="switchTab('qa')">Q&amp;A</button>
+          </nav>
+          <div class="wonil-mh-footer">
+            <button type="button" onclick="logoutToAuth()" class="wonil-mh-logout">로그아웃</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -1785,7 +1997,12 @@
 
     function updateThemeButtons() {
       const dark = isDarkTheme();
-      document.querySelectorAll('.theme-toggle-label').forEach(el => { el.textContent = dark ? '☀️ 라이트' : '🌙 다크'; });
+      document.querySelectorAll('.theme-toggle-label').forEach(el => {
+        // 모바일 헤더에서는 .theme-toggle-txt 를 숨겨 아이콘만(☀️/🌙) 보여 준다
+        el.innerHTML = dark
+          ? '<span class="theme-toggle-ico">☀️</span> <span class="theme-toggle-txt">라이트</span>'
+          : '<span class="theme-toggle-ico">🌙</span> <span class="theme-toggle-txt">다크</span>';
+      });
       document.querySelectorAll('.theme-toggle-btn').forEach(el => {
         el.setAttribute('aria-pressed', dark ? 'true' : 'false');
         el.title = dark ? '라이트 모드로 전환' : '다크 모드로 전환';
@@ -1822,6 +2039,60 @@
         else if (mq.addListener) mq.addListener(onChange);
       } catch (e) { /* noop */ }
     }
+
+    // =========================================================================
+    // [모바일 헤더 ☰ 드로어 메뉴 (lg 미만)]
+    // =========================================================================
+    function isMobileMenuOpen() {
+      const panel = document.getElementById('wonilMobileMenuPanel');
+      return !!(panel && panel.classList.contains('open'));
+    }
+
+    function setMobileMenuOpen(open) {
+      const panel = document.getElementById('wonilMobileMenuPanel');
+      const btn = document.getElementById('wonilMobileMenuBtn');
+      if (!panel || !btn) return;
+      panel.classList.toggle('open', !!open);
+      panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+      const ico = btn.querySelector('.wonil-mh-menu-ico');
+      if (ico) ico.textContent = open ? '✕' : '☰';
+    }
+
+    function openMobileMenu() { setMobileMenuOpen(true); }
+
+    function closeMobileMenu() { if (isMobileMenuOpen()) setMobileMenuOpen(false); }
+
+    function toggleMobileMenu(ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      setMobileMenuOpen(!isMobileMenuOpen());
+    }
+
+    // 메뉴 바깥 클릭으로 닫기
+    document.addEventListener('click', (ev) => {
+      if (!isMobileMenuOpen()) return;
+      const t = ev.target;
+      if (t && t.closest && (t.closest('#wonilMobileMenuPanel') || t.closest('#wonilMobileMenuBtn'))) return;
+      closeMobileMenu();
+    });
+
+    // Escape 키로 닫기 (포커스는 ☰ 버튼으로 복귀)
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && isMobileMenuOpen()) {
+        closeMobileMenu();
+        const btn = document.getElementById('wonilMobileMenuBtn');
+        if (btn && btn.focus) btn.focus();
+      }
+    });
+
+    // PC 폭(lg 이상)으로 넓어지면 자동으로 닫기
+    try {
+      const mqMobileHeader = window.matchMedia('(min-width: 1024px)');
+      const onMobileHeaderMq = (ev) => { if (ev.matches) closeMobileMenu(); };
+      if (mqMobileHeader.addEventListener) mqMobileHeader.addEventListener('change', onMobileHeaderMq);
+      else if (mqMobileHeader.addListener) mqMobileHeader.addListener(onMobileHeaderMq);
+    } catch (e) { /* noop */ }
 
     // =========================================================================
     // [인증 오류 처리]
@@ -1889,6 +2160,7 @@
     // =========================================================================
     function showView(view) {
       currentView = view;
+      if (view !== 'portal') closeMobileMenu();
       const map = { login: 'loginGate', portal: 'mainPortal', adminGate: 'adminGate', adminDashboard: 'adminDashboard' };
       Object.keys(map).forEach(k => {
         const el = document.getElementById(map[k]);
@@ -1905,6 +2177,7 @@
 
     function resetClientState() {
       stopAutoRefresh();
+      closeMobileMenu();
       companies = {};
       companyOrder = [];
       dataRoom = [];
@@ -1940,7 +2213,7 @@
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
       });
-      ['headerCompanyBadge', 'selectedCompanyText', 'strategyCompanyName', 'activeAdminId', 'strategyStructure', 'strategyRevenue', 'strategyGrowth', 'msPrintCompanyLabel'].forEach(id => {
+      ['headerCompanyBadge', 'headerCompanyBadgeMobile', 'selectedCompanyText', 'strategyCompanyName', 'activeAdminId', 'strategyStructure', 'strategyRevenue', 'strategyGrowth', 'msPrintCompanyLabel'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = '';
       });
@@ -2089,6 +2362,7 @@
     }
 
     async function logoutToAuth() {
+      closeMobileMenu();
       await adminLogout();
       currentProfile = null;
       resetClientState();
@@ -2355,12 +2629,15 @@
     // =========================================================================
     function refreshMainSite() {
       const comp = companies[selectedId];
+      const badgeM = document.getElementById('headerCompanyBadgeMobile');
       if (!comp) {
         const badge = document.getElementById('headerCompanyBadge');
         if (badge) badge.textContent = '—';
+        if (badgeM) badgeM.textContent = '—';
         return;
       }
       document.getElementById('headerCompanyBadge').textContent = comp.name;
+      if (badgeM) badgeM.textContent = comp.name;
       document.getElementById('selectedCompanyText').textContent = comp.name;
       renderCompanyGrid();
       renderRadarTable();
@@ -2379,6 +2656,7 @@
     }
 
     function switchTab(tabKey) {
+      closeMobileMenu();
       currentTab = tabKey;
       document.querySelectorAll('.top-nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabKey));
       document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== `tab-${tabKey}`));
