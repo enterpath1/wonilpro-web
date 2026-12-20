@@ -927,6 +927,56 @@
     }
   </style>
 
+  <!-- ===================================================================== -->
+  <!-- 문서 열람 모달(#docViewerModal) — 라이트(화이트) 모드 전용 화이트 테마   -->
+  <!--  기본 마크업은 다크 네이비 클래스(bg-slate-900 등) 그대로 두고,           -->
+  <!--  라이트 모드(html:not(.dark-mode))에서만 모달 전체를 화이트로 덮는다.     -->
+  <!--  다크 모드(html.dark-mode)에서는 기존 다크 네이비가 그대로 유지된다.     -->
+  <!-- ===================================================================== -->
+  <style id="doc-viewer-light-css">
+    @media screen {
+      html:not(.dark-mode) #docViewerModal {
+        background: rgba(226, 232, 240, 0.86) !important;
+        color-scheme: light;
+      }
+      html:not(.dark-mode) #docViewerModal > div {
+        background: #ffffff !important;
+        border-color: #E2E8F0 !important;
+        box-shadow: 0 24px 64px rgba(15, 23, 42, 0.16) !important;
+      }
+      html:not(.dark-mode) #docViewerModal > div > div:nth-child(1) {
+        background: #ffffff !important;
+        border-bottom-color: #E2E8F0 !important;
+      }
+      html:not(.dark-mode) #docViewerTitle { color: #0F172A !important; }
+      html:not(.dark-mode) #docViewerMeta [class~="text-slate-400"] { color: #64748B !important; }
+      html:not(.dark-mode) #docViewerMeta [class~="bg-[#EFF6FF]"] { background: #EFF6FF !important; color: #1d4ed8 !important; }
+      html:not(.dark-mode) #docViewerModal > div > div:nth-child(1) button {
+        color: #64748B !important;
+      }
+      html:not(.dark-mode) #docViewerModal > div > div:nth-child(1) button:hover {
+        color: #0F172A !important;
+        background: #F1F5F9 !important;
+        border-radius: 8px;
+      }
+      html:not(.dark-mode) #docViewerModal > div > div:nth-child(2) {
+        background: #F8FAFC !important;
+        border-bottom-color: #E2E8F0 !important;
+      }
+      html:not(.dark-mode) #docViewerModal > div > div:nth-child(2) span { color: #475569 !important; }
+      html:not(.dark-mode) #docViewerModal > div > div:nth-child(2) span strong { color: #0F172A !important; }
+      html:not(.dark-mode) #docViewerModal > div > div:nth-child(3) {
+        background: #F8FAFC !important;
+      }
+      html:not(.dark-mode) #docViewerLoading { color: #475569 !important; }
+      html:not(.dark-mode) #docViewerFrame {
+        background: #ffffff !important;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+      }
+    }
+  </style>
+
   <style id="wonil-mobile-header-css">
 /* =====================================================================
    모바일 헤더 (lg 미만, < 1024px) — 한 줄 압축 + ☰ 드로어 메뉴
@@ -1813,6 +1863,17 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             </p>
           </div>
           <div id="companyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+        </div>
+
+        <!-- 📄 사업계획서 열람 바 (회사 카드 4장 바로 아래 · 5대 핵심 역량 레이더 비교 바로 위) -->
+        <div id="bizPlanBar" class="hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-300 rounded-2xl shadow-sm px-5 py-4">
+            <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+              <span id="bizPlanCompany" class="text-[14.5px] font-extrabold text-[#1d4ed8] shrink-0">—</span>
+              <span class="text-[13.5px] font-semibold text-[#334155]">사업계획서 먼저 확인하고 아래 브리프·레이더를 검토하세요.</span>
+            </div>
+            <div id="bizPlanAction" class="shrink-0"></div>
+          </div>
         </div>
 
         <!-- 5대 핵심 역량 레이더 비교 -->
@@ -3413,6 +3474,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         if (badge) badge.textContent = '—';
         if (badgeM) badgeM.textContent = '—';
         renderBriefCard(null);
+        renderBizPlanBar(null);
         return;
       }
       const blindedSelected = comp.isBlinded === true;
@@ -3423,6 +3485,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       renderCompanyGrid();
       renderRadarTable();
       renderBriefCard(comp);
+      renderBizPlanBar(comp);
       renderDataRoom();
       updateAllTabsContent();
       if (currentTab === 'companies') setTimeout(() => renderRadarChart(), 0);
@@ -3658,6 +3721,40 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       }).join("");
     }
 
+    // ── 📄 사업계획서 열람 바 (회사 카드 4장 바로 아래 · 5대 핵심 역량 레이더 비교 바로 위) ──
+    //  · 선택 기업의 문서 중 '사업계획서'(최우선) 또는 'IR 자료집' 문서를 연결 (다른 회사 문서 절대 미연결)
+    //  · 클릭 시 기존 열람 전용 PDF 뷰어(#docViewerModal)를 해당 문서로 즉시 오픈
+    //  · 문서가 없으면 '사업계획서 미등록' 배지 · 블라인드 기업 선택/전부 블라인드면 바 자체를 숨김
+    function bizPlanDocForSelected() {
+      const docs = dataRoomForSelected();
+      return docs.find(d => String(d.category || '').trim() === '사업계획서')
+        || docs.find(d => String(d.category || '').trim() === 'IR 자료집')
+        || null;
+    }
+
+    function renderBizPlanBar(comp) {
+      const bar = document.getElementById('bizPlanBar');
+      if (!bar) return;
+      const nameEl = document.getElementById('bizPlanCompany');
+      const actEl = document.getElementById('bizPlanAction');
+      const visibleAny = companyOrder.some(id => companies[id] && companies[id].isBlinded !== true);
+      if (!comp || comp.isBlinded === true || !visibleAny) {
+        bar.classList.add('hidden');
+        if (actEl) actEl.innerHTML = '';
+        return;
+      }
+      bar.classList.remove('hidden');
+      if (nameEl) nameEl.textContent = comp.name;
+      if (!actEl) return;
+      const doc = bizPlanDocForSelected();
+      if (doc) {
+        const idx = dataRoom.indexOf(doc);
+        actEl.innerHTML = `<button type="button" id="bizPlanOpenBtn" onclick="openDocViewer(${idx})" data-doc-title="${esc(doc.title || '')}" class="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[14.5px] font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap">📄 사업계획서 열람</button>`;
+      } else {
+        actEl.innerHTML = `<span id="bizPlanNone" class="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#F1F5F9] border border-slate-300 text-slate-500 text-[14px] font-bold whitespace-nowrap" aria-disabled="true">사업계획서 미등록</span>`;
+      }
+    }
+
     // ── 선택 기업 핵심 브리프 카드 (레이더 비교 바로 아래 · 공식 자료실 바로 위) ──
     //  · DB의 strategy.brief(선택)가 있으면 승인된 브리프 값을 그대로 렌더링
     //  · 없으면 기존 DB 필드(description·badge·status·fin_metrics·use_of_funds·unit_economics·strategy·risks)로
@@ -3680,6 +3777,8 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     function briefSourceBadge(source) {
       if (source === 'estimated') return '<span class="kb-badge kb-amber">추정 · 자료 수집</span>';
       if (source === 'collected') return '<span class="kb-badge kb-blue">자료 수집</span>';
+      if (source === 'unverified') return '<span class="kb-badge kb-muted">미확인</span>';
+      if (source === 'none') return '<span class="kb-badge kb-muted">자료 없음</span>';
       return '<span class="kb-badge kb-muted">입력 예정</span>';
     }
 
@@ -3725,7 +3824,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           unit: (k && k.unit) ? String(k.unit) : '',
           sub: Array.isArray(k && k.sub) ? (k.sub || []) : (k && k.sub ? [k.sub] : []),
           accent: (k && k.accent) === 'amber' ? 'amber' : ((k && k.accent) === 'blue' ? 'blue' : ''),
-          empty: false
+          empty: (k && k.source) === 'unverified' || (k && k.source) === 'none' || /^(자료 없음|확인 전|자료 수집 중|입력 예정)$/.test(((k && k.value) != null ? String(k.value) : '').trim())
         }));
       } else {
         const fm = comp.finMetrics || {};
@@ -4143,7 +4242,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           <p class="text-[15px] font-medium text-[#334155] mt-1">주요 확인 사항 및 신규 검토 질의 등록</p>
         </div>
         <div class="space-y-4 mb-8">
-          ${comp.qa.map(item => `
+          ${comp.qa.length ? comp.qa.map(item => `
             <div class="p-5 rounded-xl bg-[#F8FAFC] border ${item.pending ? "border-dashed border-amber-300" : "border-slate-300"}">
               <div class="flex items-start justify-between gap-3 mb-2">
                 <div class="text-[16px] font-extrabold text-[#0F172A]">Q. ${esc(item.q)}</div>
@@ -4152,7 +4251,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               <div class="text-[15px] font-medium text-[#1E293B]"><strong class="text-[#1d4ed8]">A.</strong> ${item.pending ? esc("실사 검토 위원 신규 질의가 접수되었습니다. 대상 기업 답변 확인 후 업데이트됩니다.") : esc(item.a)}</div>
               ${item.pending ? '<div class="mt-2 inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-300 text-amber-800 text-[12px] font-extrabold">답변 대기 중</div>' : ''}
             </div>
-          `).join("")}
+          `).join("") : `<div class="doc-empty-state qa-empty-state p-8 rounded-xl bg-[#F8FAFC] border border-slate-300 text-center text-[14.5px] font-bold text-slate-500">등록된 Q&A가 없습니다.</div>`}
         </div>
         <form onsubmit="handleNewQuestion(event)" class="p-6 rounded-xl bg-[#EFF6FF] border border-[#93C5FD] space-y-4">
           <h3 class="text-[18px] font-extrabold text-[#0F172A]">신규 검토 질의 등록</h3>

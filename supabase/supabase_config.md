@@ -152,8 +152,10 @@ curl -s "https://xittyrsqdfuafomavxry.supabase.co/rest/v1/wonilpro_companies?sel
   (`description`·`badge`·`status`·`fin_metrics`·`use_of_funds`·`unit_economics`·`strategy`·`risks`)로 렌더링합니다.
 - **스키마 변경 없음** — `strategy` JSONB의 기존 `structure`·`revenue`·`growth` 키는 그대로 두고 `brief` 키만 추가합니다.
   CMS의 `사업 구조 및 전략 저장`은 기존 `brief` 값을 함께 보존합니다.
-- `brief` 구조(선택): `{ category, title, summary, kpis:[{label,source:'collected'|'estimated',value,unit,accent,sub:[]}], tech:{badge,items:[{title,sub,desc}]}, strategy:{badge,items:[...]}, risks:[{level,text}] }`
+- `brief` 구조(선택): `{ category, title, summary, kpis:[{label,source:'collected'|'estimated'|'unverified'|'none',value,unit,accent,sub:[]}], tech:{badge,items:[{title,sub,desc}]}, strategy:{badge,items:[...]}, risks:[{level,text}] }`
   — `sub`의 `**숫자**` 는 굵게 표시됩니다.
+  — `source='unverified'` → `미확인` 배지, `source='none'` → `자료 없음` 배지, 값이 `자료 없음`·`확인 전` 등이면 흐린 빈 값 스타일(`kb-empty`)로 표시합니다.
+  — `(주)라리사 디지털 뱅크`: 2026-12-21에 `https://larissa-bank.com` 홈페이지 공개 사실만으로 `strategy.brief`를 채웠습니다(내부 재무 수치는 KPI 4칸 모두 `자료 없음` · `미확인`).
 - 값이 비어 있는 수치·항목은 카드에서 `자료 수집 중` / `입력 예정`으로 표시하며, 허위 숫자를 만들지 않습니다.
 - `is_blinded = true` 인 기업은 브리프 카드에 노출하지 않으며(선택 기업이 블라인드되면 기존 자동 전환 유지),
   열람 가능한 기업이 하나도 없으면 카드 자체를 숨깁니다.
@@ -172,3 +174,12 @@ curl -s "https://xittyrsqdfuafomavxry.supabase.co/rest/v1/wonilpro_companies?sel
 - 관리자 CMS(`7-3. 공식 자료실 관리`)에서 새로 추가하는 문서는 현재 편집 대상 기업(`adminCompanyId`)의 `company_id`로 저장되고,
   PDF Storage 경로도 `<company_id>/<timestamp>-<file>.pdf` 폴더에 업로드됩니다. 문서 목록에는 귀속 기업명 배지가 표시됩니다.
 - 레거시 폴백: `company_id`가 비어 있어도 Storage 경로 첫 폴더가 등록 기업 ID와 같으면 그 기업 문서로 귀속합니다(클라이언트). 그 외 `company_id` 없는 문서는 어느 기업에도 표시하지 않습니다.
+
+## 11. 사업계획서 열람 바 · 문서 열람 모달 라이트 모드 · Q&A 초기화 (2026-12-21)
+
+- **사업계획서 열람 바(`#bizPlanBar`)**: `검토 기업` 탭 — 회사 카드 그리드 바로 아래 · 레이더 비교 바로 위.
+  - 좌측: 선택 기업명 + `사업계획서 먼저 확인하고 아래 브리프·레이더를 검토하세요.`
+  - 우측: 선택 기업 문서 중 `사업계획서`(최우선) 또는 `IR 자료집` 이 있으면 강조 버튼 `📄 사업계획서 열람` → 클릭 시 기존 열람 전용 뷰어(`#docViewerModal`, `openDocViewer`)로 즉시 오픈. 둘 다 없으면 `사업계획서 미등록` 비활성 배지.
+  - 다른 회사 문서는 절대 연결하지 않으며, 블라인드 기업이 선택되었거나 열람 가능한 기업이 없으면 바를 숨깁니다.
+- **문서 열람 모달 라이트 모드**: 기본 마크업은 다크 네이비 클래스 그대로 두고, 라이트 모드(`html:not(.dark-mode)`)에서만 `#docViewerModal`의 패널·헤더·안내 바·뷰어 영역·제목·닫기 버튼을 화이트(`#FFFFFF` / `#F8FAFC`, `#0F172A` 글씨, `#E2E8F0` 테두리)로 덮습니다(`docviewer_light.css`). 다크 모드(`html.dark-mode`)에서는 기존 다크 네이비 유지.
+- **Q&A 빈 상태**: `wonilpro_questions`가 0건이면 Q&A 탭에 `등록된 Q&A가 없습니다.` 빈 상태를 표시합니다. 2026-12-21에 전 회사 예시 Q&A 6건(larissa 2 · wonilfnb 2 · wonilspace 2)을 초기화했습니다(`work_wonilpro/qa_backup_before_clear.json`에 백업).
