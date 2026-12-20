@@ -1899,6 +1899,12 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             홈페이지로 돌아가기
           </button>
           <button
+            id="adminAccountBtn"
+            type="button"
+            onclick="openAdminAccountManager()"
+            class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-500 text-white text-[14px] font-extrabold transition cursor-pointer"
+          >👤 계정 발급·관리</button>
+          <button
             id="adminMemoBtn"
             type="button"
             onclick="openAdminMemoModal()"
@@ -1918,22 +1924,12 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     </header>
 
     <div class="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
-      <aside class="w-full lg:w-64 shrink-0 space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <label for="adminCompanySelector" class="block text-[12.5px] font-extrabold text-[#93C5FD] mb-2">편집 대상 기업 선택</label>
-          <select id="adminCompanySelector" onchange="onAdminCompanyChange()" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] font-bold focus:outline-none focus:border-blue-400"></select>
-        </div>
+      <!-- 좌측 칸: 비워 둠 (추후 내용 추가 예정) -->
+      <aside class="hidden lg:block lg:w-64 shrink-0" aria-hidden="true"></aside>
 
-        <nav class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-1">
-          <button type="button" class="admin-nav-btn active" data-admintab="users" onclick="switchAdminTab('users')">1. 접속 계정 관리</button>
-          <button type="button" class="admin-nav-btn" data-admintab="basic" onclick="switchAdminTab('basic')">2. 기업 기본 &amp; 레이더</button>
-          <button type="button" class="admin-nav-btn" data-admintab="org" onclick="switchAdminTab('org')">3. 조직도 관리</button>
-          <button type="button" class="admin-nav-btn" data-admintab="strategy" onclick="switchAdminTab('strategy')">4. 사업 구조 및 전략</button>
-          <button type="button" class="admin-nav-btn" data-admintab="business" onclick="switchAdminTab('business')">5. 사업·수익성 분석</button>
-          <button type="button" class="admin-nav-btn" data-admintab="finance" onclick="switchAdminTab('finance')">6. 재무 검토 데이터</button>
-          <button type="button" class="admin-nav-btn" data-admintab="extras" onclick="switchAdminTab('extras')">7. 리스크·Q&amp;A·자료실</button>
-        </nav>
-
+      <!-- 메인 중앙: 스피드 스캔 전면 배치 -->
+      <main id="adminSpeedScanMain" class="flex-1 min-w-0">
+        <div class="w-full max-w-3xl mx-auto">
         <!-- 사각 테두리 박스: 스피드 스캔 (12문항 스텝-바이-스텝 위저드) -->
         <div class="p-4 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl space-y-3">
           <div class="flex items-center justify-between border-b border-slate-700 pb-2">
@@ -2025,9 +2021,11 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             </button>
           </div>
         </div>
-      </aside>
+        </div>
+      </main>
 
-      <main id="adminPanelArea" class="flex-1 min-w-0"></main>
+      <!-- 기존 CMS 탭 패널 렌더링 대상(화면에는 표시하지 않음 · 1. 접속 계정 관리는 상단 '👤 계정 발급·관리' 모달에서 표시) -->
+      <div id="adminPanelArea" class="hidden"></div>
     </div>
   </div>
 
@@ -2055,6 +2053,23 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             확인 후 반영하기
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 관리자 계정 발급·관리 모달 (새 계정 즉시 발급 · 계정 목록/권한 관리) -->
+  <div id="adminAccountModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="adminAccountModalTitle">
+    <div class="w-full max-w-5xl bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700">
+        <div>
+          <h3 id="adminAccountModalTitle" class="text-[17px] font-extrabold text-white">👤 계정 발급·관리</h3>
+          <p class="text-[12.5px] text-slate-400 mt-0.5">새 계정을 바로 발급하고, 기존 계정의 권한·상태를 관리합니다.</p>
+        </div>
+        <button type="button" onclick="closeAdminAccountModal()" class="text-slate-400 hover:text-white text-[20px] font-bold px-2 cursor-pointer" aria-label="계정 발급·관리 모달 닫기">✕</button>
+      </div>
+      <div id="adminAccountModalBody" class="p-4 sm:p-5 overflow-y-auto"></div>
+      <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-950/70 flex items-center justify-end gap-2">
+        <button id="adminAccountCloseBtn" type="button" onclick="closeAdminAccountModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[12.5px] font-bold cursor-pointer">닫기</button>
       </div>
     </div>
   </div>
@@ -2505,7 +2520,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         if (!el) return;
         el.classList.toggle('hidden', k !== view);
       });
-      ['ssSummaryModal', 'meetingSheetModal', 'adminMemoModal', 'adminErpModal', 'docViewerModal'].forEach(id => {
+      ['ssSummaryModal', 'meetingSheetModal', 'adminMemoModal', 'adminErpModal', 'adminAccountModal', 'docViewerModal'].forEach(id => {
         const m = document.getElementById(id);
         if (m) m.classList.add('hidden');
       });
@@ -2546,7 +2561,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
       // 화면에 남아 있는 내부 데이터 제거
       ['companyGrid', 'radarTableWrap', 'dataRoomSlots', 'dataRoomGrid', 'orgContent', 'businessContent', 'financeContent', 'riskContent', 'qaContent',
-       'adminPanelArea', 'adminCompanySelector', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'ssSummaryHeader', 'printOnlyMeetingSheet',
+       'adminPanelArea', 'adminAccountModalBody', 'adminCompanySelector', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'ssSummaryHeader', 'printOnlyMeetingSheet',
        'ssCurrentLabel', 'ssCurrentQuestion', 'ssStatusText', 'ssFileInfo', 'adminMemoText'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
@@ -3627,7 +3642,10 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     }
 
     function renderAdminPanel() {
-      const area = document.getElementById("adminPanelArea");
+      // 1. 접속 계정 관리는 상단 '👤 계정 발급·관리' 모달 본문에, 나머지 탭 패널은 숨김 #adminPanelArea 에 그린다
+      const area = (currentAdminTab === "users")
+        ? document.getElementById("adminAccountModalBody")
+        : document.getElementById("adminPanelArea");
       if (!area) return;
       const comp = companies[adminCompanyId];
       if (!comp && currentAdminTab !== "users") {
@@ -5732,6 +5750,47 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     function closeAdminMemoModal() {
       document.getElementById("adminMemoModal")?.classList.add("hidden");
     }
+
+    // =========================================================================
+    // [관리자 계정 발급·관리 버튼 — 계정 발급·관리 모달 열기]
+    //  · 좌측 1~7번 탭 목록이 없어져도 상단 버튼 한 번으로 계정 발급·관리 화면을 연다
+    //  · 기존 발급/권한 관리 로직(Edge Function·RLS·관리자 권한 검사)은 그대로 사용
+    //  · '1. 접속 계정 관리' 패널은 renderAdminPanel()이 #adminAccountModalBody 에 그린다
+    // =========================================================================
+    function isAdminAccountModalOpen() {
+      const modal = document.getElementById("adminAccountModal");
+      return !!(modal && !modal.classList.contains("hidden"));
+    }
+
+    async function openAdminAccountManager() {
+      const modal = document.getElementById("adminAccountModal");
+      if (!modal || currentView !== 'adminDashboard') return;
+      try {
+        await switchAdminTab('users');
+      } catch (err) {
+        console.error('[wonilpro] account manager open failed:', err);
+      }
+      modal.classList.remove("hidden");
+      const idInput = document.getElementById("acNewLoginId");
+      const closeBtn = document.getElementById("adminAccountCloseBtn");
+      if (idInput) setTimeout(() => { try { idInput.focus({ preventScroll: true }); } catch (e) { /* noop */ } }, 60);
+      else if (closeBtn) setTimeout(() => { try { closeBtn.focus(); } catch (e) { /* noop */ } }, 30);
+    }
+
+    function closeAdminAccountModal() {
+      document.getElementById("adminAccountModal")?.classList.add("hidden");
+    }
+
+    // 바깥(배경) 클릭으로 닫기
+    document.addEventListener('click', (ev) => {
+      const modal = document.getElementById('adminAccountModal');
+      if (modal && !modal.classList.contains('hidden') && ev.target === modal) closeAdminAccountModal();
+    });
+
+    // Escape 키로 닫기
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && isAdminAccountModalOpen()) closeAdminAccountModal();
+    });
 
     // =========================================================================
     // [관리자 ERP 버튼 — 연결 대상 확정 전 임시 안내 모달]
