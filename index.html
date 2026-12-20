@@ -3342,7 +3342,8 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       dataRoom = docRows.map(d => ({
         dbId: d.id, sortOrder: d.sort_order, title: d.title || '', category: d.category || '', url: d.url || '#', date: d.doc_date || '',
         docSource: (d.doc_source === 'public' ? 'public' : 'collected'),
-        storagePath: d.storage_path || ''
+        storagePath: d.storage_path || '',
+        companyId: d.company_id || ''
       }));
     }
 
@@ -3568,16 +3569,37 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       return (d && d.docSource === 'public') ? 'public' : 'collected';
     }
 
+    // 공식 자료실 — 문서의 소유 기업 ID (company_id 기준 · 레거시 폴백: Storage 경로 첫 폴더가 등록 기업 ID면 그 기업)
+    function docOwnerId(d) {
+      if (!d) return '';
+      if (d.companyId) return d.companyId;
+      const sp = String(d.storagePath || '');
+      const slash = sp.indexOf('/');
+      if (slash > 0) {
+        const prefix = sp.slice(0, slash);
+        if (companies[prefix]) return prefix;
+      }
+      return '';
+    }
+
+    // 선택된 회사(열람 가능)에 속한 문서만 — 다른 회사 문서(부스터온 등)는 절대 섞이지 않음
+    function dataRoomForSelected() {
+      const comp = companies[selectedId];
+      if (!comp || comp.isBlinded === true) return [];
+      return dataRoom.filter(d => docOwnerId(d) === comp.id);
+    }
+
     function docSourceBadge(d) {
       const isPub = docSourceOf(d) === 'public';
       return `<span class="doc-source-badge inline-block px-2 py-0.5 rounded-md border text-[11.5px] font-extrabold ${isPub ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-amber-50 border-amber-300 text-amber-800'}">${isPub ? '공개' : '자료 수집'}</span>`;
     }
 
-    function renderDataRoomSlots() {
+    function renderDataRoomSlots(docs) {
       const box = document.getElementById('dataRoomSlots');
       if (!box) return;
+      const list = Array.isArray(docs) ? docs : dataRoomForSelected();
       box.innerHTML = DOC_SLOTS.map(slot => {
-        const rows = dataRoom.filter(d => d.category === slot);
+        const rows = list.filter(d => d.category === slot);
         const pubCount = rows.filter(d => docSourceOf(d) === 'public').length;
         const colCount = rows.filter(d => docSourceOf(d) === 'collected').length;
         const pubCls = pubCount > 0
@@ -3600,8 +3622,14 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     function renderDataRoom() {
       const grid = document.getElementById('dataRoomGrid');
       if (!grid) return;
-      renderDataRoomSlots();
-      grid.innerHTML = dataRoom.map((d, idx) => {
+      const docs = dataRoomForSelected();
+      renderDataRoomSlots(docs);
+      if (!docs.length) {
+        grid.innerHTML = `<div class="doc-empty-state col-span-full p-8 rounded-xl bg-[#F8FAFC] border border-slate-300 text-center text-[14.5px] font-bold text-slate-500">등록된 문서가 없습니다.</div>`;
+        return;
+      }
+      grid.innerHTML = docs.map(d => {
+        const idx = dataRoom.indexOf(d);
         const url = safeUrl(d.url);
         const hasFile = !!d.storagePath;
         const hasUrl = !!(d.url && d.url !== '#' && url !== '#');
@@ -4563,8 +4591,9 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
               <div>
-                <h2 class="text-[19px] font-extrabold text-white">7-3. 공식 자료실 관리 (공통)</h2>
+                <h2 class="text-[19px] font-extrabold text-white">7-3. 공식 자료실 관리 (기업별 — 선택 기업에 귀속)</h2>
                 <p class="text-[12.5px] text-slate-400 mt-1">분류 — <strong class="text-emerald-300">공개</strong> = 직접 업로드·공식 제공 자료 / <strong class="text-amber-300">자료 수집</strong> = AI·시스템이 공개 자료·메모에서 수집·정리한 참고 자료 (기본값: 자료 수집)</p>
+                <p class="text-[12.5px] text-slate-400 mt-1">문서는 <strong class="text-[#93C5FD]">현재 편집 대상 기업</strong>(${esc(comp.name)})에 귀속되어, 검토 포털에서는 해당 기업을 선택했을 때만 표시됩니다.</p>
               </div>
               <form onsubmit="adminAddDoc(event)" class="space-y-3">
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
@@ -4590,6 +4619,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
                 ${dataRoom.map((d, i) => `<div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800 border border-slate-700 text-[14px]">
                   <div class="min-w-0">
                     ${adminDocSourceBadge(d)}
+                    ${(() => { const ow = companies[docOwnerId(d)]; return ow ? `<span class="inline-block ml-1 px-2 py-0.5 rounded bg-slate-700 border border-slate-600 text-[#93C5FD] text-[11.5px] font-extrabold">${esc(ow.name)}</span>` : '<span class="inline-block ml-1 px-2 py-0.5 rounded bg-red-900/50 border border-red-600 text-red-200 text-[11.5px] font-extrabold">회사 미지정</span>'; })()}
                     <strong class="text-[#93C5FD]">[${esc(d.category || '기타')}]</strong> ${esc(d.title)}
                     <span class="text-slate-400 text-[12.5px] ml-1">${esc(d.date || "")}</span>
                     ${d.storagePath ? `<span class="block text-slate-400 text-[11.5px] mt-0.5 truncate">📄 ${esc(d.storagePath)}</span>` : ''}
@@ -5045,11 +5075,14 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         if (editingId) {
           const patch = { title, category, doc_source: docSource, url };
           if (uploadedPath) patch.storage_path = uploadedPath;
+          const targetDoc = dataRoom.find(d => d.dbId === editingId);
+          if (targetDoc && !targetDoc.companyId && adminCompanyId) patch.company_id = adminCompanyId;  // 미지정 문서는 현재 편집 기업으로 귀속
           const { error } = await sb.from('wonilpro_documents').update(patch).eq('id', editingId);
           if (error) throw error;
         } else {
           const payload = {
             title, category, doc_source: docSource, url,
+            company_id: adminCompanyId || null,
             storage_path: uploadedPath || null,
             doc_date: todaySeoul(),
             sort_order: nextOrder(dataRoom, 'sortOrder')

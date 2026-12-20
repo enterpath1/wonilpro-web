@@ -157,3 +157,18 @@ curl -s "https://xittyrsqdfuafomavxry.supabase.co/rest/v1/wonilpro_companies?sel
 - 값이 비어 있는 수치·항목은 카드에서 `자료 수집 중` / `입력 예정`으로 표시하며, 허위 숫자를 만들지 않습니다.
 - `is_blinded = true` 인 기업은 브리프 카드에 노출하지 않으며(선택 기업이 블라인드되면 기존 자동 전환 유지),
   열람 가능한 기업이 하나도 없으면 카드 자체를 숨깁니다.
+
+## 10. 공식 자료실 기업별 귀속 — `wonilpro_documents.company_id` (2026-12-21)
+
+- `wonilpro_documents`에 `company_id text references wonilpro_companies(id) on delete cascade` 컬럼을 추가했습니다.
+  - 기존 설치용: `alter table public.wonilpro_documents add column if not exists company_id text references public.wonilpro_companies(id) on delete cascade;`
+  - 인덱스: `wonilpro_documents_company_idx (company_id, sort_order)`
+- 검토 포털의 `공식 자료실 (NDA 대상)`은 **현재 선택된 기업(`selectedId`)의 문서만** 표시합니다.
+  - `(주)원일 F&B` 선택 → 부스터온 4종 문서(공개 0건 · 자료 수집 1건씩) 노출
+  - 다른 기업 선택 → 4대 슬롯 `공개 0건 · 자료 수집 0건`, 문서 목록 `등록된 문서가 없습니다.` (다른 기업 문서는 절대 섞이지 않음)
+  - `is_blinded = true` 인 기업은 문서도 표시하지 않습니다.
+- 기존 부스터온 4종 문서는 `company_id = 'wonilfnb'`로 귀속했습니다.
+  `update public.wonilpro_documents set company_id = 'wonilfnb' where company_id is null and (storage_path like 'wonilfnb/%' or title like '%부스터온%');`
+- 관리자 CMS(`7-3. 공식 자료실 관리`)에서 새로 추가하는 문서는 현재 편집 대상 기업(`adminCompanyId`)의 `company_id`로 저장되고,
+  PDF Storage 경로도 `<company_id>/<timestamp>-<file>.pdf` 폴더에 업로드됩니다. 문서 목록에는 귀속 기업명 배지가 표시됩니다.
+- 레거시 폴백: `company_id`가 비어 있어도 Storage 경로 첫 폴더가 등록 기업 ID와 같으면 그 기업 문서로 귀속합니다(클라이언트). 그 외 `company_id` 없는 문서는 어느 기업에도 표시하지 않습니다.

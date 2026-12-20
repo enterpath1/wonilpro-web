@@ -130,10 +130,11 @@ create index if not exists wonilpro_questions_company_idx
   on public.wonilpro_questions (company_id, sort_order);
 
 -- -----------------------------------------------------------------------------
--- 6. 공식 자료실 문서 (전 기업 공통)
+-- 6. 공식 자료실 문서 (기업별 — company_id 가 가리키는 기업을 선택했을 때만 표시)
 -- -----------------------------------------------------------------------------
 create table if not exists public.wonilpro_documents (
   id           uuid primary key default gen_random_uuid(),
+  company_id   text references public.wonilpro_companies(id) on delete cascade,
   title        text not null check (char_length(btrim(title)) between 1 and 300),
   category     text,
   url          text not null default '#',
@@ -143,6 +144,12 @@ create table if not exists public.wonilpro_documents (
   sort_order   integer not null default 0,
   created_at   timestamptz not null default now()
 );
+
+-- 기존 설치용 마이그레이션(2026-12-21): 공식 자료실 기업별 귀속 컬럼
+--   company_id : 문서가 속한 기업 ID (null이면 어느 기업에도 표시되지 않음). 기존 부스터온 4종 문서는 'wonilfnb'로 귀속했습니다.
+alter table public.wonilpro_documents add column if not exists company_id text references public.wonilpro_companies(id) on delete cascade;
+create index if not exists wonilpro_documents_company_idx
+  on public.wonilpro_documents (company_id, sort_order);
 
 -- 기존 설치용 마이그레이션(2026-12-20): 공식 자료실 분류·비공개 Storage 연결 컬럼
 --   doc_source : 'public' = 직접 업로드·공식 제공 자료 / 'collected' = AI·시스템이 수집·정리한 참고 자료(기본값)
