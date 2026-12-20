@@ -1941,13 +1941,27 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           </div>
 
           <div class="space-y-2">
-            <input
-              id="ssFileInput"
-              type="file"
-              accept=".txt,.md,.json,.csv"
-              onchange="handleSSFile(event)"
-              class="block w-full text-[13px] text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[13px] file:font-bold file:bg-slate-700 file:text-white hover:file:bg-slate-600 cursor-pointer bg-slate-800 border border-slate-600 rounded-lg p-1.5"
-            />
+            <!-- 파일 선택란 + 오른쪽 끝 확인 후 반영하기(파일 전용) -->
+            <div class="flex flex-col sm:flex-row items-stretch gap-2">
+              <input
+                id="ssFileInput"
+                type="file"
+                accept=".txt,.md,.json,.csv"
+                onchange="handleSSFile(event)"
+                class="block w-full flex-1 min-w-0 text-[13px] text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[13px] file:font-bold file:bg-slate-700 file:text-white hover:file:bg-slate-600 cursor-pointer bg-slate-800 border border-slate-600 rounded-lg p-1.5"
+              />
+              <button
+                id="ssFileApplyBtn"
+                type="button"
+                onclick="openSSFileApplyConfirm()"
+                disabled
+                aria-disabled="true"
+                title="자료 파일을 올리면 활성화됩니다."
+                class="shrink-0 w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg bg-slate-700 text-slate-400 text-[13px] font-extrabold whitespace-nowrap transition cursor-not-allowed"
+              >
+                확인 후 반영하기
+              </button>
+            </div>
             <p id="ssFileInfo" class="text-[12px] text-slate-400 truncate">
               자료 파일 올리기 (.txt, .md, .json, .csv)
             </p>
@@ -1959,40 +1973,19 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             >양식 다운로드 (.txt)</button>
           </div>
 
-          <div class="flex-1 flex flex-col justify-center p-5 sm:p-7 rounded-2xl bg-slate-800/90 border border-slate-600 space-y-3 sm:space-y-4">
-            <div id="ssCurrentLabel" class="text-[13.5px] sm:text-[15px] font-extrabold text-[#93C5FD]">1. 기업 기본</div>
-            <p id="ssCurrentQuestion" class="text-[14.5px] sm:text-[16px] text-slate-200 leading-relaxed">기업명, 업종, 홈페이지 URL을 슬래시(/)로 구분해 입력하세요.</p>
-            <input
-              id="ssAnswerInput"
-              type="text"
-              onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitSSAnswer(); }"
-              placeholder="답변 입력 후 Enter"
-              class="w-full rounded-xl bg-slate-900 border border-slate-600 px-4 py-3.5 text-[14.5px] sm:text-[15.5px] text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400"
-            />
-            <div class="flex gap-2 pt-1">
-              <button type="button" onclick="submitSSAnswer()" class="flex-1 py-3 rounded-xl bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14px] sm:text-[15px] font-extrabold transition cursor-pointer">
-                답하기 (Enter)
+          <div class="flex-1 flex flex-col justify-center p-5 sm:p-7 rounded-2xl bg-slate-800/90 border border-slate-600 space-y-4 sm:space-y-6">
+            <div id="ssCurrentLabel" class="text-[15px] sm:text-[17px] font-extrabold text-[#93C5FD]">1. 기업 기본</div>
+            <div class="flex gap-2 sm:gap-3">
+              <button type="button" onclick="openSSSummaryModal()" class="flex-1 py-4 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-500 text-slate-100 text-[14px] sm:text-[16px] font-extrabold transition cursor-pointer">
+                질문 보기
               </button>
-              <button type="button" onclick="skipSSQuestion()" class="px-4 sm:px-5 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-[13px] sm:text-[14px] font-bold transition cursor-pointer">
-                건너뛰기
+              <button type="button" onclick="confirmApplySpeedScan()" class="flex-1 py-4 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[14px] sm:text-[16px] font-extrabold transition shadow-md cursor-pointer">
+                확인 후 반영하기
               </button>
             </div>
           </div>
 
-          <div class="flex gap-2">
-            <button type="button" onclick="openSSSummaryModal()" class="flex-1 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[14px] font-bold transition cursor-pointer">
-              질문 보기
-            </button>
-            <button
-              id="ssFinalApplyBtn"
-              type="button"
-              onclick="applySpeedScanAll()"
-              disabled
-              class="flex-1 py-3.5 rounded-xl bg-slate-700 text-slate-400 text-[14px] font-extrabold transition cursor-not-allowed"
-            >
-              확인 후 반영하기
-            </button>
-          </div>
+
 
           <p id="ssStatusText" class="text-[12px] text-slate-400 min-h-[18px] leading-snug"></p>
 
@@ -2548,6 +2541,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       ssFileContent = '';
       ssStructured = null;
       ssAutoAnswers = {};
+      updateSSFileApplyBtn();
       clearTimeout(ssDraftTimer);
       ssAdminMemo = '';
       ssAdminMemoTs = '';
@@ -5138,6 +5132,31 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       };
     }
 
+    // 파일 선택란 옆 '확인 후 반영하기' 버튼 — 자료 파일이 있을 때만 활성화(파일 단독 확인·반영 흐름)
+    function ssFileReady() {
+      return !!(String(ssFileName || "").trim() || String(ssFileContent || "").trim());
+    }
+
+    function updateSSFileApplyBtn() {
+      const btn = document.getElementById("ssFileApplyBtn");
+      if (!btn) return;
+      const ready = ssFileReady();
+      btn.disabled = !ready;
+      btn.setAttribute("aria-disabled", ready ? "false" : "true");
+      btn.title = ready ? "올린 파일에서 추출된 내용을 확인한 뒤 반영합니다." : "자료 파일을 올리면 활성화됩니다.";
+      btn.className = "shrink-0 w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg text-[13px] font-extrabold whitespace-nowrap transition " + (ready
+        ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-md cursor-pointer"
+        : "bg-slate-700 text-slate-400 cursor-not-allowed");
+    }
+
+    function openSSFileApplyConfirm() {
+      if (!ssFileReady()) {
+        showToast("먼저 자료 파일을 올려 주세요.");
+        return;
+      }
+      openSSSummaryModal();
+    }
+
     function renderSSCurrent() {
       const badge = document.getElementById("ssProgressBadge");
       const label = document.getElementById("ssCurrentLabel");
@@ -5145,15 +5164,18 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       const input = document.getElementById("ssAnswerInput");
       const finalBtn = document.getElementById("ssFinalApplyBtn");
       const statusEl = document.getElementById("ssStatusText");
-      if (!badge || !label || !qEl || !input) return;
+      updateSSFileApplyBtn();
+      if (!badge || !label) return;
 
       if (ssIndex >= SS_QUESTIONS.length) {
         badge.textContent = "12 / 12 완료";
         label.textContent = "모든 질문 입력 완료 (미반영 대기 중)";
-        qEl.textContent = "아직 홈페이지에 반영되지 않았습니다. '질문 보기'에서 내용을 확인한 뒤 아래 '확인 후 반영하기' 버튼을 눌러주세요.";
-        input.value = "";
-        input.disabled = true;
-        input.placeholder = "최종 버튼을 누르면 각 란에 반영됩니다.";
+        if (qEl) qEl.textContent = "아직 홈페이지에 반영되지 않았습니다. '질문 보기'에서 내용을 확인한 뒤 '확인 후 반영하기' 버튼을 눌러주세요.";
+        if (input) {
+          input.value = "";
+          input.disabled = true;
+          input.placeholder = "최종 버튼을 누르면 각 란에 반영됩니다.";
+        }
         if (finalBtn) {
           finalBtn.disabled = false;
           finalBtn.className = "flex-1 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[14px] font-extrabold transition shadow-md cursor-pointer";
@@ -5168,10 +5190,12 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       const item = SS_QUESTIONS[ssIndex];
       badge.textContent = `${ssIndex + 1} / ${SS_QUESTIONS.length}`;
       label.textContent = item.label;
-      qEl.textContent = item.q;
-      input.disabled = false;
-      input.placeholder = item.placeholder;
-      input.value = ssAnswers[item.key] || "";
+      if (qEl) qEl.textContent = item.q;
+      if (input) {
+        input.disabled = false;
+        input.placeholder = item.placeholder;
+        input.value = ssAnswers[item.key] || "";
+      }
 
       if (finalBtn) {
         finalBtn.disabled = true;
@@ -5208,12 +5232,16 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     function submitSSAnswer() {
       if (ssIndex >= SS_QUESTIONS.length) return;
       const input = document.getElementById("ssAnswerInput");
+      if (!input) return;
       const item = SS_QUESTIONS[ssIndex];
       ssAnswers[item.key] = (input.value || "").trim();
       saveScanDraftQuiet();
       ssIndex++;
       renderSSCurrent();
-      if (ssIndex < SS_QUESTIONS.length) input.focus();
+      if (ssIndex < SS_QUESTIONS.length) {
+        const nextInput = document.getElementById("ssAnswerInput");
+        if (nextInput) nextInput.focus();
+      }
     }
 
     function skipSSQuestion() {
