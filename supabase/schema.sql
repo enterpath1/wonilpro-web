@@ -191,6 +191,29 @@ create table if not exists public.wonilpro_scan_drafts (
   primary key (company_id, user_id)
 );
 
+-- -----------------------------------------------------------------------------
+-- 9. 기업 미팅 기록서 (관리자 전용 · 기업별 여러 건)
+--   · 미팅 중 자유롭게 기록한 원문을 여러 건 저장 → 이후 '미팅&기업 질문서'를 채우는 원천 기록
+--   · anon·viewer 차단 — 활성 admin만 SELECT/INSERT/UPDATE/DELETE 가능
+-- -----------------------------------------------------------------------------
+create table if not exists public.wonilpro_meeting_logs (
+  id           uuid primary key default gen_random_uuid(),
+  company_id   text not null references public.wonilpro_companies(id) on delete cascade,
+  meeting_date date not null default current_date,
+  title        text not null default '',
+  attendees    text not null default '',
+  body         text not null default '',
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists wonilpro_meeting_logs_company_idx
+  on public.wonilpro_meeting_logs (company_id, meeting_date desc, created_at desc);
+
+drop trigger if exists wonilpro_meeting_logs_touch on public.wonilpro_meeting_logs;
+create trigger wonilpro_meeting_logs_touch
+  before update on public.wonilpro_meeting_logs
+  for each row execute function public.wonilpro_touch_updated_at();
+
 -- =============================================================================
 -- 권한 판정 헬퍼 (SECURITY DEFINER — 프로필 테이블을 RLS 재귀 없이 서버에서 조회)
 --   · wonilpro_is_admin()  : 활성 admin 인가?
@@ -244,6 +267,7 @@ alter table public.wonilpro_questions      enable row level security;
 alter table public.wonilpro_documents      enable row level security;
 alter table public.wonilpro_meeting_sheets enable row level security;
 alter table public.wonilpro_scan_drafts    enable row level security;
+alter table public.wonilpro_meeting_logs   enable row level security;
 
 revoke all on table public.wonilpro_profiles       from anon, public;
 revoke all on table public.wonilpro_companies      from anon, public;
@@ -253,6 +277,7 @@ revoke all on table public.wonilpro_questions      from anon, public;
 revoke all on table public.wonilpro_documents      from anon, public;
 revoke all on table public.wonilpro_meeting_sheets from anon, public;
 revoke all on table public.wonilpro_scan_drafts    from anon, public;
+revoke all on table public.wonilpro_meeting_logs   from anon, public;
 
 grant select, insert, update, delete on table public.wonilpro_profiles       to authenticated;
 grant select, insert, update, delete on table public.wonilpro_companies      to authenticated;
@@ -262,6 +287,7 @@ grant select, insert, update, delete on table public.wonilpro_questions      to 
 grant select, insert, update, delete on table public.wonilpro_documents      to authenticated;
 grant select, insert, update, delete on table public.wonilpro_meeting_sheets to authenticated;
 grant select, insert, update, delete on table public.wonilpro_scan_drafts    to authenticated;
+grant select, insert, update, delete on table public.wonilpro_meeting_logs   to authenticated;
 
 -- Edge Function(create-wonilpro-user)이 서버(service_role)에서만 wonilpro_profiles를 읽고 쓰도록 최소 권한 부여
 --   (위에서 public에서 회수되어 service_role의 PUBLIC 경유 권한도 함께 빠지므로 명시 재부여 · service_role 키는 Edge Function 서버 환경변수에만 존재)
@@ -401,8 +427,18 @@ create policy wonilpro_scan_drafts_update on public.wonilpro_scan_drafts for upd
 create policy wonilpro_scan_drafts_delete on public.wonilpro_scan_drafts for delete to authenticated
   using (public.wonilpro_is_admin() and user_id = auth.uid());
 
+-- ── wonilpro_meeting_logs : 관리자 전용 (anon·viewer 차단) ───────────────────────
+drop policy if exists wonilpro_meeting_logs_select on public.wonilpro_meeting_logs;
+drop policy if exists wonilpro_meeting_logs_insert on public.wonilpro_meeting_logs;
+drop policy if exists wonilpro_meeting_logs_update on public.wonilpro_meeting_logs;
+drop policy if exists wonilpro_meeting_logs_delete on public.wonilpro_meeting_logs;
+create policy wonilpro_meeting_logs_select on public.wonilpro_meeting_logs for select to authenticated using (public.wonilpro_is_admin());
+create policy wonilpro_meeting_logs_insert on public.wonilpro_meeting_logs for insert to authenticated with check (public.wonilpro_is_admin());
+create policy wonilpro_meeting_logs_update on public.wonilpro_meeting_logs for update to authenticated using (public.wonilpro_is_admin()) with check (public.wonilpro_is_admin());
+create policy wonilpro_meeting_logs_delete on public.wonilpro_meeting_logs for delete to authenticated using (public.wonilpro_is_admin());
+
 -- =============================================================================
--- 9. 공식 자료실 비공개 Storage 버킷 (wonilpro-docs)
+-- 10. 공식 자료실 비공개 Storage 버킷 (wonilpro-docs)
 --   · Public = OFF — 비로그인(anon)은 직접 URL·목록·서명 모두 차단
 --   · 활성 검토자(viewer/admin)만 createSignedUrl(300초)로 열람·다운로드
 --   · 업로드·수정·삭제는 활성 admin만 (CMS PDF 업로드)

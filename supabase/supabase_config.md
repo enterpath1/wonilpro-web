@@ -25,6 +25,7 @@
 | `wonilpro_documents` | 공식 자료실 문서 (`category` 4대 슬롯, `doc_source` 공개/자료 수집, `storage_path` 비공개 버킷 경로) | 차단 | SELECT | 전체 CRUD |
 | `wonilpro_meeting_sheets` | 미팅 & 기업 질문서(기업별 1건) | 차단 | 차단 | SELECT/쓰기 |
 | `wonilpro_scan_drafts` | 스피드 스캔 초안(관리자 본인별) | 차단 | 차단 | 본인 초안만 |
+| `wonilpro_meeting_logs` | 기업 미팅 기록서(기업별 여러 건 · 미팅 중 자유 기록) | 차단 | 차단 | 전체 CRUD |
 
 - 권한 판정은 모두 DB 측 `SECURITY DEFINER` 함수 `wonilpro_is_admin()` / `wonilpro_is_viewer()`가
   `wonilpro_profiles`를 조회해 결정합니다. 클라이언트가 보낸 값은 신뢰하지 않습니다.

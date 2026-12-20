@@ -977,6 +977,102 @@
     }
   </style>
 
+  <!-- ===================================================================== -->
+  <!-- 📝 기업 미팅 기록서 — 초대형 스크롤 에디터 모달 (어드민 전용)             -->
+  <!--  · 거의 전체 화면(min(94vw,1320px) × min(90vh,960px), 모바일 96vw × 92vh)  -->
+  <!--  · 에디터가 남는 높이를 최대로 차지 + 눈에 잘 띄는 넉넉한 스크롤바       -->
+  <!-- ===================================================================== -->
+  <style id="meeting-log-css">
+    @media screen {
+      .meeting-log-dialog {
+        width: min(94vw, 1320px) !important;
+        height: min(90vh, 960px) !important;
+        max-width: none;
+      }
+      @media (max-width: 640px) {
+        .meeting-log-dialog {
+          width: 96vw !important;
+          height: 92vh !important;
+        }
+      }
+
+      /* 미팅 기록 작성 에디터 — 남는 높이 최대 + 넉넉한 스크롤바 */
+      .meeting-log-editor {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        resize: none;
+        overflow-y: auto;
+        background: #020617;
+        color: #f8fafc;
+        border: 1px solid #475569;
+        border-radius: 14px;
+        padding: 18px 20px;
+        font-size: 16px;
+        line-height: 1.7;
+        letter-spacing: 0.01em;
+        white-space: pre-wrap;
+        word-break: break-word;
+        caret-color: #60a5fa;
+        scrollbar-width: thin;
+        scrollbar-color: #60a5fa #0f172a;
+      }
+      .meeting-log-editor::placeholder { color: #64748b; }
+      .meeting-log-editor:focus {
+        outline: none;
+        border-color: #60a5fa;
+        box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
+      }
+      /* WebKit(Chrome·Edge·Safari) 스크롤바: 12px 트랙 + 밝은 파란 thumb */
+      .meeting-log-editor::-webkit-scrollbar { width: 12px; }
+      .meeting-log-editor::-webkit-scrollbar-track {
+        background: #0f172a;
+        border-radius: 999px;
+        border: 1px solid #1e293b;
+      }
+      .meeting-log-editor::-webkit-scrollbar-thumb {
+        background: #60a5fa;
+        border-radius: 999px;
+        border: 2px solid #0f172a;
+        min-height: 48px;
+      }
+      .meeting-log-editor::-webkit-scrollbar-thumb:hover { background: #93c5fd; }
+      @media (max-width: 640px) {
+        .meeting-log-editor { padding: 14px 14px; font-size: 16px; }
+      }
+
+      /* 좌측(모바일은 상단) 접이식 '저장된 미팅 기록' 목록 */
+      .meeting-log-side {
+        width: 264px;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        transition: width 0.15s ease;
+      }
+      .meeting-log-side.is-collapsed { width: 52px; }
+      .meeting-log-side.is-collapsed .ml-side-body,
+      .meeting-log-side.is-collapsed .ml-side-label { display: none; }
+      @media (max-width: 640px) {
+        .meeting-log-side { width: 100% !important; max-height: 34%; }
+        .meeting-log-side.is-collapsed { max-height: none; }
+        .meeting-log-side:not(.is-collapsed) .ml-side-body {
+          max-height: 24vh;
+          overflow-y: auto;
+        }
+      }
+      .meeting-log-item.is-active {
+        background: rgba(59, 130, 246, 0.2) !important;
+        border-color: #60a5fa !important;
+      }
+
+      /* 상단 좌측 로고 · WONIL PROJECT 클릭 → 새로고침 */
+      .ml-logo-reload { cursor: pointer; }
+      .ml-logo-reload:hover .wonil-mh-title { color: #1e40af; }
+      html.dark-mode .ml-logo-reload:hover .wonil-mh-title { color: #93c5fd !important; }
+      .ml-logo-reload:focus-visible { outline: 2px solid #60a5fa; outline-offset: 4px; border-radius: 8px; }
+    }
+  </style>
+
   <style id="wonil-mobile-header-css">
 /* =====================================================================
    모바일 헤더 (lg 미만, < 1024px) — 한 줄 압축 + ☰ 드로어 메뉴
@@ -1397,7 +1493,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       </div>
 
       <!-- 상단 브랜드 락업 -->
-      <div class="relative z-10 flex items-center gap-4">
+      <div class="relative z-10 flex items-center gap-4 ml-logo-reload cursor-pointer select-none" role="button" tabindex="0" onclick="reloadWonilPage()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();reloadWonilPage();}" title="새로고침" aria-label="WONIL PROJECT — 새로고침">
         <div class="flex flex-col items-center justify-center leading-none">
           <svg width="42" height="36" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="WONIL 심볼 로고">
             <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#60A5FA" />
@@ -1759,7 +1855,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     </div>
       <div class="wonil-mh-inner max-w-[1280px] mx-auto px-4 sm:px-8 pt-4 pb-2.5">
         <div class="wonil-mh-row flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-200">
-          <div class="wonil-mh-brand flex items-center gap-4 cursor-pointer shrink-0" onclick="switchTab('companies')">
+          <div class="wonil-mh-brand flex items-center gap-4 ml-logo-reload cursor-pointer shrink-0" role="button" tabindex="0" onclick="reloadWonilPage()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();reloadWonilPage();}" title="새로고침" aria-label="WONIL PROJECT — 새로고침">
             <div class="wonil-mh-logo flex flex-col items-center justify-center leading-none">
               <svg width="38" height="33" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="WONIL 로고">
                 <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#1d4ed8" />
@@ -1927,7 +2023,8 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             </div>
             <span class="self-start sm:self-center px-3.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-[13.5px] font-bold">전략 검토</span>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div id="strategyEmpty" class="hidden"></div>
+          <div id="strategyGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div class="p-6 rounded-xl bg-[#F8FAFC] border border-slate-300 hover:border-[#1d4ed8] transition">
               <div class="inline-block px-2.5 py-1 rounded-md bg-[#EFF6FF] text-[#1d4ed8] text-[13px] font-extrabold mb-3">01. 사업·운영 구조 (밸류체인)</div>
               <p id="strategyStructure" class="text-[15.5px] font-medium text-[#0F172A] leading-relaxed"></p>
@@ -2298,7 +2395,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       </div>
     </div>
       <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex items-center gap-3.5">
+        <div class="flex items-center gap-3.5 ml-logo-reload rounded-xl" role="button" tabindex="0" onclick="reloadWonilPage()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();reloadWonilPage();}" title="새로고침" aria-label="WONIL PROJECT — 새로고침">
           <div class="flex flex-col items-center justify-center leading-none shrink-0">
             <svg width="32" height="27" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#60A5FA" />
@@ -2405,6 +2502,12 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             <div class="flex">
               <button type="button" onclick="openSSSummaryModal()" class="w-full py-4 sm:py-5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-500 text-slate-100 text-[15px] sm:text-[17px] font-extrabold transition cursor-pointer">
                 질문 보기
+              </button>
+            </div>
+            <!-- 23) 📝 기업 미팅 기록서 버튼: 질문 보기 바로 아래 · 미팅&기업 질문서 바로 위 -->
+            <div class="flex">
+              <button type="button" id="openMeetingLogBtn" onclick="openMeetingLogModal()" class="w-full py-4 sm:py-5 px-4 rounded-xl bg-blue-600/90 hover:bg-blue-500 border border-blue-400/50 text-white text-[15px] sm:text-[17px] font-extrabold transition cursor-pointer">
+                📝 기업 미팅 기록서
               </button>
             </div>
         <div class="flex items-center gap-2">
@@ -2523,6 +2626,63 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       </div>
       <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-950/70 flex items-center justify-end gap-2">
         <button id="adminErpCloseBtn" type="button" onclick="closeAdminErpModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[12.5px] font-bold cursor-pointer">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📝 기업 미팅 기록서 모달 (관리자 전용 · 초대형 스크롤 에디터 · DB wonilpro_meeting_logs 저장) -->
+  <div id="meetingLogModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-3" role="dialog" aria-modal="true" aria-labelledby="meetingLogModalTitle">
+    <div class="meeting-log-dialog w-full bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <!-- 상단 헤더: 제목 · 기업 선택 · 미팅 일자 · 제목/참석자 입력 · 닫기 -->
+      <div class="shrink-0 flex flex-wrap items-center gap-2 px-3 sm:px-5 py-2.5 border-b border-slate-700 bg-slate-950/80">
+        <h3 id="meetingLogModalTitle" class="shrink-0 text-[16px] sm:text-[19px] font-extrabold text-white whitespace-nowrap mr-1">📝 기업 미팅 기록서</h3>
+        <select id="meetingLogCompany" onchange="onMeetingLogCompanyChange()" aria-label="기업 선택" class="min-w-0 max-w-[190px] rounded-lg bg-slate-800 border border-slate-600 text-white text-[13px] font-bold px-2.5 py-1.5 focus:outline-none focus:border-blue-400 cursor-pointer"></select>
+        <input id="meetingLogDate" type="date" aria-label="미팅 일자" class="rounded-lg bg-slate-800 border border-slate-600 text-white text-[13px] font-bold px-2.5 py-1.5 focus:outline-none focus:border-blue-400" />
+        <input id="meetingLogTitle" type="text" maxlength="200" placeholder="제목 (예: 1차 대면 미팅)" aria-label="미팅 제목" class="flex-1 min-w-[140px] rounded-lg bg-slate-800 border border-slate-600 text-white text-[13.5px] font-semibold px-3 py-1.5 placeholder:text-slate-500 focus:outline-none focus:border-blue-400" />
+        <input id="meetingLogAttendees" type="text" maxlength="200" placeholder="참석자" aria-label="참석자" class="flex-1 min-w-[110px] rounded-lg bg-slate-800 border border-slate-600 text-white text-[13.5px] font-semibold px-3 py-1.5 placeholder:text-slate-500 focus:outline-none focus:border-blue-400" />
+        <button type="button" onclick="closeMeetingLogModal()" class="shrink-0 text-slate-400 hover:text-white text-[22px] leading-none font-bold px-2 py-1 rounded-lg cursor-pointer" aria-label="기업 미팅 기록서 모달 닫기">✕</button>
+      </div>
+      <!-- 본문: 저장된 기록 목록(접이식) + 초대형 스크롤 에디터 -->
+      <div class="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">
+        <aside id="meetingLogSide" class="meeting-log-side shrink-0 border-b sm:border-b-0 sm:border-r border-slate-700 bg-slate-950/60">
+          <div class="shrink-0 flex items-center justify-between gap-1.5 px-3 py-2.5 border-b border-slate-800">
+            <span class="ml-side-label text-[12.5px] font-extrabold text-slate-300 whitespace-nowrap">저장된 미팅 기록 <span id="meetingLogCountBadge" class="text-[#93C5FD]">0</span></span>
+            <button id="meetingLogSideToggle" type="button" onclick="toggleMeetingLogSide()" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[13px] font-bold cursor-pointer" aria-label="미팅 기록 목록 접기/펼치기" title="목록 접기/펼치기">☰</button>
+          </div>
+          <div id="meetingLogList" class="ml-side-body flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5"></div>
+        </aside>
+        <main class="flex-1 min-h-0 min-w-0 flex flex-col gap-2 p-2.5 sm:p-4">
+          <textarea id="meetingLogBody" oninput="updateMeetingLogCount()" placeholder="미팅하면서 들은 내용, 논의 사항, 후속 확인 사항을 자유롭게 기록하세요." spellcheck="false" class="meeting-log-editor" aria-label="미팅 기록 내용"></textarea>
+          <div class="shrink-0 flex items-center justify-between gap-2 px-1 text-[12px] font-semibold text-slate-400">
+            <span id="meetingLogStatus" class="truncate">새 기록</span>
+            <span id="meetingLogCharCount" class="shrink-0 text-slate-300">0자</span>
+          </div>
+        </main>
+      </div>
+      <!-- 하단 고정 바 -->
+      <div class="shrink-0 px-3 sm:px-5 py-2.5 border-t border-slate-700 bg-slate-950/80 flex items-center justify-between gap-2">
+        <button id="meetingLogNewBtn" type="button" onclick="newMeetingLog()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-500 text-white text-[13px] font-extrabold transition cursor-pointer">＋ 새 기록</button>
+        <div class="flex items-center gap-2">
+          <button id="meetingLogCloseBtn" type="button" onclick="closeMeetingLogModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[13px] font-bold cursor-pointer">닫기</button>
+          <button id="meetingLogSaveBtn" type="button" onclick="saveMeetingLog()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[13.5px] font-extrabold shadow-md cursor-pointer">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 미팅 기록 삭제 인페이지 재확인 모달 -->
+  <div id="meetingLogDeleteModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" style="z-index: 60;" role="dialog" aria-modal="true" aria-labelledby="meetingLogDeleteTitle">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-700">
+        <h3 id="meetingLogDeleteTitle" class="text-[16px] font-extrabold text-white">미팅 기록 삭제</h3>
+      </div>
+      <div class="px-5 py-4">
+        <p class="text-[14px] text-slate-200 leading-relaxed">이 미팅 기록을 삭제하시겠습니까?</p>
+        <p id="meetingLogDeleteTarget" class="mt-1.5 text-[12.5px] font-semibold text-slate-400 break-words"></p>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-950/70 flex items-center justify-end gap-2">
+        <button id="meetingLogDeleteCancelBtn" type="button" onclick="cancelDeleteMeetingLog()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[12.5px] font-bold cursor-pointer">취소</button>
+        <button id="meetingLogDeleteConfirmBtn" type="button" onclick="confirmDeleteMeetingLog()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[12.5px] font-extrabold cursor-pointer">삭제</button>
       </div>
     </div>
   </div>
@@ -2702,6 +2862,13 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     let meetingData = null;
     let meetingSaveTimer = null;
 
+    // 📝 기업 미팅 기록서(관리자 전용) — DB(wonilpro_meeting_logs)에 기업별 여러 건 저장
+    let meetingLogs = [];
+    let meetingLogCompanyId = null;
+    let meetingLogEditingId = null;
+    let meetingLogDeleteTargetId = null;
+    let meetingLogBusy = false;
+
     // =========================================================================
     // [공통 유틸]
     // =========================================================================
@@ -2718,6 +2885,12 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     function todaySeoul() {
       try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }); }
       catch (e) { return new Date().toISOString().slice(0, 10); }
+    }
+
+    // 상단 좌측 원일 로고 · WONIL PROJECT 클릭 → 현재 페이지 새로고침
+    function reloadWonilPage() {
+      try { window.location.reload(); }
+      catch (e) { window.location.href = window.location.href; }
     }
 
     function toAuthEmail(loginId) {
@@ -2935,7 +3108,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         if (!el) return;
         el.classList.toggle('hidden', k !== view);
       });
-      ['ssSummaryModal', 'meetingSheetModal', 'adminMemoModal', 'adminErpModal', 'adminAccountModal', 'docViewerModal'].forEach(id => {
+      ['ssSummaryModal', 'meetingSheetModal', 'meetingLogModal', 'meetingLogDeleteModal', 'adminMemoModal', 'adminErpModal', 'adminAccountModal', 'docViewerModal'].forEach(id => {
         const m = document.getElementById(id);
         if (m) m.classList.add('hidden');
       });
@@ -2957,6 +3130,11 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       lastDataStamp = '';
       meetingData = null;
       clearTimeout(meetingSaveTimer);
+      meetingLogs = [];
+      meetingLogCompanyId = null;
+      meetingLogEditingId = null;
+      meetingLogDeleteTargetId = null;
+      meetingLogBusy = false;
       ssIndex = 0;
       ssAnswers = {};
       ssFileName = '';
@@ -2978,15 +3156,16 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       // 화면에 남아 있는 내부 데이터 제거
       ['companyGrid', 'radarTableWrap', 'dataRoomSlots', 'dataRoomGrid', 'orgContent', 'businessContent', 'financeContent', 'riskContent', 'qaContent',
        'adminPanelArea', 'adminAccountModalBody', 'adminCompanySelector', 'adminBlindList', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'ssSummaryHeader', 'printOnlyMeetingSheet',
-       'ssCurrentLabel', 'ssCurrentQuestion', 'ssStatusText', 'ssFileInfo', 'adminMemoText'].forEach(id => {
+       'ssCurrentLabel', 'ssCurrentQuestion', 'ssStatusText', 'ssFileInfo', 'adminMemoText', 'meetingLogList'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
       });
-      ['headerCompanyBadge', 'headerCompanyBadgeMobile', 'selectedCompanyText', 'strategyCompanyName', 'activeAdminId', 'strategyStructure', 'strategyRevenue', 'strategyGrowth', 'msPrintCompanyLabel'].forEach(id => {
+      ['headerCompanyBadge', 'headerCompanyBadgeMobile', 'selectedCompanyText', 'strategyCompanyName', 'activeAdminId', 'strategyStructure', 'strategyRevenue', 'strategyGrowth', 'msPrintCompanyLabel',
+       'meetingLogStatus', 'meetingLogCharCount', 'meetingLogDeleteTarget', 'meetingLogCountBadge'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = '';
       });
-      ['msMetaCompany', 'msMetaDate', 'msMetaPlace', 'msMetaAttendee', 'msMetaReviewer'].forEach(id => {
+      ['msMetaCompany', 'msMetaDate', 'msMetaPlace', 'msMetaAttendee', 'msMetaReviewer', 'meetingLogTitle', 'meetingLogAttendees', 'meetingLogBody', 'meetingLogDate'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
@@ -4048,6 +4227,16 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       return "bg-amber-50 text-amber-800 border-amber-300";
     }
 
+    // 빈 상세 탭 공통 '자료 없음' 안내 카드 (다크·라이트 모두 높은 대비: 기존 다크 모드 유틸리티 오버라이드 사용)
+    function emptyDataCard(desc) {
+      return `
+        <div class="data-empty-card p-10 sm:p-12 rounded-xl bg-[#F8FAFC] border border-dashed border-slate-300 text-center" role="status">
+          <div class="text-[42px] leading-none mb-3" aria-hidden="true">📂</div>
+          <p class="text-[19px] font-extrabold text-[#0F172A]">자료 없음</p>
+          <p class="text-[14.5px] font-medium text-[#334155] mt-1.5">${esc(desc)}</p>
+        </div>`;
+    }
+
     function updateAllTabsContent() {
       const comp = companies[selectedId];
       if (!comp) return;
@@ -4064,6 +4253,10 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           const el = document.getElementById(id);
           if (el) el.textContent = '보안 블라인드 처리된 기업입니다.';
         });
+        const sGridBlinded = document.getElementById('strategyGrid');
+        if (sGridBlinded) sGridBlinded.classList.remove('hidden');
+        const sEmptyBlinded = document.getElementById('strategyEmpty');
+        if (sEmptyBlinded) { sEmptyBlinded.classList.add('hidden'); sEmptyBlinded.innerHTML = ''; }
         try {
           [fundsChartInstance, revenueChartInstance, cashflowChartInstance].forEach(c => { if (c && typeof c.destroy === 'function') c.destroy(); });
         } catch (e) { /* noop */ }
@@ -4071,6 +4264,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         return;
       }
 
+      const orgEmpty = !comp.org.roles.length && !comp.org.depts.length;
       document.getElementById("orgContent").innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 border-b border-slate-200 mb-6">
           <div>
@@ -4079,6 +4273,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           </div>
           <span class="px-3 py-1 rounded-md bg-[#EFF6FF] border border-[#93C5FD] text-[#1d4ed8] text-[13.5px] font-extrabold">${esc(comp.badge)}</span>
         </div>
+        ${orgEmpty ? emptyDataCard('등록된 조직도 인원·부서 정보가 없습니다. 기업 자료가 수집되면 이곳에 표시됩니다.') : `
         <div class="org-tree-wrap mb-8">
           <div class="org-tree">
             <div class="tree-node ceo">
@@ -4118,21 +4313,39 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               `).join("")}
             </tbody>
           </table>
-        </div>
+        </div>`}
       `;
 
+      const stratEmpty = ['structure', 'revenue', 'growth'].every(k => !String(comp.strategy[k] || '').trim());
       document.getElementById("strategyCompanyName").textContent = comp.name;
-      document.getElementById("strategyStructure").textContent = comp.strategy.structure;
-      document.getElementById("strategyRevenue").textContent = comp.strategy.revenue;
-      document.getElementById("strategyGrowth").textContent = comp.strategy.growth;
+      const stratGrid = document.getElementById('strategyGrid');
+      const stratEmptyEl = document.getElementById('strategyEmpty');
+      if (stratEmpty) {
+        ['strategyStructure', 'strategyRevenue', 'strategyGrowth'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ''; });
+        if (stratGrid) stratGrid.classList.add('hidden');
+        if (stratEmptyEl) {
+          stratEmptyEl.innerHTML = emptyDataCard('등록된 사업 구조·수익 모델·확장 전략 내용이 없습니다. 기업 자료가 수집되면 이곳에 표시됩니다.');
+          stratEmptyEl.classList.remove('hidden');
+        }
+      } else {
+        if (stratGrid) stratGrid.classList.remove('hidden');
+        if (stratEmptyEl) { stratEmptyEl.classList.add('hidden'); stratEmptyEl.innerHTML = ''; }
+        document.getElementById("strategyStructure").textContent = comp.strategy.structure;
+        document.getElementById("strategyRevenue").textContent = comp.strategy.revenue;
+        document.getElementById("strategyGrowth").textContent = comp.strategy.growth;
+      }
 
       const totalAmt = Number(comp.useOfFunds.totalAmount) || 0;
       const fundLabels = ["설비·인프라", "마케팅·영업", "핵심 인력", "운영 예비비"];
+      const unitFilled = comp.unitEconomics.some(u => String(u.label || '').trim() || String(u.value || '').trim() || String(u.sub || '').trim());
+      const fundsFilled = totalAmt > 0 || (comp.useOfFunds.pct || []).some(p => Number(p) > 0) || (comp.useOfFunds.notes || []).some(n => String(n || '').trim());
+      const businessEmpty = !unitFilled && !fundsFilled;
       document.getElementById("businessContent").innerHTML = `
         <div class="pb-5 border-b border-slate-200 mb-6">
           <h2 class="text-[23px] font-extrabold text-[#0F172A]">사업·수익성 분석 — ${esc(comp.name)}</h2>
           <p class="text-[15px] font-medium text-[#334155] mt-1">단위 경제성(Unit Economics) 및 투자금 사용처 비중</p>
         </div>
+        ${businessEmpty ? emptyDataCard('등록된 단위 경제성·투자금 사용처 데이터가 없습니다. 기업 자료가 수집되면 이곳에 표시됩니다.') : `
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           ${comp.unitEconomics.map(u => `
             <div class="p-5 rounded-xl bg-[#EFF6FF] border border-[#93C5FD]">
@@ -4169,14 +4382,20 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               </table>
             </div>
           </div>
-        </div>
+        </div>`}
       `;
 
+      const anyNonZero = arr => Array.isArray(arr) && arr.some(v => Number(v) !== 0);
+      const finKpiFilled = ['bep', 'runway', 'targetMargin'].some(k => String(comp.finMetrics[k] || '').trim());
+      const revFilled = (comp.revenueChart.years || []).length > 0 || anyNonZero(comp.revenueChart.revenue) || anyNonZero(comp.revenueChart.profit);
+      const cfFilled = (comp.cashflowChart.quarters || []).length > 0 || anyNonZero(comp.cashflowChart.best) || anyNonZero(comp.cashflowChart.base) || anyNonZero(comp.cashflowChart.worst);
+      const financeEmpty = !finKpiFilled && !revFilled && !cfFilled;
       document.getElementById("financeContent").innerHTML = `
         <div class="pb-5 border-b border-slate-200 mb-6">
           <h2 class="text-[23px] font-extrabold text-[#0F172A]">재무 검토 — ${esc(comp.name)}</h2>
           <p class="text-[15px] font-medium text-[#334155] mt-1">3개년 매출·영업이익 추정 및 시나리오별 현금흐름 &amp; 런웨이 분석</p>
         </div>
+        ${financeEmpty ? emptyDataCard('등록된 재무 KPI·3개년 매출·현금흐름 데이터가 없습니다. 기업 자료가 수집되면 이곳에 표시됩니다.') : `
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-7">
           <div class="p-5 rounded-xl bg-[#EFF6FF] border border-[#93C5FD]">
             <div class="text-[13.5px] font-bold text-[#1d4ed8]">예상 BEP 시점</div>
@@ -4202,14 +4421,16 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             <p class="text-[13px] font-medium text-[#334155] mb-3">낙관(Best) / 기준(Base) / 보수(Worst) 누적 현금 잔고</p>
             <div class="chart-box"><canvas id="cashflowChart"></canvas></div>
           </div>
-        </div>
+        </div>`}
       `;
 
+      const riskEmpty = !comp.risks.length;
       document.getElementById("riskContent").innerHTML = `
         <div class="pb-5 border-b border-slate-200 mb-6">
           <h2 class="text-[23px] font-extrabold text-[#0F172A]">핵심 리스크 — ${esc(comp.name)}</h2>
           <p class="text-[15px] font-medium text-[#334155] mt-1">업종별 주요 리스크 요인 및 대응 방안 점검표</p>
         </div>
+        ${riskEmpty ? emptyDataCard('등록된 핵심 리스크 점검 항목이 없습니다. 기업 자료가 수집되면 이곳에 표시됩니다.') : `
         <div class="overflow-x-auto border border-slate-300 rounded-xl">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -4233,7 +4454,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               `).join("")}
             </tbody>
           </table>
-        </div>
+        </div>`}
       `;
 
       document.getElementById("qaContent").innerHTML = `
@@ -7194,6 +7415,263 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         window.print();
       }, 100);
     }
+
+    // =========================================================================
+    // [📝 기업 미팅 기록서 — 관리자 전용 초대형 스크롤 에디터]
+    //  · DB(wonilpro_meeting_logs)에 기업별 여러 건 저장(관리자 전용 RLS: anon·viewer 차단)
+    //  · 미팅 중 자유롭게 기록·저장 → 미팅 후 '미팅&기업 질문서'를 채우는 원천 기록으로 활용
+    // =========================================================================
+    function mlUuid() {
+      try {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+      } catch (e) { /* noop */ }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    function isMeetingLogModalOpen() {
+      const modal = document.getElementById('meetingLogModal');
+      return !!(modal && !modal.classList.contains('hidden'));
+    }
+
+    function populateMeetingLogCompanySelect() {
+      const sel = document.getElementById('meetingLogCompany');
+      if (!sel) return;
+      sel.innerHTML = orderedCompanyList().map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+      if (meetingLogCompanyId) sel.value = meetingLogCompanyId;
+    }
+
+    function meetingLogDateOnly(v) {
+      const s = String(v == null ? '' : v).trim();
+      return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
+    }
+
+    function updateMeetingLogCount() {
+      const body = document.getElementById('meetingLogBody');
+      const countEl = document.getElementById('meetingLogCharCount');
+      if (!body || !countEl) return;
+      countEl.textContent = (body.value || '').length.toLocaleString('ko-KR') + '자';
+    }
+
+    function resetMeetingLogForm() {
+      meetingLogEditingId = null;
+      const dateEl = document.getElementById('meetingLogDate');
+      if (dateEl) dateEl.value = todaySeoul();
+      const tEl = document.getElementById('meetingLogTitle'); if (tEl) tEl.value = '';
+      const aEl = document.getElementById('meetingLogAttendees'); if (aEl) aEl.value = '';
+      const bEl = document.getElementById('meetingLogBody'); if (bEl) bEl.value = '';
+      const sEl = document.getElementById('meetingLogStatus'); if (sEl) sEl.textContent = '새 기록';
+      updateMeetingLogCount();
+      renderMeetingLogList();
+    }
+
+    function renderMeetingLogList() {
+      const list = document.getElementById('meetingLogList');
+      const badge = document.getElementById('meetingLogCountBadge');
+      if (badge) badge.textContent = String(meetingLogs.length);
+      if (!list) return;
+      if (!meetingLogs.length) {
+        list.innerHTML = `<p class="p-3 text-center text-[12.5px] font-semibold text-slate-500 leading-relaxed">저장된 미팅 기록이 없습니다.<br/>위에 기록을 쓰고 <strong class="text-slate-300">저장</strong>을 눌러 보세요.</p>`;
+        return;
+      }
+      list.innerHTML = meetingLogs.map(l => {
+        const active = l.id === meetingLogEditingId;
+        const title = String(l.title || '').trim() || '제목 없는 기록';
+        const preview = String(l.body || '').replace(/\s+/g, ' ').trim().slice(0, 46);
+        const dateStr = meetingLogDateOnly(l.meeting_date) || '날짜 없음';
+        return `
+          <div class="meeting-log-item${active ? ' is-active' : ''} rounded-lg border border-slate-700 bg-slate-900 hover:border-blue-400 transition" data-log-id="${esc(l.id)}">
+            <button type="button" onclick="loadMeetingLog('${esc(l.id)}')" class="w-full text-left px-3 py-2 cursor-pointer">
+              <div class="text-[12px] font-extrabold text-[#93C5FD]">${esc(dateStr)}</div>
+              <div class="text-[13px] font-extrabold text-white truncate mt-0.5">${esc(title)}</div>
+              ${preview ? `<div class="text-[11.5px] font-medium text-slate-400 truncate mt-0.5">${esc(preview)}</div>` : ''}
+            </button>
+            <div class="flex justify-end px-2 pb-1.5">
+              <button type="button" onclick="askDeleteMeetingLog('${esc(l.id)}')" class="px-2 py-0.5 rounded bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-red-300 text-[11px] font-bold cursor-pointer" aria-label="${esc(title)} 삭제">삭제</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function fetchMeetingLogs(cid) {
+      const { data, error } = await sb.from('wonilpro_meeting_logs')
+        .select('*')
+        .eq('company_id', cid)
+        .order('meeting_date', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    }
+
+    async function loadMeetingLogsForCompany(cid, keepEditing) {
+      meetingLogCompanyId = cid || null;
+      if (!cid) { meetingLogs = []; renderMeetingLogList(); return; }
+      const rows = await fetchMeetingLogs(cid);
+      meetingLogs = rows;
+      if (keepEditing && !meetingLogs.some(l => l.id === meetingLogEditingId)) meetingLogEditingId = null;
+      renderMeetingLogList();
+    }
+
+    async function openMeetingLogModal() {
+      if (!currentProfile || currentProfile.role !== 'admin') return;
+      meetingLogCompanyId = adminCompanyId || companyOrder[0] || null;
+      populateMeetingLogCompanySelect();
+      resetMeetingLogForm();
+      const side = document.getElementById('meetingLogSide');
+      if (side) side.classList.toggle('is-collapsed', window.innerWidth < 640);
+      document.getElementById('meetingLogModal').classList.remove('hidden');
+      setTimeout(() => { try { document.getElementById('meetingLogBody').focus(); } catch (e) { /* noop */ } }, 60);
+      try {
+        await loadMeetingLogsForCompany(meetingLogCompanyId, false);
+      } catch (err) {
+        console.error('[wonilpro] meeting logs load failed:', err);
+        showToast('미팅 기록을 불러오지 못했습니다.');
+      }
+    }
+
+    function closeMeetingLogModal() {
+      document.getElementById('meetingLogModal')?.classList.add('hidden');
+      cancelDeleteMeetingLog();
+    }
+
+    async function onMeetingLogCompanyChange() {
+      const sel = document.getElementById('meetingLogCompany');
+      const cid = sel ? sel.value : null;
+      resetMeetingLogForm();
+      try {
+        await loadMeetingLogsForCompany(cid, false);
+      } catch (err) {
+        console.error('[wonilpro] meeting logs load failed:', err);
+        showToast('미팅 기록을 불러오지 못했습니다.');
+      }
+    }
+
+    function loadMeetingLog(id) {
+      const log = meetingLogs.find(l => l.id === id);
+      if (!log) return;
+      meetingLogEditingId = log.id;
+      const d = meetingLogDateOnly(log.meeting_date) || todaySeoul();
+      const dateEl = document.getElementById('meetingLogDate'); if (dateEl) dateEl.value = d;
+      document.getElementById('meetingLogTitle').value = log.title || '';
+      document.getElementById('meetingLogAttendees').value = log.attendees || '';
+      document.getElementById('meetingLogBody').value = log.body || '';
+      const st = document.getElementById('meetingLogStatus');
+      if (st) {
+        let when = log.updated_at || log.created_at || '';
+        try { if (when) when = new Date(when).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }); } catch (e) { /* noop */ }
+        st.textContent = '저장된 기록 불러옴' + (when ? ' · 최종 저장 ' + when : '');
+      }
+      updateMeetingLogCount();
+      renderMeetingLogList();
+      try { document.getElementById('meetingLogBody').focus(); } catch (e) { /* noop */ }
+    }
+
+    function newMeetingLog() {
+      resetMeetingLogForm();
+      showToast('새 미팅 기록을 작성합니다.');
+      try { document.getElementById('meetingLogBody').focus(); } catch (e) { /* noop */ }
+    }
+
+    async function saveMeetingLog() {
+      if (!currentProfile || currentProfile.role !== 'admin') return;
+      if (meetingLogBusy) return;
+      if (!meetingLogCompanyId) { showToast('기업 데이터를 불러온 뒤 다시 시도해 주세요.'); return; }
+      const dateEl = document.getElementById('meetingLogDate');
+      const title = (document.getElementById('meetingLogTitle').value || '').trim();
+      const attendees = (document.getElementById('meetingLogAttendees').value || '').trim();
+      const body = document.getElementById('meetingLogBody').value || '';
+      if (!title && !attendees && !body.trim()) { showToast('기록할 내용을 입력해 주세요.'); return; }
+      const meeting_date = (dateEl && dateEl.value) ? dateEl.value : todaySeoul();
+      const nowIso = new Date().toISOString();
+      const payload = {
+        company_id: meetingLogCompanyId,
+        meeting_date,
+        title: title.slice(0, 200),
+        attendees: attendees.slice(0, 200),
+        body,
+        updated_at: nowIso
+      };
+      const editingId = meetingLogEditingId;
+      const newId = editingId || mlUuid();
+      meetingLogBusy = true;
+      const ok = await runWrite('기업 미팅 기록 저장', async () => {
+        if (editingId) {
+          const { error } = await sb.from('wonilpro_meeting_logs').update(payload).eq('id', editingId);
+          if (error) throw error;
+        } else {
+          const { error } = await sb.from('wonilpro_meeting_logs').insert(Object.assign({ id: newId }, payload));
+          if (error) throw error;
+        }
+      });
+      meetingLogBusy = false;
+      if (!ok) return;
+      meetingLogEditingId = newId;
+      try {
+        await loadMeetingLogsForCompany(meetingLogCompanyId, true);
+      } catch (err) {
+        console.error('[wonilpro] meeting logs reload failed:', err);
+      }
+      const saved = meetingLogs.find(l => l.id === newId);
+      const st = document.getElementById('meetingLogStatus');
+      if (st) {
+        let when = (saved && (saved.updated_at || saved.created_at)) || nowIso;
+        try { when = new Date(when).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }); } catch (e) { /* noop */ }
+        st.textContent = '저장됨 · ' + when;
+      }
+      renderMeetingLogList();
+      showToast('저장되었습니다.');
+    }
+
+    function askDeleteMeetingLog(id) {
+      const log = meetingLogs.find(l => l.id === id);
+      if (!log) return;
+      meetingLogDeleteTargetId = id;
+      const target = document.getElementById('meetingLogDeleteTarget');
+      if (target) target.textContent = (meetingLogDateOnly(log.meeting_date) || '날짜 없음') + ' · ' + (String(log.title || '').trim() || '제목 없는 기록');
+      document.getElementById('meetingLogDeleteModal')?.classList.remove('hidden');
+      setTimeout(() => { try { document.getElementById('meetingLogDeleteCancelBtn').focus(); } catch (e) { /* noop */ } }, 30);
+    }
+
+    function cancelDeleteMeetingLog() {
+      meetingLogDeleteTargetId = null;
+      document.getElementById('meetingLogDeleteModal')?.classList.add('hidden');
+    }
+
+    async function confirmDeleteMeetingLog() {
+      const id = meetingLogDeleteTargetId;
+      if (!id) return;
+      const ok = await runWrite('기업 미팅 기록 삭제', async () => {
+        const { error } = await sb.from('wonilpro_meeting_logs').delete().eq('id', id);
+        if (error) throw error;
+      });
+      if (!ok) return;
+      cancelDeleteMeetingLog();
+      if (meetingLogEditingId === id) resetMeetingLogForm();
+      try { await loadMeetingLogsForCompany(meetingLogCompanyId, true); } catch (err) { console.error('[wonilpro] meeting logs reload failed:', err); }
+      showToast('미팅 기록이 삭제되었습니다.');
+    }
+
+    function toggleMeetingLogSide() {
+      document.getElementById('meetingLogSide')?.classList.toggle('is-collapsed');
+    }
+
+    // 바깥(배경) 클릭으로 닫기
+    document.addEventListener('click', (ev) => {
+      const modal = document.getElementById('meetingLogModal');
+      if (modal && !modal.classList.contains('hidden') && ev.target === modal) closeMeetingLogModal();
+      const del = document.getElementById('meetingLogDeleteModal');
+      if (del && !del.classList.contains('hidden') && ev.target === del) cancelDeleteMeetingLog();
+    });
+
+    // Escape 키로 닫기
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape') return;
+      const del = document.getElementById('meetingLogDeleteModal');
+      if (del && !del.classList.contains('hidden')) { cancelDeleteMeetingLog(); return; }
+      if (isMeetingLogModalOpen()) closeMeetingLogModal();
+    });
 
     // =========================================================================
     // [초기화]
