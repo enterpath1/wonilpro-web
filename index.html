@@ -1874,7 +1874,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         </svg>
       </div>
     </div>
-      <div class="max-w-[1360px] mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex items-center gap-3.5">
           <div class="flex flex-col items-center justify-center leading-none shrink-0">
             <svg width="32" height="27" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -1923,64 +1923,64 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       </div>
     </header>
 
-    <div class="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
-      <!-- 좌측 칸: 비워 둠 (추후 내용 추가 예정) -->
-      <aside class="hidden lg:block lg:w-64 shrink-0" aria-hidden="true"></aside>
+    <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row items-stretch gap-6">
+      <!-- 좌측 칸: 빈 칸 유지 — 오른쪽 스피드 스캔 카드와 같은 톤의 테두리 박스(텍스트 없음). items-stretch로 카드 높이와 나란히 맞춤 -->
+      <aside class="hidden lg:block lg:w-64 shrink-0 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl" aria-hidden="true"></aside>
 
-      <!-- 메인 중앙: 스피드 스캔 전면 배치 -->
-      <main id="adminSpeedScanMain" class="flex-1 min-w-0">
-        <div class="w-full max-w-3xl mx-auto">
+      <!-- 메인 중앙: 스피드 스캔 전면 배치 (우측 컬럼 폭 전체·아래까지 넉넉하게 채움) -->
+      <main id="adminSpeedScanMain" class="flex-1 min-w-0 flex flex-col">
+        <div class="w-full flex-1 flex flex-col">
         <!-- 사각 테두리 박스: 스피드 스캔 (12문항 스텝-바이-스텝 위저드) -->
-        <div class="p-4 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-700 pb-2">
-            <h3 class="text-[14px] font-extrabold text-white tracking-wide flex items-center gap-1.5">
-              <span class="inline-block w-2 h-2 rounded-full bg-blue-400"></span>
+        <div class="flex-1 lg:min-h-[600px] p-5 sm:p-8 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl flex flex-col gap-5 sm:gap-6">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-4">
+            <h3 class="text-[17px] sm:text-[20px] font-extrabold text-white tracking-wide flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-400"></span>
               스피드 스캔
             </h3>
-            <span id="ssProgressBadge" class="px-2 py-0.5 rounded bg-slate-800 text-[#93C5FD] border border-slate-600 text-[10.5px] font-extrabold">1 / 12</span>
+            <span id="ssProgressBadge" class="px-3 py-1 rounded-md bg-slate-800 text-[#93C5FD] border border-slate-600 text-[12.5px] font-extrabold">1 / 12</span>
           </div>
 
-          <div class="space-y-1">
+          <div class="space-y-2">
             <input
               id="ssFileInput"
               type="file"
               accept=".txt,.md,.json,.csv"
               onchange="handleSSFile(event)"
-              class="block w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-slate-700 file:text-white hover:file:bg-slate-600 cursor-pointer bg-slate-800 border border-slate-600 rounded-lg p-1"
+              class="block w-full text-[13px] text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[13px] file:font-bold file:bg-slate-700 file:text-white hover:file:bg-slate-600 cursor-pointer bg-slate-800 border border-slate-600 rounded-lg p-1.5"
             />
-            <p id="ssFileInfo" class="text-[10.5px] text-slate-400 truncate">
+            <p id="ssFileInfo" class="text-[12px] text-slate-400 truncate">
               자료 파일 올리기 (.txt, .md, .json, .csv)
             </p>
             <button
               id="ssTemplateBtn"
               type="button"
               onclick="downloadSSUploadTemplate()"
-              class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[#93C5FD] text-[11px] font-bold transition cursor-pointer"
+              class="w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[#93C5FD] text-[13px] font-bold transition cursor-pointer"
             >양식 다운로드 (.txt)</button>
           </div>
 
-          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-600 space-y-2">
-            <div id="ssCurrentLabel" class="text-[11.5px] font-extrabold text-[#93C5FD]">1. 기업 기본</div>
-            <p id="ssCurrentQuestion" class="text-[12px] text-slate-200 leading-snug">기업명, 업종, 홈페이지 URL을 슬래시(/)로 구분해 입력하세요.</p>
+          <div class="flex-1 flex flex-col justify-center p-5 sm:p-7 rounded-2xl bg-slate-800/90 border border-slate-600 space-y-3 sm:space-y-4">
+            <div id="ssCurrentLabel" class="text-[13.5px] sm:text-[15px] font-extrabold text-[#93C5FD]">1. 기업 기본</div>
+            <p id="ssCurrentQuestion" class="text-[14.5px] sm:text-[16px] text-slate-200 leading-relaxed">기업명, 업종, 홈페이지 URL을 슬래시(/)로 구분해 입력하세요.</p>
             <input
               id="ssAnswerInput"
               type="text"
               onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitSSAnswer(); }"
               placeholder="답변 입력 후 Enter"
-              class="w-full rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-2 text-[12px] text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400"
+              class="w-full rounded-xl bg-slate-900 border border-slate-600 px-4 py-3.5 text-[14.5px] sm:text-[15.5px] text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400"
             />
-            <div class="flex gap-1.5">
-              <button type="button" onclick="submitSSAnswer()" class="flex-1 py-1.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[12px] font-extrabold transition cursor-pointer">
+            <div class="flex gap-2 pt-1">
+              <button type="button" onclick="submitSSAnswer()" class="flex-1 py-3 rounded-xl bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14px] sm:text-[15px] font-extrabold transition cursor-pointer">
                 답하기 (Enter)
               </button>
-              <button type="button" onclick="skipSSQuestion()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11.5px] font-bold transition cursor-pointer">
+              <button type="button" onclick="skipSSQuestion()" class="px-4 sm:px-5 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-[13px] sm:text-[14px] font-bold transition cursor-pointer">
                 건너뛰기
               </button>
             </div>
           </div>
 
-          <div class="flex gap-1.5">
-            <button type="button" onclick="openSSSummaryModal()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[12px] font-bold transition cursor-pointer">
+          <div class="flex gap-2">
+            <button type="button" onclick="openSSSummaryModal()" class="flex-1 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[14px] font-bold transition cursor-pointer">
               질문 보기
             </button>
             <button
@@ -1988,22 +1988,22 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               type="button"
               onclick="applySpeedScanAll()"
               disabled
-              class="flex-1 py-2 rounded-xl bg-slate-700 text-slate-400 text-[12px] font-extrabold transition cursor-not-allowed"
+              class="flex-1 py-3.5 rounded-xl bg-slate-700 text-slate-400 text-[14px] font-extrabold transition cursor-not-allowed"
             >
               확인 후 반영하기
             </button>
           </div>
 
-          <p id="ssStatusText" class="text-[11px] text-slate-400 min-h-[14px] leading-snug"></p>
+          <p id="ssStatusText" class="text-[12px] text-slate-400 min-h-[18px] leading-snug"></p>
 
           <!-- [추가] 미팅 & 기업 질문서 + 프린터 인쇄 버튼 (색칠된 하단 영역) -->
-          <div class="pt-2.5 border-t border-slate-700/80 flex items-center gap-1.5">
+          <div class="pt-4 border-t border-slate-700/80 flex items-center gap-2">
             <button
               type="button"
               onclick="openMeetingSheetModal()"
-              class="flex-1 py-2 px-2.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/50 text-white text-[12px] font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer"
+              class="flex-1 py-3.5 px-3 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/50 text-white text-[14px] sm:text-[15px] font-extrabold transition flex items-center justify-center gap-2 cursor-pointer"
             >
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               <span>미팅&amp;기업 질문서</span>
@@ -2013,9 +2013,9 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               onclick="printMeetingSheet()"
               title="질문서 인쇄 / PDF 저장"
               aria-label="미팅 및 기업 질문서 인쇄"
-              class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-500 hover:border-blue-400 text-slate-100 transition cursor-pointer shrink-0"
+              class="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-500 hover:border-blue-400 text-slate-100 transition cursor-pointer shrink-0"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4a1 1 0 011-1h10a1 1 0 011 1v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6a1 1 0 01-1 1H7a1 1 0 01-1-1v-6z" />
               </svg>
             </button>
@@ -5156,10 +5156,10 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         input.placeholder = "최종 버튼을 누르면 각 란에 반영됩니다.";
         if (finalBtn) {
           finalBtn.disabled = false;
-          finalBtn.className = "flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[12px] font-extrabold transition shadow-md cursor-pointer";
+          finalBtn.className = "flex-1 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[14px] font-extrabold transition shadow-md cursor-pointer";
         }
         if (statusEl) {
-          statusEl.className = "text-[11px] text-amber-300 min-h-[14px] leading-snug";
+          statusEl.className = "text-[12px] text-amber-300 min-h-[18px] leading-snug";
           statusEl.textContent = "대기 중: '확인 후 반영하기'를 눌러야 적용됩니다.";
         }
         return;
@@ -5175,10 +5175,10 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
       if (finalBtn) {
         finalBtn.disabled = true;
-        finalBtn.className = "flex-1 py-2 rounded-xl bg-slate-700 text-slate-400 text-[12px] font-extrabold transition cursor-not-allowed";
+        finalBtn.className = "flex-1 py-3.5 rounded-xl bg-slate-700 text-slate-400 text-[14px] font-extrabold transition cursor-not-allowed";
       }
       if (statusEl) {
-        statusEl.className = "text-[11px] text-slate-400 min-h-[14px] leading-snug";
+        statusEl.className = "text-[12px] text-slate-400 min-h-[18px] leading-snug";
         statusEl.textContent = "답변은 관리자 계정 초안으로 서버에 자동 저장됩니다.";
       }
     }
@@ -5689,7 +5689,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       const updatedName = (companies[adminCompanyId] && companies[adminCompanyId].name) || "";
       const statusEl = document.getElementById("ssStatusText");
       if (statusEl) {
-        statusEl.className = "text-[11px] text-emerald-400 min-h-[14px] leading-snug";
+        statusEl.className = "text-[12px] text-emerald-400 min-h-[18px] leading-snug";
         statusEl.textContent = `반영 완료! [${updatedName}]에 ${appliedCount}개 항목이 업데이트되었습니다.`;
       }
       showToast(`[스피드 스캔] ${updatedName} 데이터에 ${appliedCount}개 항목이 최종 반영되었습니다.`);
