@@ -2294,7 +2294,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           </span>
           <h3 class="text-[17px] font-extrabold text-white tracking-tight leading-snug">블라인드 회사 처리</h3>
         </div>
-        <p class="mt-3 text-[12px] text-slate-400 leading-relaxed">체크한 회사는 검토 포털 카드가 흐려지며 <strong class="text-amber-300">보안 블라인드 중</strong>으로 표시됩니다.</p>
+        <p class="mt-3 text-[12px] text-slate-400 leading-relaxed">체크한 회사는 검토 포털 카드가 흐려지며 <strong class="text-amber-300">보안 블라인드 처리 중</strong>으로 표시됩니다.</p>
         <ul id="adminBlindList" class="mt-3 space-y-1.5"></ul>
         <p id="adminBlindEmpty" class="hidden mt-3 text-[12.5px] text-slate-400">등록된 회사가 없습니다.</p>
       </aside>
@@ -3416,7 +3416,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         return;
       }
       const blindedSelected = comp.isBlinded === true;
-      const shownName = blindedSelected ? '보안 블라인드 중' : comp.name;
+      const shownName = blindedSelected ? '보안 블라인드 처리 중' : comp.name;
       document.getElementById('headerCompanyBadge').textContent = shownName;
       if (badgeM) badgeM.textContent = shownName;
       document.getElementById('selectedCompanyText').textContent = shownName;
@@ -3495,8 +3495,8 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="company-card-link text-[13px] font-extrabold text-[#1d4ed8] hover:underline whitespace-nowrap">${esc(c.website)} ↗</a>`
           : "";
         const blindOverlay = blinded
-          ? `<div class="company-card-blind-overlay" role="note" aria-label="보안 블라인드 중">
-              <span class="company-card-blind-badge"><span aria-hidden="true">🔒</span> 보안 블라인드 중</span>
+          ? `<div class="company-card-blind-overlay" role="note" aria-label="보안 블라인드 처리 중">
+              <span class="company-card-blind-badge"><span aria-hidden="true">🔒</span> 보안 블라인드 처리 중</span>
             </div>`
           : "";
         return `
@@ -3960,7 +3960,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           if (el) el.innerHTML = notice;
         });
         const scn = document.getElementById('strategyCompanyName');
-        if (scn) scn.textContent = '보안 블라인드 중';
+        if (scn) scn.textContent = '보안 블라인드 처리 중';
         ['strategyStructure', 'strategyRevenue', 'strategyGrowth'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.textContent = '보안 블라인드 처리된 기업입니다.';
