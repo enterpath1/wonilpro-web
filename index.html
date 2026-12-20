@@ -1965,54 +1965,44 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             <p id="ssFileInfo" class="text-[12px] text-slate-400 truncate">
               자료 파일 올리기 (.txt, .md, .json, .csv)
             </p>
-            <button
-              id="ssTemplateBtn"
-              type="button"
-              onclick="downloadSSUploadTemplate()"
-              class="w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[#93C5FD] text-[13px] font-bold transition cursor-pointer"
-            >양식 다운로드 (.txt)</button>
           </div>
 
           <div class="flex-1 flex flex-col justify-center p-5 sm:p-7 rounded-2xl bg-slate-800/90 border border-slate-600 space-y-4 sm:space-y-6">
             <div id="ssCurrentLabel" class="text-[15px] sm:text-[17px] font-extrabold text-[#93C5FD]">1. 기업 기본</div>
-            <div class="flex gap-2 sm:gap-3">
-              <button type="button" onclick="openSSSummaryModal()" class="flex-1 py-4 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-500 text-slate-100 text-[14px] sm:text-[16px] font-extrabold transition cursor-pointer">
+            <div class="flex">
+              <button type="button" onclick="openSSSummaryModal()" class="w-full py-4 sm:py-5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-500 text-slate-100 text-[15px] sm:text-[17px] font-extrabold transition cursor-pointer">
                 질문 보기
               </button>
-              <button type="button" onclick="confirmApplySpeedScan()" class="flex-1 py-4 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[14px] sm:text-[16px] font-extrabold transition shadow-md cursor-pointer">
-                확인 후 반영하기
-              </button>
             </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="openMeetingSheetModal()"
+            class="flex-1 py-3.5 px-3 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/50 text-white text-[14px] sm:text-[15px] font-extrabold transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>미팅&amp;기업 질문서</span>
+          </button>
+          <button
+            type="button"
+            onclick="printMeetingSheet()"
+            title="질문서 인쇄 / PDF 저장"
+            aria-label="미팅 및 기업 질문서 인쇄"
+            class="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-500 hover:border-blue-400 text-slate-100 transition cursor-pointer shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4a1 1 0 011-1h10a1 1 0 011 1v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6a1 1 0 01-1 1H7a1 1 0 01-1-1v-6z" />
+            </svg>
+          </button>
+        </div>
           </div>
 
 
 
           <p id="ssStatusText" class="text-[12px] text-slate-400 min-h-[18px] leading-snug"></p>
 
-          <!-- [추가] 미팅 & 기업 질문서 + 프린터 인쇄 버튼 (색칠된 하단 영역) -->
-          <div class="pt-4 border-t border-slate-700/80 flex items-center gap-2">
-            <button
-              type="button"
-              onclick="openMeetingSheetModal()"
-              class="flex-1 py-3.5 px-3 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/50 text-white text-[14px] sm:text-[15px] font-extrabold transition flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <span>미팅&amp;기업 질문서</span>
-            </button>
-            <button
-              type="button"
-              onclick="printMeetingSheet()"
-              title="질문서 인쇄 / PDF 저장"
-              aria-label="미팅 및 기업 질문서 인쇄"
-              class="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-500 hover:border-blue-400 text-slate-100 transition cursor-pointer shrink-0"
-            >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4a1 1 0 011-1h10a1 1 0 011 1v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6a1 1 0 01-1 1H7a1 1 0 01-1-1v-6z" />
-              </svg>
-            </button>
-          </div>
         </div>
         </div>
       </main>
@@ -2023,26 +2013,26 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
   </div>
 
   <!-- 스피드 스캔 '질문 보기' 모달 -->
-  <div id="ssSummaryModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-2xl bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700">
-        <div>
-          <h3 id="ssModalTitle" class="text-[17px] font-extrabold text-white"></h3>
-          <p class="text-[12.5px] text-slate-400 mt-0.5">업로드한 파일에서 자동 추출된 항목(초록)과 자료가 부족한 항목(주황)을 확인하고, 빈 칸을 채워 보완한 뒤 아래 최종 버튼을 눌러야 반영됩니다.</p>
+  <div id="ssSummaryModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-6xl bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between gap-3 px-5 sm:px-8 py-4 sm:py-5 border-b border-slate-700">
+        <div class="min-w-0">
+          <h3 id="ssModalTitle" class="text-[19px] sm:text-[22px] font-extrabold text-white"></h3>
+          <p class="text-[13px] sm:text-[14px] text-slate-400 mt-1 leading-relaxed">업로드한 파일에서 자동 추출된 항목(초록)과 자료가 부족한 항목(주황)을 확인하고, 빈 칸을 채워 보완한 뒤 아래 최종 버튼을 눌러야 반영됩니다.</p>
         </div>
-        <button type="button" onclick="closeSSSummaryModal()" class="text-slate-400 hover:text-white text-[20px] font-bold px-2 cursor-pointer">✕</button>
+        <button type="button" onclick="closeSSSummaryModal()" class="shrink-0 text-slate-400 hover:text-white text-[24px] leading-none font-bold px-2.5 py-1 cursor-pointer" aria-label="질문 보기 모달 닫기">✕</button>
       </div>
-      <div id="ssSummaryHeader" class="px-5 pt-4 text-[13px]"></div>
-      <div id="ssSummaryList" class="p-5 pt-3 overflow-y-auto space-y-3 text-[13px]"></div>
-      <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-950/70 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onclick="resetSSQuestions()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 text-[12.5px] font-bold cursor-pointer">
+      <div id="ssSummaryHeader" class="px-5 sm:px-8 pt-4 sm:pt-5 text-[14px]"></div>
+      <div id="ssSummaryList" class="px-5 sm:px-8 py-4 overflow-y-auto grid grid-cols-1 lg:grid-cols-2 gap-4 items-start text-[14.5px]"></div>
+      <div class="px-5 sm:px-8 py-4 border-t border-slate-700 bg-slate-950/70 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onclick="resetSSQuestions()" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 text-[13px] sm:text-[13.5px] font-bold cursor-pointer">
           질문 처음부터 초기화
         </button>
-        <div class="flex gap-2">
-          <button type="button" onclick="closeSSSummaryModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[12.5px] font-bold cursor-pointer">
+        <div class="flex gap-2.5">
+          <button type="button" onclick="closeSSSummaryModal()" class="px-5 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[13.5px] sm:text-[14px] font-bold cursor-pointer">
             닫기
           </button>
-          <button type="button" onclick="confirmApplySpeedScan()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[12.5px] font-extrabold shadow-md cursor-pointer">
+          <button type="button" onclick="confirmApplySpeedScan()" class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[13.5px] sm:text-[14px] font-extrabold shadow-md cursor-pointer">
             확인 후 반영하기
           </button>
         </div>
@@ -2197,7 +2187,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     </div>
   </div>
 
-  <!-- [추가] 공식 자료실 문서 열람 모달 (비공개 Storage Signed URL PDF 뷰어) -->
+  <!-- [추가] 공식 자료실 문서 열람 모달 (비공개 Storage Signed URL PDF 뷰어 · 열람 전용) -->
   <div id="docViewerModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5">
     <div class="w-full max-w-5xl bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[92vh] max-h-[92vh]">
       <div class="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-700">
@@ -2209,12 +2199,11 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       </div>
       <div class="px-4 sm:px-5 py-2.5 border-b border-slate-800 bg-slate-950/70 flex flex-wrap items-center gap-2">
         <a id="docViewerNewTab" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[12.5px] font-extrabold cursor-pointer">새 창에서 열기 ↗</a>
-        <a id="docViewerDownload" href="#" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[12.5px] font-extrabold cursor-pointer">다운로드</a>
-        <span class="text-[11.5px] text-slate-400 leading-snug">모바일에서는 PDF가 화면 안에서 보이지 않을 수 있습니다. 이 경우 <strong class="text-slate-200">새 창에서 열기</strong>를 눌러 주세요.</span>
+        <span class="text-[11.5px] text-slate-400 leading-snug">열람 전용 문서입니다. 다운로드·저장은 제공되지 않습니다. 모바일에서 PDF가 화면 안에 보이지 않으면 <strong class="text-slate-200">새 창에서 열기</strong>를 눌러 열람해 주세요.</span>
       </div>
-      <div class="flex-1 bg-slate-950 min-h-0 relative">
+      <div class="flex-1 bg-slate-950 min-h-0 relative" oncontextmenu="return false;">
         <div id="docViewerLoading" class="absolute inset-0 flex items-center justify-center text-slate-300 text-[14px] font-bold">문서를 불러오는 중...</div>
-        <iframe id="docViewerFrame" title="공식 자료실 문서 뷰어" class="w-full h-full border-0 bg-white relative z-10"></iframe>
+        <iframe id="docViewerFrame" title="공식 자료실 문서 뷰어" oncontextmenu="return false;" class="w-full h-full border-0 bg-white relative z-10"></iframe>
       </div>
     </div>
   </div>
@@ -3194,10 +3183,16 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       if (f) { f.onload = null; f.src = 'about:blank'; }
       const nt = document.getElementById('docViewerNewTab');
       if (nt) nt.setAttribute('href', '#');
-      const dl = document.getElementById('docViewerDownload');
-      if (dl) dl.setAttribute('href', '#');
       const ld = document.getElementById('docViewerLoading');
       if (ld) ld.classList.add('hidden');
+    }
+
+    // 문서 열람 전용: PDF 뷰어 기본 툴바(다운로드·인쇄) 숨김 파라미터를 붙인다 (다운로드 링크·버튼 없음)
+    const DOC_VIEW_ONLY_HASH = '#toolbar=0&navpanes=0&scrollbar=1';
+    function docViewOnlyUrl(u) {
+      const s = String(u || '');
+      if (!s) return '';
+      return s.split('#')[0] + DOC_VIEW_ONLY_HASH;
     }
 
     async function openDocViewer(idx) {
@@ -3217,7 +3212,6 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       const frame = document.getElementById('docViewerFrame');
       const loading = document.getElementById('docViewerLoading');
       const newTab = document.getElementById('docViewerNewTab');
-      const dl = document.getElementById('docViewerDownload');
       if (!modal || !frame) return;
       if (titleEl) titleEl.textContent = d.title || '';
       if (metaEl) metaEl.innerHTML = `<span class="px-2 py-0.5 rounded bg-[#EFF6FF] text-[#1d4ed8] text-[11.5px] font-extrabold">${esc(d.category || '기타')}</span>${docSourceBadge(d)}<span class="text-[11.5px] text-slate-400 font-semibold">${esc(d.date || '')}</span>`;
@@ -3226,24 +3220,19 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       frame.src = 'about:blank';
       if (loading) { loading.textContent = '문서를 불러오는 중...'; loading.classList.remove('hidden'); }
       if (newTab) newTab.setAttribute('href', '#');
-      if (dl) dl.setAttribute('href', '#');
       try {
-        const fileName = String(d.storagePath).split('/').pop() || 'document.pdf';
         const results = await Promise.all([
-          sb.storage.from(DOC_BUCKET).createSignedUrl(d.storagePath, 300),
-          sb.storage.from(DOC_BUCKET).createSignedUrl(d.storagePath, 300, { download: fileName })
+          sb.storage.from(DOC_BUCKET).createSignedUrl(d.storagePath, 300)
         ]);
         if (token !== docViewerToken) return;
         const viewRes = results[0];
-        const dlRes = results[1];
         if (!viewRes || viewRes.error) throw (viewRes && viewRes.error) || new Error('signed url error');
         const viewUrl = signedUrlAbsolute(viewRes.data && viewRes.data.signedUrl);
         if (!viewUrl) throw new Error('signed url missing');
+        const viewOnlyUrl = docViewOnlyUrl(viewUrl);
         frame.onload = () => { if (token === docViewerToken && loading) loading.classList.add('hidden'); };
-        frame.src = viewUrl;
-        if (newTab) newTab.setAttribute('href', viewUrl);
-        const dlUrl = (dlRes && !dlRes.error && dlRes.data && dlRes.data.signedUrl) ? signedUrlAbsolute(dlRes.data.signedUrl) : viewUrl;
-        if (dl) dl.setAttribute('href', dlUrl || viewUrl);
+        frame.src = viewOnlyUrl;
+        if (newTab) newTab.setAttribute('href', viewOnlyUrl);
         setTimeout(() => { if (token === docViewerToken && loading) loading.classList.add('hidden'); }, 2500);
       } catch (err) {
         if (token !== docViewerToken) return;
@@ -5265,20 +5254,20 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       const fileLabel = ssFileName ? esc(ssFileName) : "업로드된 파일 없음";
       const banner = missing.length
         ? `
-          <div id="ssShortageBanner" class="p-3.5 rounded-xl bg-amber-500/15 border-2 border-amber-400/70 space-y-2">
-            <div class="text-[14px] font-extrabold text-amber-300">⚠️ 자료가 부족합니다 (${missing.length}개 항목 미확인)</div>
+          <div id="ssShortageBanner" class="p-4 rounded-xl bg-amber-500/15 border-2 border-amber-400/70 space-y-2.5">
+            <div class="text-[15px] font-extrabold text-amber-300">⚠️ 자료가 부족합니다 (${missing.length}개 항목 미확인)</div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-[12px] font-bold text-amber-200">부족한 항목:</span>
-              ${missing.map(m => `<span class="ss-missing-chip px-2 py-0.5 rounded-md bg-amber-500/25 border border-amber-400/60 text-amber-100 text-[11.5px] font-extrabold">${esc(m.short)}</span>`).join("")}
+              <span class="text-[13px] font-bold text-amber-200">부족한 항목:</span>
+              ${missing.map(m => `<span class="ss-missing-chip px-2.5 py-0.5 rounded-md bg-amber-500/25 border border-amber-400/60 text-amber-100 text-[12.5px] font-extrabold">${esc(m.short)}</span>`).join("")}
             </div>
-            <p class="text-[11.5px] text-amber-100/90 leading-snug">아래 빈 칸을 직접 채우거나 보완된 파일을 다시 올리세요. 그대로 '확인 후 반영하기'를 누르면 추출된 항목만 홈페이지에 반영되고 빈 항목은 기존 값이 유지됩니다.</p>
+            <p class="text-[13px] text-amber-100/90 leading-relaxed">아래 빈 칸을 직접 채우거나 보완된 파일을 다시 올리세요. 그대로 '확인 후 반영하기'를 누르면 추출된 항목만 홈페이지에 반영되고 빈 항목은 기존 값이 유지됩니다.</p>
           </div>`
-        : `<div id="ssCompleteBanner" class="p-3.5 rounded-xl bg-emerald-500/15 border-2 border-emerald-400/70 text-[14px] font-extrabold text-emerald-300">✅ 모든 항목이 정상 추출되었습니다!</div>`;
+        : `<div id="ssCompleteBanner" class="p-4 rounded-xl bg-emerald-500/15 border-2 border-emerald-400/70 text-[15px] font-extrabold text-emerald-300">✅ 모든 항목이 정상 추출되었습니다!</div>`;
       return `
         <div class="p-4 rounded-xl bg-slate-800 border border-slate-600 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-[12.5px] font-bold text-slate-200 truncate">📄 ${esc(fileLabel)}</div>
-            <span id="ssAutoCountBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[12px] font-extrabold">자동 추출: ${filledCount} / ${SS_QUESTIONS.length}개 항목</span>
+            <div class="text-[13.5px] font-bold text-slate-200 truncate">📄 ${esc(fileLabel)}</div>
+            <span id="ssAutoCountBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[13px] font-extrabold">자동 추출: ${filledCount} / ${SS_QUESTIONS.length}개 항목</span>
           </div>
           ${banner}
         </div>`;
@@ -5292,13 +5281,13 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       document.querySelectorAll("#ssSummaryList .ss-item-card").forEach(card => {
         const key = card.getAttribute("data-ss-key");
         const filled = ssIsFilled(key);
-        card.className = "ss-item-card p-3.5 rounded-xl space-y-1.5 " + (filled
+        card.className = "ss-item-card p-4 sm:p-5 rounded-xl space-y-2.5 " + (filled
           ? "bg-slate-800/80 border border-slate-700"
           : "bg-amber-950/40 border-2 border-amber-500/60");
         const badge = card.querySelector(".ss-item-status");
         if (badge) {
           badge.textContent = filled ? "✅ 추출됨" : "⚠️ 자료 부족";
-          badge.className = "ss-item-status px-2 py-0.5 rounded-md text-[11px] font-extrabold " + (filled
+          badge.className = "ss-item-status px-2 py-0.5 rounded-md text-[12px] font-extrabold " + (filled
             ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
             : "bg-amber-500/20 border border-amber-400/60 text-amber-300");
         }
@@ -5313,20 +5302,20 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         const val = ssAnswers[item.key] || "";
         const filled = !!String(val).trim();
         return `
-        <div class="ss-item-card p-3.5 rounded-xl space-y-1.5 ${filled ? "bg-slate-800/80 border border-slate-700" : "bg-amber-950/40 border-2 border-amber-500/60"}" data-ss-key="${esc(item.key)}">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-extrabold text-[#93C5FD]">${esc(item.label)}</span>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span class="ss-item-status px-2 py-0.5 rounded-md text-[11px] font-extrabold ${filled ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300" : "bg-amber-500/20 border border-amber-400/60 text-amber-300"}">${filled ? "✅ 추출됨" : "⚠️ 자료 부족"}</span>
-              <button type="button" onclick="jumpToSS(${idx})" class="text-[11.5px] text-slate-300 hover:text-white underline cursor-pointer">이 질문으로 이동</button>
+        <div class="ss-item-card p-4 sm:p-5 rounded-xl space-y-2.5 ${filled ? "bg-slate-800/80 border border-slate-700" : "bg-amber-950/40 border-2 border-amber-500/60"}" data-ss-key="${esc(item.key)}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold text-[#93C5FD] text-[15px] leading-snug">${esc(item.label)}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="ss-item-status px-2 py-0.5 rounded-md text-[12px] font-extrabold ${filled ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300" : "bg-amber-500/20 border border-amber-400/60 text-amber-300"}">${filled ? "✅ 추출됨" : "⚠️ 자료 부족"}</span>
+              <button type="button" onclick="jumpToSS(${idx})" class="text-[12.5px] text-slate-300 hover:text-white underline cursor-pointer">이 질문으로 이동</button>
             </div>
           </div>
-          <div class="text-slate-300 text-[12px]">${esc(item.q)}</div>
+          <div class="text-slate-300 text-[14px] leading-relaxed">${esc(item.q)}</div>
           <textarea
-            rows="2"
+            rows="3"
             oninput="onSSModalInput('${esc(item.key)}', this.value)"
             placeholder="미입력 (비워두면 기존 값 유지)"
-            class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-white text-[12.5px] placeholder:text-slate-500 focus:outline-none focus:border-blue-400 resize-y"
+            class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3.5 py-2.5 text-white text-[14.5px] leading-relaxed placeholder:text-slate-500 focus:outline-none focus:border-blue-400 resize-y"
           >${esc(val)}</textarea>
         </div>
       `;
