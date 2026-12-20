@@ -2499,40 +2499,51 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
           <div class="flex-1 flex flex-col justify-center p-5 sm:p-7 rounded-2xl bg-slate-800/90 border border-slate-600 space-y-4 sm:space-y-6">
             <div id="ssCurrentLabel" class="text-[15px] sm:text-[17px] font-extrabold text-[#93C5FD]">1. 기업 기본</div>
-            <div class="flex">
-              <button type="button" onclick="openSSSummaryModal()" class="w-full py-4 sm:py-5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-500 text-slate-100 text-[15px] sm:text-[17px] font-extrabold transition cursor-pointer">
+            <div class="grid grid-cols-[40px_minmax(0,1fr)_40px] sm:grid-cols-[50px_minmax(0,1fr)_50px] items-center gap-2">
+              <button type="button" onclick="openSSSummaryModal()" class="col-start-2 min-w-0 py-4 sm:py-5 px-2 sm:px-4 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-500 text-slate-100 text-[15px] sm:text-[17px] font-extrabold transition cursor-pointer">
                 질문 보기
               </button>
             </div>
             <!-- 23) 📝 기업 미팅 기록서 버튼: 질문 보기 바로 아래 · 미팅&기업 질문서 바로 위 -->
-            <div class="flex">
-              <button type="button" id="openMeetingLogBtn" onclick="openMeetingLogModal()" class="w-full py-4 sm:py-5 px-4 rounded-xl bg-blue-600/90 hover:bg-blue-500 border border-blue-400/50 text-white text-[15px] sm:text-[17px] font-extrabold transition cursor-pointer">
+            <div class="grid grid-cols-[40px_minmax(0,1fr)_40px] sm:grid-cols-[50px_minmax(0,1fr)_50px] items-center gap-2">
+              <button type="button" id="openMeetingLogBtn" onclick="openMeetingLogModal()" class="col-start-2 min-w-0 py-4 sm:py-5 px-2 sm:px-4 rounded-xl bg-blue-600/90 hover:bg-blue-500 border border-blue-400/50 text-white text-[15px] sm:text-[17px] font-extrabold transition cursor-pointer">
                 📝 기업 미팅 기록서
               </button>
             </div>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            onclick="openMeetingSheetModal()"
-            class="flex-1 py-3.5 px-3 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/50 text-white text-[14px] sm:text-[15px] font-extrabold transition flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <span>미팅&amp;기업 질문서</span>
-          </button>
-          <button
-            type="button"
-            onclick="printMeetingSheet()"
-            title="질문서 인쇄 / PDF 저장"
-            aria-label="미팅 및 기업 질문서 인쇄"
-            class="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-500 hover:border-blue-400 text-slate-100 transition cursor-pointer shrink-0"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4a1 1 0 011-1h10a1 1 0 011 1v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6a1 1 0 01-1 1H7a1 1 0 01-1-1v-6z" />
-            </svg>
-          </button>
-        </div>
+            <div class="grid grid-cols-[40px_minmax(0,1fr)_40px] sm:grid-cols-[50px_minmax(0,1fr)_50px] items-center gap-2">
+              <button
+                type="button"
+                onclick="openMeetingSheetModal()"
+                class="col-start-2 min-w-0 py-4 sm:py-5 px-2 sm:px-4 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/50 text-white text-[15px] sm:text-[17px] font-extrabold transition flex items-center justify-center cursor-pointer"
+              >
+                <span class="relative inline-flex items-center">
+                  <svg class="hidden sm:block absolute right-full top-1/2 -translate-y-1/2 mr-2 w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span>미팅&amp;기업 질문서</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onclick="printMeetingSheet()"
+                title="질문서 인쇄 / PDF 저장"
+                aria-label="미팅 및 기업 질문서 인쇄"
+                class="col-start-3 w-10 h-10 sm:w-[50px] sm:h-[50px] inline-flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-500 hover:border-blue-400 text-slate-100 transition cursor-pointer shrink-0"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4a1 1 0 011-1h10a1 1 0 011 1v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6a1 1 0 01-1 1H7a1 1 0 01-1-1v-6z" />
+                </svg>
+              </button>
+            </div>
+            <!-- 26-1) 4번째 줄: ID 발급하기 — 헤더 계정 발급·관리와 같은 모달(#adminAccountModal) 열기 -->
+            <div class="grid grid-cols-[40px_minmax(0,1fr)_40px] sm:grid-cols-[50px_minmax(0,1fr)_50px] items-center gap-2">
+              <button
+                type="button"
+                id="ssAccountIssueBtn"
+                onclick="openAdminAccountManager()"
+                class="col-start-2 min-w-0 py-4 sm:py-5 px-2 sm:px-4 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-500 text-slate-100 text-[15px] sm:text-[17px] font-extrabold transition cursor-pointer"
+              >👤 ID 발급하기</button>
+            </div>
           </div>
 
 
