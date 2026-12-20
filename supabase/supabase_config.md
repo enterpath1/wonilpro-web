@@ -18,7 +18,7 @@
 | 테이블 | 용도 | anon(비로그인) | viewer(검토자) | admin(관리자) |
 |---|---|---|---|---|
 | `wonilpro_profiles` | 계정 권한(`admin`/`viewer`), 상태(`active`/`suspended`) | 차단 | 본인 행만 SELECT | 전체 CRUD |
-| `wonilpro_companies` | 검토 대상 기업 기본·레이더·조직구조·전략·단위경제성·자금사용처·재무지표·차트 | 차단 | SELECT | 전체 CRUD |
+| `wonilpro_companies` | 검토 대상 기업 기본·레이더·조직구조·전략·단위경제성·자금사용처·재무지표·차트·블라인드(`is_blinded`) | 차단 | SELECT | 전체 CRUD |
 | `wonilpro_org_roles` | 조직도 인원 목록 | 차단 | SELECT | 전체 CRUD |
 | `wonilpro_risks` | 핵심 리스크 목록 | 차단 | SELECT | 전체 CRUD |
 | `wonilpro_questions` | 실사 Q&A | 차단 | SELECT + **미답변 질문 INSERT만** | 전체 CRUD |
@@ -83,6 +83,10 @@ curl -s "https://xittyrsqdfuafomavxry.supabase.co/rest/v1/wonilpro_companies?sel
 - 로그인 후 데이터는 DB에서만 조회하며, 브라우저에는 내부 데이터를 `localStorage`에 저장하지 않습니다.
   (세션 토큰은 Supabase SDK의 공식 세션 관리가 자체 저장합니다.)
 - 관리자 저장은 즉시 DB에 반영되고, 열려 있는 다른 화면은 20초 주기 + 탭 복귀 시 자동 동기화됩니다.
+- **블라인드 회사 처리(2026-12-20)**: `wonilpro_companies.is_blinded boolean not null default false`.
+  어드민 대시보드 좌측 `블라인드 회사 처리` 박스에서 회사를 체크하면 `update({ is_blinded: true }).eq('id', ...)`(관리자 RLS만 허용)가 즉시 저장되고,
+  검토 포털에서는 해당 기업 카드가 흐려지며(blur) 그 위에 `🔒 보안 블라인드 중` 오버레이가 표시됩니다. 체크 해제 시 즉시 원상 복구됩니다.
+  블라인드된 기업은 카드 클릭 시 `보안 블라인드 처리된 기업입니다.` 안내만 뜨고(상세 진입 차단), 레이더 비교·상세 탭에서도 제외/가려집니다.
 - 세션이 만료되거나 401/403 응답이 오면 즉시 안내 후 로그인 화면으로 돌아갑니다.
 
 ## 5. GitHub Pages / 도메인 배포 절차 (아직 실행하지 않음)

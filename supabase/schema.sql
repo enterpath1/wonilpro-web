@@ -65,10 +65,15 @@ create table if not exists public.wonilpro_companies (
   fin_metrics    jsonb not null default '{}'::jsonb,            -- { bep, runway, targetMargin }
   revenue_chart  jsonb not null default '{}'::jsonb,            -- { years:[3], revenue:[3], profit:[3] }
   cashflow_chart jsonb not null default '{}'::jsonb,            -- { quarters:[8], best:[8], base:[8], worst:[8] }
+  is_blinded     boolean not null default false,                 -- true = 검토 포털 카드 '보안 블라인드 중' 처리(관리자 전용 변경)
   sort_order     integer not null default 0,
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now()
 );
+
+-- 기존 설치용 마이그레이션(2026-12-20): 블라인드 회사 처리 컬럼
+--   true 이면 검토 포털의 기업 카드가 흐려지고 '보안 블라인드 중' 오버레이가 표시됩니다(관리자 대시보드 좌측 체크박스로 변경).
+alter table public.wonilpro_companies add column if not exists is_blinded boolean not null default false;
 
 drop trigger if exists wonilpro_companies_touch on public.wonilpro_companies;
 create trigger wonilpro_companies_touch

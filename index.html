@@ -568,6 +568,133 @@
     }
   </style>
 
+  <!-- ── 블라인드 회사 처리: 관리자 좌측 체크 패널 + 포털 기업 카드 블라인드 ──
+       (is_blinded=true 인 회사 카드만 흐려지고 '보안 블라인드 중' 오버레이가 뜬다) -->
+  <style id="blind-company-css">
+    /* 관리자 좌측 패널 — 회사별 체크박스(터치 영역 44px 이상) */
+    .admin-blind-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background-color: rgba(30, 41, 59, 0.55);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .admin-blind-item:hover { border-color: #64748b; background-color: rgba(51, 65, 85, 0.55); }
+    .admin-blind-item.is-blinded {
+      border-color: rgba(251, 191, 36, 0.75);
+      background-color: rgba(120, 53, 15, 0.35);
+    }
+    .admin-blind-checkbox {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 0 0 auto;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #64748b;
+      background-color: #0f172a;
+      cursor: pointer;
+      position: relative;
+      margin: 0;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .admin-blind-checkbox:checked { background-color: #f59e0b; border-color: #fbbf24; }
+    .admin-blind-checkbox:checked::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 2px;
+      width: 6px;
+      height: 11px;
+      border: solid #0b1120;
+      border-width: 0 2.5px 2.5px 0;
+      transform: rotate(45deg);
+    }
+    .admin-blind-checkbox:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+    .admin-blind-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .admin-blind-item.is-blinded .admin-blind-name { color: #fde68a; }
+    .admin-blind-badge {
+      flex: 0 0 auto;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background-color: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      color: #fcd34d;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .admin-blind-badge.hidden { display: none; }
+
+    /* 포털 기업 카드 — 블라인드 처리 */
+    .company-card-blur {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .company-card-blinded { cursor: not-allowed; }
+    .company-card-blinded:hover { transform: none; }
+    .company-card-blinded .company-card-blur {
+      filter: blur(8px);
+      transform: scale(1.05);
+      pointer-events: none;
+      user-select: none;
+    }
+    #mainPortal .company-card.company-card-blinded .company-card-bg-image {
+      filter: blur(10px) !important;
+      transform: scale(1.08) !important;
+    }
+    .company-card-blind-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background-color: rgba(2, 6, 23, 0.55);
+      pointer-events: none;
+    }
+    .company-card-blind-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background-color: rgba(15, 23, 42, 0.82);
+      border: 1.5px solid rgba(251, 191, 36, 0.8);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+    }
+    html.dark-mode .company-card-blind-overlay { background-color: rgba(2, 6, 23, 0.62); }
+    html.dark-mode .company-card-blind-badge { background-color: rgba(15, 23, 42, 0.9); }
+    @media (max-width: 420px) {
+      .company-card-blind-badge { font-size: 14px; padding: 10px 14px; }
+    }
+  </style>
+
   <style id="wonil-mobile-header-css">
 /* =====================================================================
    모바일 헤더 (lg 미만, < 1024px) — 한 줄 압축 + ☰ 드로어 메뉴
@@ -1924,8 +2051,18 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     </header>
 
     <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row items-stretch gap-6">
-      <!-- 좌측 칸: 빈 칸 유지 — 오른쪽 스피드 스캔 카드와 같은 톤의 테두리 박스(텍스트 없음). items-stretch로 카드 높이와 나란히 맞춤 -->
-      <aside class="hidden lg:block lg:w-64 shrink-0 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl" aria-hidden="true"></aside>
+      <!-- 좌측 칸: 블라인드 회사 처리 — 등록된 회사별 보안 블라인드 체크박스(체크 즉시 wonilpro_companies.is_blinded 저장 · 모든 기기 반영) -->
+      <aside id="adminBlindAside" class="hidden lg:flex lg:w-64 shrink-0 flex-col p-4 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl" aria-label="블라인드 회사 처리">
+        <div class="flex items-center gap-2 pb-3 border-b border-slate-700">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-300 shrink-0" aria-hidden="true">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" /></svg>
+          </span>
+          <h3 class="text-[17px] font-extrabold text-white tracking-tight leading-snug">블라인드 회사 처리</h3>
+        </div>
+        <p class="mt-3 text-[12px] text-slate-400 leading-relaxed">체크한 회사는 검토 포털 카드가 흐려지며 <strong class="text-amber-300">보안 블라인드 중</strong>으로 표시됩니다.</p>
+        <ul id="adminBlindList" class="mt-3 space-y-1.5"></ul>
+        <p id="adminBlindEmpty" class="hidden mt-3 text-[12.5px] text-slate-400">등록된 회사가 없습니다.</p>
+      </aside>
 
       <!-- 메인 중앙: 스피드 스캔 전면 배치 (우측 컬럼 폭 전체·아래까지 넉넉하게 채움) -->
       <main id="adminSpeedScanMain" class="flex-1 min-w-0 flex flex-col">
@@ -2544,7 +2681,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
       // 화면에 남아 있는 내부 데이터 제거
       ['companyGrid', 'radarTableWrap', 'dataRoomSlots', 'dataRoomGrid', 'orgContent', 'businessContent', 'financeContent', 'riskContent', 'qaContent',
-       'adminPanelArea', 'adminAccountModalBody', 'adminCompanySelector', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'ssSummaryHeader', 'printOnlyMeetingSheet',
+       'adminPanelArea', 'adminAccountModalBody', 'adminCompanySelector', 'adminBlindList', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'ssSummaryHeader', 'printOnlyMeetingSheet',
        'ssCurrentLabel', 'ssCurrentQuestion', 'ssStatusText', 'ssFileInfo', 'adminMemoText'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
@@ -2787,6 +2924,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       showView('adminDashboard');
       document.getElementById('activeAdminId').textContent = currentProfile.email;
       populateAdminCompanySelector();
+      renderBlindPanel();
       adminCompanyId = companies[selectedId] ? selectedId : (companyOrder[0] || null);
       const sel = document.getElementById('adminCompanySelector');
       if (sel) sel.value = adminCompanyId || '';
@@ -2818,6 +2956,65 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       const sel = document.getElementById('adminCompanySelector');
       if (!sel) return;
       sel.innerHTML = orderedCompanyList().map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    }
+
+    // ── 블라인드 회사 처리 (wonilpro_companies.is_blinded) ──────────────────
+    //  · 어드민 좌측 패널: 등록된 모든 회사 + 보안 블라인드 체크박스
+    //  · 체크 즉시 DB에 is_blinded 저장(실패 시 체크박스 원복 + 오류 토스트) → 모든 기기·포털 카드에 반영
+    function renderBlindPanel() {
+      const listEl = document.getElementById('adminBlindList');
+      if (!listEl) return;
+      const list = orderedCompanyList();
+      const empty = document.getElementById('adminBlindEmpty');
+      if (empty) empty.classList.toggle('hidden', list.length > 0);
+      listEl.innerHTML = list.map(c => {
+        const blinded = c.isBlinded === true;
+        return `
+          <li>
+            <label class="admin-blind-item${blinded ? ' is-blinded' : ''}" data-company-id="${esc(c.id)}">
+              <input
+                type="checkbox"
+                class="admin-blind-checkbox"
+                data-company-id="${esc(c.id)}"
+                onchange="toggleCompanyBlind('${esc(c.id)}', this.checked)"
+                ${blinded ? 'checked' : ''}
+                aria-label="${esc(c.name)} 보안 블라인드 처리"
+              />
+              <span class="admin-blind-name">${esc(c.name)}</span>
+              <span class="admin-blind-badge${blinded ? '' : ' hidden'}">블라인드 중</span>
+            </label>
+          </li>`;
+      }).join('');
+    }
+
+    async function toggleCompanyBlind(id, checked) {
+      const comp = companies[id];
+      if (!comp) return;
+      const prev = comp.isBlinded === true;
+      const next = !!checked;
+      if (prev === next) return;
+      comp.isBlinded = next;  // 낙관적 반영(체크 즉시 UI 갱신)
+      renderBlindPanel();
+      try {
+        const { error } = await sb.from('wonilpro_companies')
+          .update({ is_blinded: next })
+          .eq('id', id);
+        if (error) throw error;
+        showToast(next ? `[${comp.name}] 보안 블라인드 처리되었습니다.` : `[${comp.name}] 블라인드가 해제되었습니다.`);
+      } catch (err) {
+        comp.isBlinded = prev;  // 저장 실패 → 원복
+        renderBlindPanel();
+        console.error('[wonilpro] blind toggle failed:', err);
+        if (isAuthError(err)) {
+          await failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+        } else {
+          showToast('블라인드 저장에 실패했습니다: ' + (((err && err.message) || '권한 또는 네트워크 오류')));
+        }
+      }
+    }
+
+    function visibleCompanyList() {
+      return orderedCompanyList().filter(c => c.isBlinded !== true);
     }
 
     async function fetchAllData() {
@@ -2853,6 +3050,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           website: r.website || '',
           desc: r.description || '',
           status: r.status || '',
+          isBlinded: r.is_blinded === true,
           radarScores: Array.isArray(r.radar_scores) ? r.radar_scores.map(Number) : [0, 0, 0, 0, 0],
           org: {
             ceo: org.ceo || '',
@@ -2934,6 +3132,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           if (changed || forceUi) {
             if (currentAdminTab === 'users') await loadProfiles();
             renderAdminPanel();
+            renderBlindPanel();
           }
         }
       } catch (err) {
@@ -2964,6 +3163,11 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     // [메인 포털 렌더링]
     // =========================================================================
     function refreshMainSite() {
+      // 선택된 기업이 블라인드 처리되면 다른 열람 가능 기업으로 자동 전환
+      if (companies[selectedId] && companies[selectedId].isBlinded === true) {
+        const visibleId = companyOrder.find(id => companies[id] && companies[id].isBlinded !== true);
+        if (visibleId) selectedId = visibleId;
+      }
       const comp = companies[selectedId];
       const badgeM = document.getElementById('headerCompanyBadgeMobile');
       if (!comp) {
@@ -2972,20 +3176,26 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         if (badgeM) badgeM.textContent = '—';
         return;
       }
-      document.getElementById('headerCompanyBadge').textContent = comp.name;
-      if (badgeM) badgeM.textContent = comp.name;
-      document.getElementById('selectedCompanyText').textContent = comp.name;
+      const blindedSelected = comp.isBlinded === true;
+      const shownName = blindedSelected ? '보안 블라인드 중' : comp.name;
+      document.getElementById('headerCompanyBadge').textContent = shownName;
+      if (badgeM) badgeM.textContent = shownName;
+      document.getElementById('selectedCompanyText').textContent = shownName;
       renderCompanyGrid();
       renderRadarTable();
       renderDataRoom();
       updateAllTabsContent();
       if (currentTab === 'companies') setTimeout(() => renderRadarChart(), 0);
-      if (currentTab === 'business') setTimeout(() => renderFundsChart(comp), 0);
-      if (currentTab === 'finance') setTimeout(() => renderFinancialCharts(comp), 0);
+      if (currentTab === 'business') setTimeout(() => renderFundsChart(blindedSelected ? null : comp), 0);
+      if (currentTab === 'finance') setTimeout(() => renderFinancialCharts(blindedSelected ? null : comp), 0);
     }
 
     function selectCompany(id) {
       if (!companies[id]) return;
+      if (companies[id].isBlinded === true) {
+        showToast('보안 블라인드 처리된 기업입니다.');
+        return;
+      }
       selectedId = id;
       refreshMainSite();
       showToast(`[${companies[id].name}] 데이터로 전환되었습니다.`);
@@ -3028,9 +3238,11 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       else if (count >= 4) colClass = 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
       grid.className = `grid ${colClass} gap-5`;
       const compareLabel = document.getElementById('radarCompareLabel');
-      if (compareLabel) compareLabel.textContent = `${count}개사 종합 비교`;
+      const visibleCount = list.filter(c => c.isBlinded !== true).length;
+      if (compareLabel) compareLabel.textContent = `${visibleCount}개사 종합 비교`;
       grid.innerHTML = list.map(c => {
         const active = c.id === selectedId;
+        const blinded = c.isBlinded === true;
         const url = safeUrl(c.website);
         const bg = companyCardBg(c.website);
         const bgHtml = bg
@@ -3042,24 +3254,32 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         const linkHtml = (c.website && url !== '#')
           ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="company-card-link text-[13px] font-extrabold text-[#1d4ed8] hover:underline whitespace-nowrap">${esc(c.website)} ↗</a>`
           : "";
+        const blindOverlay = blinded
+          ? `<div class="company-card-blind-overlay" role="note" aria-label="보안 블라인드 중">
+              <span class="company-card-blind-badge"><span aria-hidden="true">🔒</span> 보안 블라인드 중</span>
+            </div>`
+          : "";
         return `
-          <div role="button" tabindex="0" onclick="selectCompany('${esc(c.id)}')" class="company-card group relative overflow-hidden ${bg ? "company-card-has-bg" : ""} ${active ? "active" : ""}">
+          <div role="button" tabindex="0" onclick="selectCompany('${esc(c.id)}')" class="company-card group relative overflow-hidden ${bg ? "company-card-has-bg" : ""} ${active ? "active" : ""} ${blinded ? "company-card-blinded" : ""}">
             ${bgHtml}
-            <div class="relative z-10">
-              <div class="flex items-start justify-between gap-2 mb-2.5">
-                <h3 class="text-[19.5px] font-extrabold text-[#0F172A] leading-snug">${esc(c.name)}</h3>
-                <span class="company-card-select shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-md ${active ? "bg-[#1d4ed8] text-white" : "bg-[#F1F5F9] text-[#0F172A]"}">${active ? "선택됨" : "선택"}</span>
+            <div class="company-card-blur"${blinded ? ' aria-hidden="true"' : ''}>
+              <div class="relative z-10">
+                <div class="flex items-start justify-between gap-2 mb-2.5">
+                  <h3 class="text-[19.5px] font-extrabold text-[#0F172A] leading-snug">${esc(c.name)}</h3>
+                  <span class="company-card-select shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-md ${active ? "bg-[#1d4ed8] text-white" : "bg-[#F1F5F9] text-[#0F172A]"}">${active ? "선택됨" : "선택"}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                  <span class="company-card-badge inline-block px-3 py-1 rounded-md bg-[#EFF6FF] border border-[#93C5FD] text-[#1d4ed8] text-[13px] font-extrabold">${esc(c.badge)}</span>
+                  ${linkHtml}
+                </div>
+                <p class="company-card-desc text-[15px] font-medium text-[#1E293B]">${esc(c.desc)}</p>
               </div>
-              <div class="flex flex-wrap items-center gap-2 mb-3">
-                <span class="company-card-badge inline-block px-3 py-1 rounded-md bg-[#EFF6FF] border border-[#93C5FD] text-[#1d4ed8] text-[13px] font-extrabold">${esc(c.badge)}</span>
-                ${linkHtml}
+              <div class="company-card-footer relative z-10 mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
+                <span class="company-card-status text-[14px] font-bold text-[#0F172A]">${esc(c.status)}</span>
+                <span class="company-card-arrow text-[16px] font-extrabold text-[#1d4ed8]">${active ? "✓" : "→"}</span>
               </div>
-              <p class="company-card-desc text-[15px] font-medium text-[#1E293B]">${esc(c.desc)}</p>
             </div>
-            <div class="company-card-footer relative z-10 mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
-              <span class="company-card-status text-[14px] font-bold text-[#0F172A]">${esc(c.status)}</span>
-              <span class="company-card-arrow text-[16px] font-extrabold text-[#1d4ed8]">${active ? "✓" : "→"}</span>
-            </div>
+            ${blindOverlay}
           </div>
         `;
       }).join("");
@@ -3071,12 +3291,16 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
     function renderRadarTable() {
       const labels = ["시장성", "수익성", "팀 역량", "규제 안전성", "확장성"];
-      const list = orderedCompanyList();
+      const list = visibleCompanyList();
       const colorClasses = ["text-[#1d4ed8]", "text-emerald-700", "text-amber-700", "text-[#7c3aed]"];
       const avg = arr => ((arr || []).reduce((a, b) => a + Number(b), 0) / ((arr && arr.length) || 1)).toFixed(1);
 
       const wrap = document.getElementById('radarTableWrap');
       if (!wrap) return;
+      if (!list.length) {
+        wrap.innerHTML = `<div class="p-8 text-center text-[14.5px] font-bold text-slate-500">🔒 보안 블라인드 처리된 기업만 있습니다.</div>`;
+        return;
+      }
       wrap.innerHTML = `
         <table class="w-full text-left border-collapse">
           <thead>
@@ -3256,6 +3480,25 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     function updateAllTabsContent() {
       const comp = companies[selectedId];
       if (!comp) return;
+      if (comp.isBlinded === true) {
+        // 블라인드 처리된 기업: 상세 탭·차트 정보를 모두 가리고 안내만 표시
+        const notice = `<div class="py-16 text-center"><div class="text-[46px] leading-none mb-3" aria-hidden="true">🔒</div><p class="text-[19px] font-extrabold text-[#0F172A]">보안 블라인드 처리된 기업입니다.</p><p class="text-[14px] font-semibold text-slate-500 mt-1.5">관리자가 블라인드 처리를 해제하면 다시 열람할 수 있습니다.</p></div>`;
+        ['orgContent', 'businessContent', 'financeContent', 'riskContent', 'qaContent'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = notice;
+        });
+        const scn = document.getElementById('strategyCompanyName');
+        if (scn) scn.textContent = '보안 블라인드 중';
+        ['strategyStructure', 'strategyRevenue', 'strategyGrowth'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = '보안 블라인드 처리된 기업입니다.';
+        });
+        try {
+          [fundsChartInstance, revenueChartInstance, cashflowChartInstance].forEach(c => { if (c && typeof c.destroy === 'function') c.destroy(); });
+        } catch (e) { /* noop */ }
+        fundsChartInstance = null; revenueChartInstance = null; cashflowChartInstance = null;
+        return;
+      }
 
       document.getElementById("orgContent").innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 border-b border-slate-200 mb-6">
@@ -3480,7 +3723,8 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       const canvas = document.getElementById("radarChart");
       if (!canvas) return;
       if (radarChartInstance) radarChartInstance.destroy();
-      const list = orderedCompanyList();
+      const list = visibleCompanyList();
+      if (!list.length) { radarChartInstance = null; return; }
       const palette = [
         { borderColor: "#1d4ed8", backgroundColor: "rgba(29, 78, 216, 0.16)" },
         { borderColor: "#059669", backgroundColor: "rgba(5, 150, 105, 0.14)" },
