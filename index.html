@@ -695,6 +695,238 @@
     }
   </style>
 
+  <!-- ── 선택 기업 핵심 브리프 카드 (검토 기업 탭: 레이더 비교 바로 아래 · 공식 자료실 바로 위) ──
+       라이트 기본 + html.dark-mode 오버라이드 · 모바일 2×2 KPI · 중단 1열 세로 스택 ── -->
+  <style id="key-brief-css">
+    .kb-card {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      padding: 24px 30px 22px;
+      overflow: hidden;
+      font-family: "Pretendard Variable", "Pretendard", "Noto Sans CJK KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #1e293b;
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: keep-all;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    .kb-card.hidden { display: none !important; }
+    .kb-card::before {
+      content: "";
+      position: absolute; left: 0; right: 0; top: 0; height: 3px;
+      background: linear-gradient(90deg, #2563eb 0%, #60a5fa 42%, rgba(96, 165, 250, 0) 100%);
+    }
+
+    /* ① 상단: 키커·태그·회사명 + 수치 구분 범례 */
+    .kb-head { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .kb-head-main { min-width: 0; }
+    .kb-kick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .kb-kicker { font-size: 13px; font-weight: 800; color: #1d4ed8; letter-spacing: 0; }
+    .kb-tag-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 6px;
+      font-size: 11.5px; font-weight: 800; white-space: nowrap;
+      background: #EFF6FF; border: 1px solid #93C5FD; color: #1d4ed8;
+    }
+    .kb-tag-chip.kb-gray { background: #F1F5F9; border-color: #CBD5E1; color: #475569; }
+    .kb-title { margin: 5px 0 0; font-size: 23px; line-height: 1.3; font-weight: 800; color: #0F172A; letter-spacing: -0.4px; }
+    .kb-title .kb-hl { color: #1d4ed8; }
+    .kb-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
+    .kb-lg-note { font-size: 11.5px; font-weight: 700; color: #64748b; margin-right: 2px; white-space: nowrap; }
+    .kb-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 7px; border-radius: 6px;
+      font-size: 11px; font-weight: 800; line-height: 1.35; white-space: nowrap;
+    }
+    .kb-badge.kb-blue { background: #EFF6FF; border: 1px solid #93C5FD; color: #1d4ed8; }
+    .kb-badge.kb-amber { background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; }
+    .kb-badge.kb-muted { background: #F1F5F9; border: 1px solid #CBD5E1; color: #64748b; }
+
+    /* 한 줄 요약 스트립 */
+    .kb-summary {
+      position: relative; z-index: 1;
+      margin-top: 10px; display: flex; align-items: center; gap: 10px;
+      padding: 8px 14px; border-radius: 10px;
+      background: #EFF6FF; border: 1px solid #BFDBFE;
+      font-size: 14.5px; font-weight: 600; color: #1E3A8A; letter-spacing: -0.1px;
+    }
+    .kb-s-tag { flex: 0 0 auto; padding: 2px 7px; border-radius: 5px; background: #2563eb; color: #ffffff; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+    .kb-s-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* KPI 4칸 */
+    .kb-kpi-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .kb-kpi {
+      position: relative; padding: 13px 15px 12px; border-radius: 12px;
+      background: linear-gradient(180deg, #F8FAFC 0%, #F1F5F9 100%);
+      border: 1px solid #CBD5E1; min-height: 116px;
+      display: flex; flex-direction: column; min-width: 0;
+    }
+    .kb-k-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .kb-k-label { font-size: 12.5px; font-weight: 800; color: #475569; letter-spacing: -0.1px; }
+    .kb-k-value { margin-top: 5px; font-size: 25px; line-height: 1.2; font-weight: 800; letter-spacing: -0.6px; color: #0F172A; font-variant-numeric: tabular-nums; }
+    .kb-k-value small { font-size: 15px; font-weight: 800; margin-left: 2px; color: #334155; letter-spacing: 0; }
+    .kb-k-value.kb-empty { font-size: 17px; color: #64748b; letter-spacing: -0.2px; }
+    .kb-k-sub { margin-top: 5px; font-size: 11.5px; line-height: 1.45; font-weight: 600; color: #64748b; }
+    .kb-k-sub b { color: #334155; font-weight: 700; }
+    .kb-kpi.kb-accent-blue { border-color: #93C5FD; }
+    .kb-kpi.kb-accent-blue .kb-k-value { color: #1d4ed8; }
+    .kb-kpi.kb-accent-amber { border-color: #FCD34D; }
+
+    /* 중단: 좌우 2단 (기술적 핵심 / 전략 포인트) */
+    .kb-two-col { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .kb-tier { border-radius: 12px; background: #F8FAFC; border: 1px solid #CBD5E1; padding: 14px 16px 13px; min-width: 0; }
+    .kb-t-head { display: flex; align-items: center; gap: 8px; padding-bottom: 9px; margin-bottom: 9px; border-bottom: 1px solid #E2E8F0; flex-wrap: wrap; }
+    .kb-t-ico { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+    .kb-tier.kb-tech .kb-t-ico { background: #EFF6FF; border: 1px solid #93C5FD; }
+    .kb-tier.kb-strat .kb-t-ico { background: #ECFDF5; border: 1px solid #6EE7B7; }
+    .kb-t-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.2px; }
+    .kb-tier.kb-tech .kb-t-title { color: #1d4ed8; }
+    .kb-tier.kb-strat .kb-t-title { color: #047857; }
+    .kb-t-badge { margin-left: auto; font-size: 11px; font-weight: 700; color: #64748b; }
+    .kb-t-items { display: flex; flex-direction: column; gap: 8px; }
+    .kb-t-item { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+    .kb-num {
+      flex: 0 0 auto; width: 19px; height: 19px; border-radius: 6px;
+      font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+    }
+    .kb-tier.kb-tech .kb-num { background: #EFF6FF; color: #1d4ed8; border: 1px solid #93C5FD; }
+    .kb-tier.kb-strat .kb-num { background: #ECFDF5; color: #047857; border: 1px solid #6EE7B7; }
+    .kb-ti-body { min-width: 0; }
+    .kb-ti-title { font-size: 13.5px; font-weight: 800; color: #0F172A; letter-spacing: -0.1px; }
+    .kb-ti-title .kb-sub { font-weight: 600; color: #64748b; font-size: 12.5px; margin-left: 5px; }
+    .kb-ti-desc { font-size: 12.5px; font-weight: 500; color: #475569; line-height: 1.45; margin-top: 1px; }
+    .kb-ti-desc.kb-tbd { color: #94a3b8; }
+
+    /* 하단: 핵심 리스크 칩 + 바로가기 버튼 */
+    .kb-foot {
+      position: relative; z-index: 1;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid #E2E8F0; flex-wrap: wrap;
+    }
+    .kb-risk-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; min-width: 0; }
+    .kb-risk-label { font-size: 12.5px; font-weight: 800; color: #B91C1C; white-space: nowrap; margin-right: 2px; }
+    .kb-risk-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+      background: #FEF2F2; border: 1px solid #FCA5A5; color: #991B1B;
+    }
+    .kb-risk-chip.kb-mid { background: #FFFBEB; border-color: #FCD34D; color: #92400E; }
+    .kb-risk-chip.kb-low { background: #ECFDF5; border-color: #6EE7B7; color: #065F46; }
+    .kb-lv { font-size: 10.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: #FEE2E2; color: #B91C1C; }
+    .kb-risk-chip.kb-mid .kb-lv { background: #FEF3C7; color: #B45309; }
+    .kb-risk-chip.kb-low .kb-lv { background: #D1FAE5; color: #047857; }
+    .kb-risk-empty { font-size: 12px; font-weight: 600; color: #64748b; }
+
+    .kb-quick-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .kb-qlink {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 7px 11px; border-radius: 8px;
+      background: #F1F5F9; border: 1px solid #CBD5E1;
+      font-family: inherit; font-size: 12px; font-weight: 800; color: #0F172A;
+      white-space: nowrap; cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    .kb-qlink:hover { border-color: #1d4ed8; background: #EFF6FF; color: #1d4ed8; }
+    .kb-ar { color: #1d4ed8; font-weight: 800; }
+    .kb-qlink.kb-primary { background: #2563eb; border-color: #3b82f6; color: #ffffff; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25); }
+    .kb-qlink.kb-primary:hover { background: #1d4ed8; border-color: #2563eb; color: #ffffff; }
+    .kb-qlink.kb-primary .kb-ar { color: #dbeafe; }
+
+    /* ── 다크 모드 (시안과 동일한 팔레트) ─────────────────────────────── */
+    html.dark-mode .kb-card {
+      background: #131c31; border-color: #334155; color: #e2e8f0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), 0 14px 40px rgba(0, 0, 0, 0.35);
+    }
+    html.dark-mode .kb-card::after {
+      content: ""; position: absolute; left: -90px; top: -140px; width: 420px; height: 300px;
+      background: radial-gradient(circle at center, rgba(37, 99, 235, 0.18) 0%, rgba(37, 99, 235, 0) 68%);
+      pointer-events: none;
+    }
+    html.dark-mode .kb-kicker { color: #60a5fa; }
+    html.dark-mode .kb-tag-chip { background: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.45); color: #93c5fd; }
+    html.dark-mode .kb-tag-chip.kb-gray { background: rgba(148, 163, 184, 0.12); border-color: #334155; color: #cbd5e1; }
+    html.dark-mode .kb-title { color: #f8fafc; }
+    html.dark-mode .kb-title .kb-hl { color: #93c5fd; }
+    html.dark-mode .kb-lg-note { color: #64748b; }
+    html.dark-mode .kb-badge.kb-blue { background: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.5); color: #93c5fd; }
+    html.dark-mode .kb-badge.kb-amber { background: rgba(120, 53, 15, 0.42); border-color: rgba(251, 191, 36, 0.55); color: #fbbf24; }
+    html.dark-mode .kb-badge.kb-muted { background: rgba(148, 163, 184, 0.12); border-color: #334155; color: #94a3b8; }
+    html.dark-mode .kb-summary { background: rgba(59, 130, 246, 0.10); border-color: rgba(96, 165, 250, 0.24); color: #dbeafe; }
+    html.dark-mode .kb-s-tag { background: #2563eb; color: #ffffff; }
+    html.dark-mode .kb-kpi { background: linear-gradient(180deg, #1e293b 0%, #1a2439 100%); border-color: #334155; }
+    html.dark-mode .kb-k-label { color: #94a3b8; }
+    html.dark-mode .kb-k-value { color: #f8fafc; }
+    html.dark-mode .kb-k-value small { color: #cbd5e1; }
+    html.dark-mode .kb-k-value.kb-empty { color: #94a3b8; }
+    html.dark-mode .kb-k-sub { color: #94a3b8; }
+    html.dark-mode .kb-k-sub b { color: #cbd5e1; }
+    html.dark-mode .kb-kpi.kb-accent-blue { border-color: rgba(96, 165, 250, 0.4); }
+    html.dark-mode .kb-kpi.kb-accent-blue .kb-k-value { color: #bfdbfe; }
+    html.dark-mode .kb-kpi.kb-accent-amber { border-color: rgba(251, 191, 36, 0.28); }
+    html.dark-mode .kb-tier { background: rgba(15, 23, 42, 0.55); border-color: #334155; }
+    html.dark-mode .kb-t-head { border-bottom-color: rgba(51, 65, 85, 0.75); }
+    html.dark-mode .kb-tier.kb-tech .kb-t-ico { background: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.45); }
+    html.dark-mode .kb-tier.kb-strat .kb-t-ico { background: rgba(16, 185, 129, 0.14); border-color: rgba(52, 211, 153, 0.42); }
+    html.dark-mode .kb-tier.kb-tech .kb-t-title { color: #bfdbfe; }
+    html.dark-mode .kb-tier.kb-strat .kb-t-title { color: #a7f3d0; }
+    html.dark-mode .kb-t-badge { color: #64748b; }
+    html.dark-mode .kb-tier.kb-tech .kb-num { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(96, 165, 250, 0.35); }
+    html.dark-mode .kb-tier.kb-strat .kb-num { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.32); }
+    html.dark-mode .kb-ti-title { color: #f1f5f9; }
+    html.dark-mode .kb-ti-title .kb-sub { color: #94a3b8; }
+    html.dark-mode .kb-ti-desc { color: #94a3b8; }
+    html.dark-mode .kb-ti-desc.kb-tbd { color: #64748b; }
+    html.dark-mode .kb-foot { border-top-color: rgba(51, 65, 85, 0.75); }
+    html.dark-mode .kb-risk-label { color: #fca5a5; }
+    html.dark-mode .kb-risk-chip { background: rgba(127, 29, 29, 0.35); border-color: rgba(248, 113, 113, 0.38); color: #fecaca; }
+    html.dark-mode .kb-risk-chip.kb-mid { background: rgba(120, 53, 15, 0.35); border-color: rgba(251, 191, 36, 0.42); color: #fde68a; }
+    html.dark-mode .kb-risk-chip.kb-low { background: rgba(6, 78, 59, 0.35); border-color: rgba(52, 211, 153, 0.4); color: #a7f3d0; }
+    html.dark-mode .kb-lv { background: rgba(248, 113, 113, 0.22); color: #fca5a5; }
+    html.dark-mode .kb-risk-chip.kb-mid .kb-lv { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
+    html.dark-mode .kb-risk-chip.kb-low .kb-lv { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
+    html.dark-mode .kb-risk-empty { color: #94a3b8; }
+    html.dark-mode .kb-qlink { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+    html.dark-mode .kb-qlink:hover { border-color: #60a5fa; background: #334155; color: #f8fafc; }
+    html.dark-mode .kb-ar { color: #60a5fa; }
+    html.dark-mode .kb-qlink.kb-primary { background: #2563eb; border-color: #3b82f6; color: #ffffff; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35); }
+    html.dark-mode .kb-qlink.kb-primary:hover { background: #1d4ed8; border-color: #3b82f6; color: #ffffff; }
+    html.dark-mode .kb-qlink.kb-primary .kb-ar { color: #dbeafe; }
+
+    /* ── 반응형: 태블릿 2×2 KPI · 모바일 세로 스택 ─────────────────────── */
+    @media (max-width: 900px) {
+      .kb-card { padding: 20px 18px 18px; }
+      .kb-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .kb-head { flex-direction: column; gap: 8px; }
+      .kb-legend { padding-top: 0; }
+      .kb-title { font-size: 19.5px; }
+      .kb-summary { align-items: flex-start; padding: 8px 10px; }
+      .kb-s-txt { white-space: normal; overflow: visible; }
+      .kb-two-col { grid-template-columns: minmax(0, 1fr); }
+      .kb-kpi { padding: 11px 12px 10px; min-height: 0; }
+      .kb-k-value { font-size: 21px; }
+      .kb-k-value small { font-size: 13px; }
+      .kb-k-value.kb-empty { font-size: 15px; }
+      .kb-foot { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .kb-quick-links { width: 100%; }
+      .kb-qlink { flex: 1 1 auto; justify-content: center; }
+      .kb-risk-chip { white-space: normal; }
+      .kb-t-badge { margin-left: 0; }
+    }
+    @media (max-width: 420px) {
+      .kb-card { padding: 18px 14px 16px; }
+      .kb-k-value { font-size: 19px; }
+      .kb-k-value small { font-size: 12.5px; }
+      .kb-qlink { font-size: 11.5px; padding: 7px 9px; }
+    }
+  </style>
+
   <style id="wonil-mobile-header-css">
 /* =====================================================================
    모바일 헤더 (lg 미만, < 1024px) — 한 줄 압축 + ☰ 드로어 메뉴
@@ -1598,8 +1830,11 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           </div>
         </div>
 
+        <!-- 선택 기업 핵심 브리프 (레이더 비교 바로 아래 · 공식 자료실 바로 위) -->
+        <section id="keyBriefSection" class="kb-card hidden" aria-label="선택 기업 핵심 브리프"></section>
+
         <!-- 하단 공식 자료실 (NDA) -->
-        <div class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8">
+        <div id="dataRoomSection" class="bg-white border border-slate-300 rounded-2xl shadow-sm p-6 sm:p-8">
           <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4 mb-5">
             <div>
               <span class="text-[13px] font-extrabold text-[#1d4ed8]">공식 자료실</span>
@@ -3067,6 +3302,8 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             revenue: strategy.revenue || '',
             growth: strategy.growth || ''
           },
+          // 선택 기업 핵심 브리프(선택) — 기존 strategy JSONB 안의 brief 키(스키마 무변경)
+          brief: (strategy.brief && typeof strategy.brief === 'object' && !Array.isArray(strategy.brief)) ? strategy.brief : null,
           unitEconomics: Array.isArray(r.unit_economics)
             ? r.unit_economics.map(u => ({ label: (u && u.label) || '', value: (u && u.value) || '', sub: (u && u.sub) || '' }))
             : [],
@@ -3174,6 +3411,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         const badge = document.getElementById('headerCompanyBadge');
         if (badge) badge.textContent = '—';
         if (badgeM) badgeM.textContent = '—';
+        renderBriefCard(null);
         return;
       }
       const blindedSelected = comp.isBlinded === true;
@@ -3183,6 +3421,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       document.getElementById('selectedCompanyText').textContent = shownName;
       renderCompanyGrid();
       renderRadarTable();
+      renderBriefCard(comp);
       renderDataRoom();
       updateAllTabsContent();
       if (currentTab === 'companies') setTimeout(() => renderRadarChart(), 0);
@@ -3389,6 +3628,211 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         </div>
       `;
       }).join("");
+    }
+
+    // ── 선택 기업 핵심 브리프 카드 (레이더 비교 바로 아래 · 공식 자료실 바로 위) ──
+    //  · DB의 strategy.brief(선택)가 있으면 승인된 브리프 값을 그대로 렌더링
+    //  · 없으면 기존 DB 필드(description·badge·status·fin_metrics·use_of_funds·unit_economics·strategy·risks)로
+    //    정직하게 구성하고, 비어 있는 수치·항목은 '자료 수집 중'/'입력 예정'으로 표시(허위 숫자 생성 금지)
+    //  · is_blinded === true 인 기업(또는 선택 기업 없음)은 카드 자체를 숨김
+    function scrollToDataRoom() {
+      const el = document.getElementById('dataRoomSection');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function briefHasText(v) {
+      const s = String(v == null ? '' : v).trim();
+      return s !== '' && s !== '-' && s !== '—';
+    }
+
+    function briefRich(v) {
+      return esc(v).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    }
+
+    function briefSourceBadge(source) {
+      if (source === 'estimated') return '<span class="kb-badge kb-amber">추정 · 자료 수집</span>';
+      if (source === 'collected') return '<span class="kb-badge kb-blue">자료 수집</span>';
+      return '<span class="kb-badge kb-muted">입력 예정</span>';
+    }
+
+    function briefRiskClass(level) {
+      const lv = String(level || '').trim();
+      if (lv === '높음' || lv === '상' || lv.toLowerCase() === 'high') return 'kb-high';
+      if (lv === '낮음' || lv === '하' || lv.toLowerCase() === 'low') return 'kb-low';
+      return 'kb-mid';
+    }
+
+    function renderBriefCard(comp) {
+      const sec = document.getElementById('keyBriefSection');
+      if (!sec) return;
+      if (!comp || comp.isBlinded === true) {
+        sec.classList.add('hidden');
+        sec.innerHTML = '';
+        return;
+      }
+      sec.classList.remove('hidden');
+
+      const b = (comp.brief && typeof comp.brief === 'object' && !Array.isArray(comp.brief)) ? comp.brief : null;
+      const hasBrief = !!b;
+      const TBD = '입력 예정';
+      const COLLECTING = '자료 수집 중';
+
+      // ① 상단: 키커 + 태그 + 회사명 + 수치 구분 범례
+      const tag1 = (hasBrief && briefHasText(b.category)) ? b.category : comp.badge;
+      const tag2 = comp.status;
+      const titleHtml = (hasBrief && briefHasText(b.title))
+        ? `${esc(comp.name)} · ${esc(b.title)} <span class="kb-hl">핵심 브리프</span>`
+        : `${esc(comp.name)} <span class="kb-hl">핵심 브리프</span>`;
+      const summaryTxt = (hasBrief && briefHasText(b.summary))
+        ? b.summary
+        : (briefHasText(comp.desc) ? comp.desc : '');
+
+      // ② KPI 4칸 — 브리프 값 우선, 없으면 기존 DB 재무 필드 기반
+      let kpis;
+      if (hasBrief && Array.isArray(b.kpis) && b.kpis.length) {
+        kpis = b.kpis.slice(0, 4).map(k => ({
+          label: (k && k.label) || '',
+          source: (k && k.source) || 'collected',
+          value: (k && k.value != null) ? String(k.value) : '',
+          unit: (k && k.unit) ? String(k.unit) : '',
+          sub: Array.isArray(k && k.sub) ? (k.sub || []) : (k && k.sub ? [k.sub] : []),
+          accent: (k && k.accent) === 'amber' ? 'amber' : ((k && k.accent) === 'blue' ? 'blue' : ''),
+          empty: false
+        }));
+      } else {
+        const fm = comp.finMetrics || {};
+        const uof = comp.useOfFunds || {};
+        const totalAmt = Number(uof.totalAmount) || 0;
+        const firstNote = (uof.notes || []).map(x => String(x || '').trim()).find(x => x !== '');
+        const okBep = briefHasText(fm.bep), okRun = briefHasText(fm.runway), okMar = briefHasText(fm.targetMargin);
+        kpis = [
+          { label: '예상 BEP 시점', source: okBep ? 'collected' : 'empty', value: okBep ? fm.bep : COLLECTING, unit: '', sub: okBep ? ['재무 검토 탭 기준'] : [TBD], accent: 'blue', empty: !okBep },
+          { label: '런웨이 (Runway)', source: okRun ? 'collected' : 'empty', value: okRun ? fm.runway : COLLECTING, unit: '', sub: okRun ? ['재무 검토 탭 기준'] : [TBD], accent: 'blue', empty: !okRun },
+          { label: '목표 영업이익률', source: okMar ? 'collected' : 'empty', value: okMar ? fm.targetMargin : COLLECTING, unit: '', sub: okMar ? ['재무 검토 탭 기준'] : [TBD], accent: 'blue', empty: !okMar },
+          { label: '투자금 사용처 (총액)', source: totalAmt > 0 ? 'collected' : 'empty', value: totalAmt > 0 ? String(totalAmt) : COLLECTING, unit: totalAmt > 0 ? '억 원' : '', sub: totalAmt > 0 ? [firstNote || ('사용처 항목 ' + TBD)] : [TBD], accent: totalAmt > 0 ? 'amber' : '', empty: totalAmt <= 0 }
+        ];
+      }
+      while (kpis.length < 4) {
+        kpis.push({ label: COLLECTING, source: 'empty', value: COLLECTING, unit: '', sub: [TBD], accent: '', empty: true });
+      }
+      const kpiHtml = kpis.map(k => {
+        const valHtml = k.empty
+          ? `<div class="kb-k-value kb-empty">${esc(k.value)}</div>`
+          : `<div class="kb-k-value">${esc(k.value)}${k.unit ? `<small>${esc(k.unit)}</small>` : ''}</div>`;
+        const subHtml = (k.sub || []).filter(x => briefHasText(x)).map(x => briefRich(x)).join('<br>');
+        return `
+        <div class="kb-kpi${k.accent ? ' kb-accent-' + k.accent : ''}">
+          <div class="kb-k-top">
+            <span class="kb-k-label">${esc(k.label)}</span>
+            ${briefSourceBadge(k.source)}
+          </div>
+          ${valHtml}
+          <div class="kb-k-sub">${subHtml || esc(TBD)}</div>
+        </div>`;
+      }).join('');
+
+      // ③ 중단: 좌우 2단 — 기술적 핵심 3줄 / 전략 포인트 3줄
+      let techBadge, techItems, stratBadge, stratItems, riskChips;
+      if (hasBrief) {
+        const tb = (b.tech && typeof b.tech === 'object') ? b.tech : {};
+        const sb = (b.strategy && typeof b.strategy === 'object') ? b.strategy : {};
+        techBadge = briefHasText(tb.badge) ? tb.badge : '';
+        stratBadge = briefHasText(sb.badge) ? sb.badge : '';
+        techItems = (Array.isArray(tb.items) ? tb.items : []).slice(0, 3).map(it => ({
+          title: (it && it.title) || '', sub: (it && it.sub) || '', desc: (it && it.desc) || ''
+        }));
+        stratItems = (Array.isArray(sb.items) ? sb.items : []).slice(0, 3).map(it => ({
+          title: (it && it.title) || '', sub: (it && it.sub) || '', desc: (it && it.desc) || ''
+        }));
+        riskChips = (Array.isArray(b.risks) ? b.risks : []).slice(0, 3)
+          .filter(r => r && briefHasText(r.text))
+          .map(r => ({ level: r.level || '중간', text: r.text }));
+      } else {
+        techBadge = '단위 경제성 · 핵심 지표';
+        techItems = (comp.unitEconomics || []).slice(0, 3).map(u => ({
+          title: u.label || '', sub: u.value || '', desc: u.sub || ''
+        }));
+        stratBadge = '사업 구조 · 수익 · 확장';
+        stratItems = [
+          { title: '사업·운영 구조', sub: '', desc: (comp.strategy && comp.strategy.structure) || '' },
+          { title: '핵심 수익 창출 방식', sub: '', desc: (comp.strategy && comp.strategy.revenue) || '' },
+          { title: '중장기 확장 전략', sub: '', desc: (comp.strategy && comp.strategy.growth) || '' }
+        ];
+        riskChips = (comp.risks || []).slice(0, 3)
+          .filter(r => r && briefHasText(r.item))
+          .map(r => ({ level: r.level || '중간', text: r.item }));
+      }
+      while (techItems.length < 3) techItems.push({ title: COLLECTING, sub: '', desc: TBD, empty: true });
+      while (stratItems.length < 3) stratItems.push({ title: COLLECTING, sub: '', desc: TBD, empty: true });
+
+      const renderBriefItem = (it, idx) => {
+        const hasDesc = briefHasText(it.desc);
+        const hasTitle = briefHasText(it.title);
+        return `
+          <div class="kb-t-item">
+            <span class="kb-num">${idx + 1}</span>
+            <div class="kb-ti-body">
+              <div class="kb-ti-title">${esc(hasTitle ? it.title : COLLECTING)}${briefHasText(it.sub) ? ` <span class="kb-sub">${esc(it.sub)}</span>` : ''}</div>
+              <div class="kb-ti-desc${(!hasDesc || it.empty) ? ' kb-tbd' : ''}">${esc(hasDesc ? it.desc : TBD)}</div>
+            </div>
+          </div>`;
+      };
+      const riskHtml = riskChips.length
+        ? riskChips.map(r => `<span class="kb-risk-chip ${briefRiskClass(r.level)}"><span class="kb-lv">${esc(r.level)}</span>${esc(r.text)}</span>`).join('')
+        : `<span class="kb-risk-empty">${esc(COLLECTING)}</span>`;
+
+      sec.innerHTML = `
+        <div class="kb-head">
+          <div class="kb-head-main">
+            <div class="kb-kick-row">
+              <span class="kb-kicker">선택 기업 핵심 브리프</span>
+              ${briefHasText(tag1) ? `<span class="kb-tag-chip">${esc(tag1)}</span>` : ''}
+              ${briefHasText(tag2) ? `<span class="kb-tag-chip kb-gray">${esc(tag2)}</span>` : ''}
+            </div>
+            <h2 class="kb-title">${titleHtml}</h2>
+          </div>
+          <div class="kb-legend">
+            <span class="kb-lg-note">수치 구분</span>
+            <span class="kb-badge kb-blue">자료 수집</span>
+            <span class="kb-badge kb-amber">추정 · 자료 수집</span>
+          </div>
+        </div>
+        <div class="kb-summary">
+          <span class="kb-s-tag">한 줄 요약</span>
+          <span class="kb-s-txt">${esc(briefHasText(summaryTxt) ? summaryTxt : COLLECTING)}</span>
+        </div>
+        <div class="kb-kpi-grid">${kpiHtml}</div>
+        <div class="kb-two-col">
+          <div class="kb-tier kb-tech">
+            <div class="kb-t-head">
+              <span class="kb-t-ico" aria-hidden="true">⚗</span>
+              <span class="kb-t-title">기술적 핵심</span>
+              ${techBadge ? `<span class="kb-t-badge">${esc(techBadge)}</span>` : ''}
+            </div>
+            <div class="kb-t-items">${techItems.map((it, i) => renderBriefItem(it, i)).join('')}</div>
+          </div>
+          <div class="kb-tier kb-strat">
+            <div class="kb-t-head">
+              <span class="kb-t-ico" aria-hidden="true">◆</span>
+              <span class="kb-t-title">전략 포인트</span>
+              ${stratBadge ? `<span class="kb-t-badge">${esc(stratBadge)}</span>` : ''}
+            </div>
+            <div class="kb-t-items">${stratItems.map((it, i) => renderBriefItem(it, i)).join('')}</div>
+          </div>
+        </div>
+        <div class="kb-foot">
+          <div class="kb-risk-wrap">
+            <span class="kb-risk-label">핵심 리스크</span>
+            ${riskHtml}
+          </div>
+          <div class="kb-quick-links">
+            <button type="button" class="kb-qlink" onclick="switchTab('strategy')">사업 구조 및 전략 <span class="kb-ar">→</span></button>
+            <button type="button" class="kb-qlink" onclick="switchTab('finance')">재무 검토 <span class="kb-ar">→</span></button>
+            <button type="button" class="kb-qlink" onclick="switchTab('risk')">핵심 리스크 <span class="kb-ar">→</span></button>
+            <button type="button" class="kb-qlink kb-primary" onclick="scrollToDataRoom()">공식 자료실 <span class="kb-ar">↓</span></button>
+          </div>
+        </div>
+      `;
     }
 
     // ── 공식 자료실 인페이지 문서 열람 모달 (비공개 Storage Signed URL, 300초 유효) ──
@@ -4369,6 +4813,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         revenue: document.getElementById("asRevenue").value.trim(),
         growth: document.getElementById("asGrowth").value.trim()
       };
+      if (comp.brief) strategy.brief = comp.brief;  // 핵심 브리프 데이터 보존
       const ok = await runWrite('사업 구조 및 전략 저장', () => updateCompany({ strategy }));
       if (!ok) return;
       await reloadData();

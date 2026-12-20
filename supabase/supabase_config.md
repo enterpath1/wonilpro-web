@@ -144,3 +144,16 @@ curl -s "https://xittyrsqdfuafomavxry.supabase.co/rest/v1/wonilpro_companies?sel
 - 열람: 로그인한 viewer/admin이 `sb.storage.from('wonilpro-docs').createSignedUrl(storage_path, 300)`으로 300초짜리 서명 URL을 받아 인페이지 모달(`#docViewerModal`) iframe에서 열람하고, `새 창에서 열기`·`다운로드`를 제공합니다. `storage_path`가 없고 외부 `url`이 있으면 기존 새 창 링크를 쓰고, 둘 다 없으면 "등록된 파일이 없습니다" 안내를 띄웁니다.
 - 분류 원칙: 사용자가 직접 업로드·공식 제공한 자료만 `공개`(`public`), AI·시스템이 공개 자료·메모에서 수집·정리한 참고 자료는 반드시 `자료 수집`(`collected`, 기본값). 4종 문서는 모두 `자료 수집`(`공개 0건 · 자료 수집 1건`씩)으로 등록되어 있습니다.
 - PDF 원본 파일은 공개 저장소(`web/wonilpro-web`)에 넣지 않습니다(`git ls-files`에 PDF 0건).
+
+## 9. 선택 기업 핵심 브리프 카드 — `strategy.brief` (2026-12-21)
+
+- `검토 기업` 탭의 `선택 기업 핵심 브리프` 카드(`#keyBriefSection`, 레이더 비교 바로 아래 · 공식 자료실 바로 위)는
+  DB `wonilpro_companies.strategy` JSONB 안의 **선택 키 `brief`** 가 있으면 그 값으로, 없으면 기존 필드
+  (`description`·`badge`·`status`·`fin_metrics`·`use_of_funds`·`unit_economics`·`strategy`·`risks`)로 렌더링합니다.
+- **스키마 변경 없음** — `strategy` JSONB의 기존 `structure`·`revenue`·`growth` 키는 그대로 두고 `brief` 키만 추가합니다.
+  CMS의 `사업 구조 및 전략 저장`은 기존 `brief` 값을 함께 보존합니다.
+- `brief` 구조(선택): `{ category, title, summary, kpis:[{label,source:'collected'|'estimated',value,unit,accent,sub:[]}], tech:{badge,items:[{title,sub,desc}]}, strategy:{badge,items:[...]}, risks:[{level,text}] }`
+  — `sub`의 `**숫자**` 는 굵게 표시됩니다.
+- 값이 비어 있는 수치·항목은 카드에서 `자료 수집 중` / `입력 예정`으로 표시하며, 허위 숫자를 만들지 않습니다.
+- `is_blinded = true` 인 기업은 브리프 카드에 노출하지 않으며(선택 기업이 블라인드되면 기존 자동 전환 유지),
+  열람 가능한 기업이 하나도 없으면 카드 자체를 숨깁니다.
