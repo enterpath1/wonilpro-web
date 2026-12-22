@@ -4172,15 +4172,17 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     }
 
     // 기업 카드 대표 배경 이미지 — DB의 공개 홈페이지 도메인으로 매칭 (공개 asset만 사용)
+    // 홈페이지 도메인이 없는 기업 카드는 기본 대표 이미지(bg-4) 적용
     const COMPANY_CARD_BG_RULES = [
       { domain: 'bank.com', src: 'assets/bg-1.jpg', pos: '65% 50%' },
       { domain: 'boosteron.kr', src: 'assets/bg-2.jpg', pos: '50% 50%' },
       { domain: 'iamtonywang.com', src: 'assets/bg-3.jpg', pos: '50% 30%' }
     ];
+    const COMPANY_CARD_BG_DEFAULT = { src: 'assets/bg-4.jpg', pos: '50% 50%' };
 
     function companyCardBg(website) {
       const host = String(website || '').trim().toLowerCase().replace(/^https?:\/\//, '').split(/[\/?#]/)[0];
-      if (!host) return null;
+      if (!host) return COMPANY_CARD_BG_DEFAULT;
       return COMPANY_CARD_BG_RULES.find(r => host.endsWith(r.domain)) || null;
     }
 
