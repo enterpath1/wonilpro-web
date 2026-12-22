@@ -259,3 +259,16 @@ curl -s "https://xittyrsqdfuafomavxry.supabase.co/rest/v1/wonilpro_companies?sel
   - 라이브 확인: `wonilpro.com` 로그인 → `📱 안드로이드 앱 받기`(안내문구 `APK · v1.0.1 · 4.6MB …`) → `wonilpro-app-v1.0.1.apk` 실제 다운로드 4,850,407 bytes · SHA-256 일치(`downloads/wonilpro-app-v1.0.1-2.apk`). GitHub Pages `built` — 라이브 `index.html`·`chat_widget.js` 해시 로컬과 일치.
 - **검증**: 신규 `work_wonilpro/verify_wonilpro_wake_lock.py` **ALL PASS**(정적 + Mock Supabase 브라우저 7케이스: join 요청·sentinel 해제 후 visibility 재요청·teardown 해제·pagehide 해제·미지원/거부/구버전 APK 무오류, 배지 정리 정적 포함) · 회귀 `verify_wonilpro_ring_stop.py`·`verify_wonilpro_call_fix.py`·`verify_wonilpro_call_ring.py`·`verify_wonilpro_webrtc.py`·`verify_wonilpro_push.py`·`verify_wonilpro_android_app.py`·`audit_security.py` ALL PASS. 백업 `backups/2026-12-22-wonilpro-wakelock/`.
 - **실기기 확인 필요**: Android 14+ 에서 `사용하지 않는 앱의 전체 화면 알림 허용`(앱 정보 → 알림 → 전체 화면 알림)이 켜져 있어야 잠금 화면 전체 화면 수신이 뜬다(꺼져 있으면 heads-up 알림으로 폴백). 삼성 `배터리 → 제한 없음` 권장. 잠금 화면 '참여하기' → 통화 화면 전환·통화 중 화면 유지·앱 열면 배지 0 은 실제 폰에서 한 번 확인.
+
+## 16. 브라우저 탭 깜빡임 알림 (새 메시지 · 영상 회의 호출) — `?v=tabblink1` (2026-12-23 새벽)
+
+- **요청**: "페이지를 8개 열었는데 … 원일 프로에서만 깜빡깜빡이게 만들어줘." — 새 채팅 메시지·영상 회의 호출이 오면 브라우저 상단의 wonilpro.com 탭이 눈에 띄게 점멸.
+- **웹 (`chat_widget.js` · `index.html` `?v=tabblink1`)**:
+  - 원본 저장: `captureOriginalIcons()` 가 로드 시 `document.title`(=`BASE_TITLE`)과 모든 `link[rel~="icon"]`(favicon.svg · favicon-32.png)의 원래 `href` 속성값을 저장. apple-touch-icon 은 건드리지 않는다.
+  - `startTabBlink(mode, count)` / `stopTabBlink()` / `syncTabBlink()` — 제목과 파비콘을 번갈아 점멸.
+    - **새 메시지(800ms)**: `🔴 (${count}) 새 메시지!` ↔ 원본 제목 · Canvas 32×32 PNG data URL(**선명한 빨간 원 #ff1a1a + 흰 테두리 + 흰 숫자**) ↔ 원본 파비콘. `document.hidden` 이거나 채팅 패널이 닫혀 있을 때 `st.unread > 0` 이면 `applyUnreadUI()` → `syncTabBlink()` 가 유지·갱신.
+    - **영상 회의 호출(500ms · 최우선)**: `📞 영상 회의 호출! · 원본` ↔ `🔴 통화 요청!` · 네온 레드/주황 원 + 흰 수화기 파비콘 ↔ 원본. `triggerIncomingCall()` 에서 시작, 열린 탭·백그라운드 탭 모두 수락/거절/원격 종료 전까지 점멸.
+  - 복원: `stopTabBlink()` 가 원래 `href` 를 요소별로 정확히 되돌리고 `document.title = BASE_TITLE` 복원. `setTitle()` 은 깜빡임 중 제목을 덮지 않는다.
+  - 종료 경로: `markVisibleRead()`(패널 열어 읽음) · `stopIncomingCall()`(수락/거절/원격 종료/닫기 → 안 읽은 메시지가 남아 있으면 메시지 깜빡임으로 전환) · `visibilitychange` · `window focus` · `pagehide` · `beforeunload`(타이머 정리).
+  - CSP: 기존 `img-src 'self' data: blob:` 로 data URL 파비콘 허용 — CSP·외부 도메인 변경 없음. 새 Supabase 테이블·함수 없음.
+- **검증**: 신규 `work_wonilpro/verify_wonilpro_tab_blink.py` **ALL PASS**(정적 10 + 브라우저 30: 백그라운드 메시지 800ms 제목·파비콘 교대·PNG 픽셀 · 2번째 메시지 숫자 갱신 · 영상 호출 500ms 우선 전환 · 열린 탭에서도 호출 유지 · 수신 닫기 후 메시지 깜빡임 전환 · 패널 열어 읽으면 즉시 원본 복원·타이머 누수 0 · 보이는 탭+패널 닫힘 · focus · pagehide/beforeunload · 같은 계정 다른 기기 호출, 콘솔 에러 0 · 실서버 요청 0) · 회귀 `verify_wonilpro_wake_lock.py` · `verify_wonilpro_ring_stop.py` · `verify_wonilpro_call_ring.py` · `verify_wonilpro_call_fix.py` · `verify_wonilpro_push.py` · `verify_wonilpro_webrtc.py` · `audit_security.py` ALL PASS. 백업 `backups/2026-12-23-wonilpro-tab-blink/`.

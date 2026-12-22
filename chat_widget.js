@@ -19,6 +19,24 @@
   var TABLE = 'wonilpro_chat_messages';
   var CHANNEL = 'wonilpro-chat-general';
   var BASE_TITLE = document.title;
+  // ── 🚨 브라우저 탭 깜빡임 알림 (새 메시지 · 영상 회의 호출) ──────────────────
+  //  · 탭 8개를 열어 두어도 wonilpro.com 탭만 제목+파비콘을 번갈아 점멸시켜 눈에 띄게
+  //  · 파비콘은 Canvas 로 그린 PNG data URL (CSP img-src 에 data: 허용됨) — 원본 파비콘 링크 href 는 따로 저장해 정확히 복원
+  //  · 영상 회의 호출이 최우선(500ms) · 새 메시지(800ms) · 읽거나 통화가 끝나면 원본 제목·파비콘 복원
+  var TAB_BLINK_MSG_INTERVAL_MS = 800;
+  var TAB_BLINK_CALL_INTERVAL_MS = 500;
+  var tabBlink = {
+    active: false,
+    mode: '',            // 'message' | 'call'
+    count: 0,
+    phase: 0,            // 0 = 켜짐(강조) · 1 = 원본
+    timer: null,
+    icons: [],           // [{ el, href }] href = 페이지 로드 당시 원래 href 속성값
+    baseIconSrc: '',
+    baseIconImg: null,
+    baseIconReady: false,
+    frameCache: {}
+  };
   var SOUND_MUTED_KEY = 'wonilpro_chat_sound_muted';
   var CHIME_COOLDOWN_MS = 1500;
   // ── 📹 영상 회의 (자체 무로그인 WebRTC · Supabase Realtime 시그널링) ─────────
@@ -280,8 +298,153 @@
     el.appRows = Array.prototype.slice.call(document.querySelectorAll('[data-wonil-app-row]'));
   }
 
+  // ── 🚨 브라우저 탭 깜빡임 (제목 + 파비콘 교대 점멸) ──────────────────────
+  function captureOriginalIcons() {
+    if (tabBlink.icons.length) return;
+    var nodes = document.querySelectorAll('link[rel~="icon"]');
+    for (var i = 0; i < nodes.length; i++) {
+      var l = nodes[i];
+      var raw = l.getAttribute('href');
+      tabBlink.icons.push({ el: l, href: raw });
+      if (!tabBlink.baseIconSrc && raw && /\.png(\?|$)/i.test(raw)) tabBlink.baseIconSrc = l.href;
+    }
+    if (!tabBlink.baseIconSrc && tabBlink.icons.length) tabBlink.baseIconSrc = tabBlink.icons[tabBlink.icons.length - 1].el.href;
+    preloadBaseIcon();
+  }
+  function preloadBaseIcon() {
+    if (!tabBlink.baseIconSrc || tabBlink.baseIconImg) return;
+    try {
+      var img = new Image();
+      img.onload = function () {
+        tabBlink.baseIconReady = true;
+        tabBlink.frameCache = {};
+        if (tabBlink.active) applyTabBlinkFrame();
+      };
+      img.onerror = function () { tabBlink.baseIconReady = false; };
+      img.src = tabBlink.baseIconSrc;
+      tabBlink.baseIconImg = img;
+    } catch (e) { /* noop */ }
+  }
+  function restoreOriginalIconHrefs() {
+    for (var i = 0; i < tabBlink.icons.length; i++) {
+      try {
+        if (tabBlink.icons[i].href === null) tabBlink.icons[i].el.removeAttribute('href');
+        else tabBlink.icons[i].el.setAttribute('href', tabBlink.icons[i].href);
+      } catch (e) { /* noop */ }
+    }
+  }
+  function setTabIconHref(href) {
+    for (var i = 0; i < tabBlink.icons.length; i++) {
+      try { tabBlink.icons[i].el.setAttribute('href', href); } catch (e) { /* noop */ }
+    }
+  }
+  function makeBlinkFavicon(kind, count) {
+    var key = kind + ':' + count;
+    if (tabBlink.frameCache[key]) return tabBlink.frameCache[key];
+    var url = '';
+    try {
+      var c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      var ctx = c.getContext('2d');
+      if (!ctx) return '';
+      if (kind === 'call') {
+        // 밝은 네온 레드/주황 원 + 흰 전화 수화기
+        var g = ctx.createRadialGradient(16, 16, 2, 16, 16, 16);
+        g.addColorStop(0, '#ff9a1a');
+        g.addColorStop(1, '#ff1e00');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(16, 16, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(16, 16, 14, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.fillStyle = '#ffffff'; ctx.lineCap = 'round';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(10, 10); ctx.quadraticCurveTo(14.5, 19, 23, 23); ctx.stroke();
+        ctx.beginPath(); ctx.arc(10, 10, 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(23, 23, 3.4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // 선명한 빨간 원 + 흰 숫자(미확인 개수) — 8개 탭으로 좁아져도 색 점멸이 확실히 보이게
+        ctx.fillStyle = '#ff1a1a';
+        ctx.beginPath(); ctx.arc(16, 16, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(16, 16, 14, 0, Math.PI * 2); ctx.stroke();
+        var label = count > 99 ? '99+' : (count > 0 ? String(count) : '!');
+        var fs = label.length >= 3 ? 11 : (label.length === 2 ? 17 : 22);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 ' + fs + 'px Arial, Helvetica, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, 16, 16.5);
+      }
+      url = c.toDataURL('image/png');
+      tabBlink.frameCache[key] = url;
+    } catch (e) { url = ''; }
+    return url;
+  }
+  function applyTabBlinkFrame() {
+    if (!tabBlink.active) return;
+    var on = tabBlink.phase === 0;
+    if (tabBlink.mode === 'call') {
+      document.title = on ? ('📞 영상 회의 호출! · ' + BASE_TITLE) : '🔴 통화 요청!';
+      if (on) {
+        var cu = makeBlinkFavicon('call', 0);
+        if (cu) setTabIconHref(cu); else restoreOriginalIconHrefs();
+      } else {
+        restoreOriginalIconHrefs();
+      }
+    } else {
+      document.title = on ? ('🔴 (' + tabBlink.count + ') 새 메시지!') : BASE_TITLE;
+      if (on) {
+        var mu = makeBlinkFavicon('message', tabBlink.count);
+        if (mu) setTabIconHref(mu); else restoreOriginalIconHrefs();
+      } else {
+        restoreOriginalIconHrefs();
+      }
+    }
+  }
+  function startTabBlink(mode, count) {
+    mode = mode === 'call' ? 'call' : 'message';
+    count = Number(count) > 0 ? Math.floor(Number(count)) : 0;
+    captureOriginalIcons();
+    if (tabBlink.active && tabBlink.mode === mode && tabBlink.count === count) return;
+    if (tabBlink.timer) { clearInterval(tabBlink.timer); tabBlink.timer = null; }
+    tabBlink.active = true;
+    tabBlink.mode = mode;
+    tabBlink.count = count;
+    tabBlink.phase = 0;
+    applyTabBlinkFrame();
+    var interval = mode === 'call' ? TAB_BLINK_CALL_INTERVAL_MS : TAB_BLINK_MSG_INTERVAL_MS;
+    tabBlink.timer = setInterval(function () {
+      if (!tabBlink.active) return;
+      tabBlink.phase = tabBlink.phase === 0 ? 1 : 0;
+      applyTabBlinkFrame();
+    }, interval);
+  }
+  function stopTabBlink() {
+    if (tabBlink.timer) { clearInterval(tabBlink.timer); tabBlink.timer = null; }
+    var wasActive = tabBlink.active;
+    tabBlink.active = false; tabBlink.mode = ''; tabBlink.count = 0; tabBlink.phase = 0;
+    if (!wasActive) return;
+    restoreOriginalIconHrefs();
+    document.title = BASE_TITLE;   // 원본 제목·파비콘 복원
+  }
+  function syncTabBlink() {
+    // 우선순위: 영상 회의 호출 > 새 메시지(백그라운드이거나 채팅 패널이 닫혀 있을 때)
+    if (incoming.active) { startTabBlink('call', 0); return; }
+    if (st.unread > 0 && (document.hidden || !st.open)) startTabBlink('message', st.unread);
+    else stopTabBlink();
+  }
+  function getTabBlinkDebug() {
+    return {
+      active: tabBlink.active, mode: tabBlink.mode, count: tabBlink.count, phase: tabBlink.phase,
+      intervalMs: tabBlink.active ? (tabBlink.mode === 'call' ? TAB_BLINK_CALL_INTERVAL_MS : TAB_BLINK_MSG_INTERVAL_MS) : 0,
+      timer: !!tabBlink.timer,
+      title: document.title,
+      icons: tabBlink.icons.map(function (x) { return { original: x.href, current: x.el.getAttribute('href') }; })
+    };
+  }
+
   // ── 제목·버튼 배지 ────────────────────────────────────────────────────────
   function setTitle(n) {
+    if (tabBlink.active) return;   // 탭 깜빡임이 제목을 점유 중이면 덮어쓰지 않는다
     document.title = n > 0 ? '(' + n + ') ' + BASE_TITLE : BASE_TITLE;
   }
   function applyUnreadUI() {
@@ -311,6 +474,7 @@
       }
       btn.setAttribute('aria-expanded', st.open ? 'true' : 'false');
     });
+    syncTabBlink();   // 미확인 메시지가 있고 백그라운드·패널 닫힘 상태면 탭 깜빡임 유지/갱신
   }
 
   // ── 패널/입력 UI 상태 ─────────────────────────────────────────────────────
@@ -1596,6 +1760,7 @@
     startIncomingVibrate();
     subscribeIncomingRingChannel(roomId);   // 발신자가 끊으면(call-end) 벨·로고송 즉시 정지
     showSystemCallNotification(roomId, incoming.callerName);
+    startTabBlink('call', 0);               // 🚨 영상 회의 호출 — 열린 탭이든 백그라운드 탭이든 수락/종료 전까지 가장 빠르게 탭 점멸
     incoming.timeoutTimer = setTimeout(function () {
       if (!incoming.active || incoming.roomId !== roomId) return;
       stopIncomingCall();   // 30초 경과 → 타이머·벨소리·진동·배너 모두 정리
@@ -1617,6 +1782,7 @@
     hideIncomingBanner();
     incoming.roomId = null;
     incoming.callerName = '';
+    syncTabBlink();   // 통화 호출 점멸 종료 — 아직 안 읽은 메시지가 있으면 메시지 깜빡임으로 자연 전환, 없으면 원본 복원
   }
   function getIncomingDebug() {
     return {
@@ -3053,8 +3219,13 @@
       if (call.active) requestCallWakeLock();   // 화면이 다시 보일 때 통화 중이면 화면 꺼짐 방지 재요청 (숨김 시 브라우저가 자동 해제)
       if (incoming.active && isCallOpen()) stopIncomingCall();   // 통화 모임이 열려 있는데 벨이 남아 있으면 정지
       if (st.open) markVisibleRead();
+      syncTabBlink();   // 채팅이 열려 읽음 처리됐으면 즉시 종료 · 아니면 상태에 맞게 유지 (통화 호출 중이면 계속 점멸)
       try { push.permission = getNotifyPermission(); } catch (e) { /* noop */ }
       updatePushUI();
+    });
+    window.addEventListener('focus', function () {
+      // 탭에 포커스가 돌아오면 읽음/패널 상태에 맞춰 깜빡임을 정리 (채팅창이 닫혀 있으면 계속 깜박임)
+      syncTabBlink();
     });
     // 페이지 이탈·새로고침·앱 전환 시 수신 벨·로고송·진동이 남아 울리지 않도록 정리
     window.addEventListener('pagehide', function () {
@@ -3064,9 +3235,11 @@
       releaseCallWakeLock();   // 페이지 이탈·새로고침 시 화면 꺼짐 방지 해제
       if (incoming.active) stopIncomingCall();
       else nativeStopRing();
+      stopTabBlink();          // 탭 깜빡임 타이머 누수 없이 정리
     });
     window.addEventListener('beforeunload', function () {
       if (incoming.active) stopIncomingCall();
+      stopTabBlink();
     });
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
@@ -3079,6 +3252,7 @@
 
   function init() {
     cacheEls();
+    captureOriginalIcons();   // 탭 깜빡임을 위해 원래 파비콘 href 저장
     bindEvents();
     getCallSyncChannel();
     bindCallSyncFallback();
@@ -3114,6 +3288,7 @@
     joinCall: joinCall,
     getCallState: getCallDebug,
     getIncomingCallState: getIncomingDebug,
+    getTabBlinkState: getTabBlinkDebug,
     getPushState: function () {
       return {
         supported: !!push.supported,
