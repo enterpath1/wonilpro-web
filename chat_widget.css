@@ -237,6 +237,24 @@ html.dark-mode .wc-fab-badge { border-color: #0b1120; }
   box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
 }
 
+/* 📹 영상 회의 참여 버튼 (호출 메시지 버블 안) */
+.wc-call-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  margin-top: 6px; padding: 7px 12px;
+  border-radius: 9px; border: 1px solid #1e40af;
+  background: #2563eb; color: #ffffff;
+  font-size: 12.5px; font-weight: 800; line-height: 1.3;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+.wc-call-btn:hover { background: #1d4ed8; }
+.wc-call-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.wc-msg.me .wc-call-btn {
+  background: #ffffff; color: #1d4ed8; border-color: #bfdbfe;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+}
+.wc-msg.me .wc-call-btn:hover { background: #eff6ff; }
+
 /* 자료실 첨부 카드 */
 .wc-att {
   display: flex; align-items: flex-start; gap: 8px;
@@ -263,24 +281,6 @@ html.dark-mode .wc-fab-badge { border-color: #0b1120; }
   font-size: 11px; font-weight: 800; cursor: pointer; text-align: left;
 }
 .wc-att-open:hover { text-decoration: underline; }
-
-/* ── 첨부 선택 칩 ────────────────────────────────────────────────────── */
-.wc-attachbar {
-  flex: 0 0 auto;
-  display: flex; align-items: center; gap: 6px;
-  padding: 6px 10px;
-  background: #eff6ff;
-  border-top: 1px solid #bfdbfe;
-  font-size: 11.5px; font-weight: 700; color: #1e3a8a;
-}
-.wc-attachbar-ico { flex: 0 0 auto; }
-.wc-attachbar-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
-.wc-attachbar-x {
-  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 6px;
-  border: 1px solid #93c5fd; background: #ffffff; color: #1d4ed8;
-  font-size: 11px; font-weight: 800; cursor: pointer; line-height: 1;
-}
-.wc-attachbar-x:hover { background: #dbeafe; }
 
 /* ── 입력 영역 ────────────────────────────────────────────────────────── */
 .wc-form {
@@ -332,45 +332,6 @@ html.dark-mode .wc-fab-badge { border-color: #0b1120; }
 .wc-send:hover { background: #1d4ed8; }
 .wc-send:disabled { opacity: 0.45; cursor: default; }
 .wc-send:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
-
-/* ── 자료실 첨부 피커 (패널 내부 시트) ─────────────────────────────────── */
-.wc-sheet {
-  position: absolute; inset: 0; z-index: 5;
-  display: flex; align-items: flex-end;
-  background: rgba(15, 23, 42, 0.48);
-  border-radius: inherit;
-}
-.wc-sheet-box {
-  width: 100%; max-height: 78%;
-  display: flex; flex-direction: column;
-  background: #ffffff; color: #0f172a;
-  border-radius: 16px 16px 0 0;
-  border-top: 1px solid #cbd5e1;
-  box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.2);
-  overflow: hidden;
-}
-.wc-sheet-head {
-  flex: 0 0 auto;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 11px 14px 9px;
-  border-bottom: 1px solid #e2e8f0;
-}
-.wc-sheet-title { margin: 0; font-size: 13.5px; font-weight: 800; color: #0f172a; }
-.wc-sheet-sub { margin: 1px 0 0; font-size: 10.5px; font-weight: 600; color: #64748b; }
-.wc-sheet-list { flex: 1 1 auto; overflow-y: auto; padding: 4px 0; }
-.wc-doc-row {
-  width: 100%; display: flex; align-items: flex-start; gap: 9px;
-  padding: 9px 14px; border: 0; border-bottom: 1px solid #f1f5f9;
-  background: transparent; text-align: left; cursor: pointer; color: inherit;
-}
-.wc-doc-row:hover { background: #eff6ff; }
-.wc-doc-row:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
-.wc-doc-ico { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
-.wc-doc-body { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
-.wc-doc-title { font-size: 12.3px; font-weight: 800; color: #0f172a; line-height: 1.35; word-break: break-word; }
-.wc-doc-meta { font-size: 10.5px; font-weight: 600; color: #64748b; line-height: 1.35; word-break: break-word; }
-.wc-doc-pick { flex: 0 0 auto; align-self: center; font-size: 11px; font-weight: 800; color: #1d4ed8; padding: 3px 8px; border-radius: 7px; border: 1px solid #93c5fd; background: #ffffff; }
-.wc-sheet-empty { padding: 22px 14px; text-align: center; font-size: 12px; color: #64748b; font-weight: 600; line-height: 1.5; }
 
 /* ── 삭제 재확인 다이얼로그 ─────────────────────────────────────────────── */
 .wc-confirm {
@@ -506,15 +467,16 @@ html.dark-mode .wc-del { color: #64748b; }
 html.dark-mode .wc-del:hover { color: #fca5a5; background: rgba(127, 29, 29, 0.45); border-color: rgba(248, 113, 113, 0.4); }
 html.dark-mode .wc-bubble { background: #1e293b; border-color: #334155; color: #e2e8f0; box-shadow: none; }
 html.dark-mode .wc-msg.me .wc-bubble { background: #2563eb; border-color: #3b82f6; color: #ffffff; }
+html.dark-mode .wc-call-btn { background: #2563eb; border-color: #3b82f6; color: #ffffff; }
+html.dark-mode .wc-call-btn:hover { background: #1d4ed8; }
+html.dark-mode .wc-msg.me .wc-call-btn { background: #0f172a; color: #bfdbfe; border-color: #3b82f6; }
+html.dark-mode .wc-msg.me .wc-call-btn:hover { background: #1e293b; }
 html.dark-mode .wc-att { background: #1e293b; border-color: #334155; box-shadow: none; }
 html.dark-mode .wc-att-ico { background: rgba(59, 130, 246, 0.18); border-color: rgba(96, 165, 250, 0.4); }
 html.dark-mode .wc-att-type { color: #93c5fd; }
 html.dark-mode .wc-att-title { color: #f1f5f9; }
 html.dark-mode .wc-att-meta { color: #94a3b8; }
 html.dark-mode .wc-att-open { color: #93c5fd; }
-html.dark-mode .wc-attachbar { background: rgba(59, 130, 246, 0.14); border-top-color: rgba(96, 165, 250, 0.35); color: #bfdbfe; }
-html.dark-mode .wc-attachbar-x { background: #1e293b; border-color: #3b82f6; color: #93c5fd; }
-html.dark-mode .wc-attachbar-x:hover { background: #334155; }
 html.dark-mode .wc-form { background: #131c31; border-top-color: #334155; }
 html.dark-mode .wc-icon-btn { background: #1e293b; border-color: #334155; color: #e2e8f0; }
 html.dark-mode .wc-icon-btn:hover { background: #334155; border-color: #60a5fa; }
@@ -523,18 +485,6 @@ html.dark-mode .wc-input:focus { border-color: #60a5fa; box-shadow: 0 0 0 3px rg
 html.dark-mode .wc-input::placeholder { color: #64748b; }
 html.dark-mode .wc-send { background: #2563eb; border-color: #3b82f6; }
 html.dark-mode .wc-send:hover { background: #1d4ed8; }
-html.dark-mode .wc-sheet { background: rgba(2, 6, 23, 0.68); }
-html.dark-mode .wc-sheet-box { background: #131c31; color: #e2e8f0; border-top-color: #334155; }
-html.dark-mode .wc-sheet-head { border-bottom-color: #334155; }
-html.dark-mode .wc-sheet-title { color: #f1f5f9; }
-html.dark-mode .wc-sheet-sub { color: #94a3b8; }
-html.dark-mode .wc-doc-row { border-bottom-color: #1e293b; }
-html.dark-mode .wc-doc-row:hover { background: #1e293b; }
-html.dark-mode .wc-doc-ico { background: rgba(59, 130, 246, 0.18); border-color: rgba(96, 165, 250, 0.4); }
-html.dark-mode .wc-doc-title { color: #f1f5f9; }
-html.dark-mode .wc-doc-meta { color: #94a3b8; }
-html.dark-mode .wc-doc-pick { background: #1e293b; border-color: #3b82f6; color: #93c5fd; }
-html.dark-mode .wc-sheet-empty { color: #94a3b8; }
 html.dark-mode .wc-confirm-box { background: #131c31; border-color: #334155; }
 html.dark-mode .wc-confirm-title { color: #f1f5f9; }
 html.dark-mode .wc-confirm-msg { color: #94a3b8; }
@@ -569,7 +519,6 @@ html.dark-mode .wc-btn-danger { border-color: #b91c1c; background: #dc2626; }
   .wc-icon-btn { width: 42px; height: 42px; }
   .wc-send { height: 42px; padding: 0 14px; }
   .wc-input { min-height: 42px; }
-  .wc-sheet-box { max-height: 82%; padding-bottom: env(safe-area-inset-bottom); }
 
   /* 상단 모바일 헤더 채팅 알림 버튼 (44px 아이콘 · 모서리 배지) */
   #mainPortal header .wonil-mh-actions .wc-topbtn--mobile {
@@ -590,8 +539,10 @@ html.dark-mode .wc-btn-danger { border-color: #b91c1c; background: #dc2626; }
   .wc-head-actions { gap: 2px; }
   .wc-soundbtn { width: 40px; height: 40px; font-size: 18px; }
 
-  /* 음성 입력 버튼 — 44px 터치 영역 */
+  /* 영상 회의 · 음성 입력 버튼 — 44px 터치 영역 */
+  .wc-video-btn { width: 44px; height: 44px; }
   .wc-mic-btn { width: 44px; height: 44px; }
+  .wc-call-btn { font-size: 13px; padding: 8px 13px; }
 }
 
 body.wc-scroll-lock { overflow: hidden !important; }

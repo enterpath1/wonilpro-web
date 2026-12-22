@@ -3063,29 +3063,12 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         </div>
       </header>
       <div id="wcList" class="wc-list" role="log" aria-live="polite" aria-label="채팅 메시지"></div>
-      <div id="wcAttachBar" class="wc-attachbar" hidden>
-        <span class="wc-attachbar-ico" aria-hidden="true">📎</span>
-        <span id="wcAttachTitle" class="wc-attachbar-title"></span>
-        <button type="button" id="wcAttachRemove" class="wc-attachbar-x" aria-label="첨부 취소" title="첨부 취소">✕</button>
-      </div>
       <form id="wcForm" class="wc-form" autocomplete="off">
-        <button type="button" id="wcAttachBtn" class="wc-icon-btn" aria-label="자료실 파일 첨부" aria-controls="wcPicker" aria-expanded="false" title="자료실 파일 첨부">📎</button>
+        <button type="button" id="wcVideoBtn" class="wc-icon-btn wc-video-btn" aria-label="영상 회의 시작" title="영상 회의 시작 (전체 호출)">📹</button>
         <textarea id="wcInput" class="wc-input" rows="1" maxlength="4000" placeholder="메시지를 입력하세요" aria-label="메시지 입력"></textarea>
         <button type="button" id="wcMicBtn" class="wc-icon-btn wc-mic-btn" aria-label="음성으로 입력" aria-pressed="false" title="음성으로 입력 (한국어)">🎤</button>
         <button type="submit" id="wcSend" class="wc-send" disabled>전송</button>
       </form>
-      <div id="wcPicker" class="wc-sheet" hidden>
-        <div class="wc-sheet-box" role="dialog" aria-modal="true" aria-labelledby="wcPickerTitle">
-          <div class="wc-sheet-head">
-            <div>
-              <h3 id="wcPickerTitle" class="wc-sheet-title">자료실에서 첨부</h3>
-              <p class="wc-sheet-sub">공식 자료실(wonilpro_documents)에 올라온 PDF·이미지를 메시지에 묶어 보냅니다.</p>
-            </div>
-            <button type="button" id="wcPickerClose" class="wc-close" aria-label="첨부 선택 닫기">✕</button>
-          </div>
-          <div id="wcPickerList" class="wc-sheet-list"></div>
-        </div>
-      </div>
       <div id="wcConfirm" class="wc-confirm" hidden>
         <div class="wc-confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="wcConfirmTitle" aria-describedby="wcConfirmMsg">
           <h3 id="wcConfirmTitle" class="wc-confirm-title">메시지를 삭제할까요?</h3>
