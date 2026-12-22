@@ -952,3 +952,51 @@ html.dark-mode .wc-push-note { color: #94a3b8; }
 @media (max-width: 1023px) {
   .wc-push-btn { min-height: 44px; padding: 0 16px; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   [WONIL ANDROID APP] 로그인 후 비공개 APK 다운로드 버튼 (상단 헤더 · 모바일 메뉴 · 채팅 패널)
+   ══════════════════════════════════════════════════════════════════════════ */
+.wonil-app-dl-btn {
+  border-color: #93c5fd; background: #eff6ff; color: #1d4ed8;
+}
+.wonil-app-dl-btn:hover { background: #dbeafe; border-color: #60a5fa; color: #1e40af; }
+.wonil-app-dl-btn[hidden] { display: none !important; }
+.wonil-app-dl-btn:disabled { opacity: 0.65; cursor: progress; }
+/* 어드민 다크 헤더에서도 밝은 파랑 강조 */
+.wonil-app-dl-btn.wc-topbtn--admin {
+  background: #1d4ed8; border-color: #60a5fa; color: #ffffff;
+}
+.wonil-app-dl-btn.wc-topbtn--admin:hover { background: #2563eb; border-color: #93c5fd; color: #ffffff; }
+html.dark-mode .wonil-app-dl-btn:not(.wc-topbtn--admin) {
+  background: #1e3a8a; border-color: #3b82f6; color: #dbeafe;
+}
+html.dark-mode .wonil-app-dl-btn:not(.wc-topbtn--admin):hover { background: #1d4ed8; border-color: #60a5fa; color: #ffffff; }
+
+/* 모바일 ☰ 드로어 메뉴 안 */
+.wonil-mh-footer { flex-direction: column; gap: 8px; }
+.wonil-mh-app {
+  width: 100%; min-height: 44px; padding: 0 14px;
+  border-radius: 10px; border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8;
+  font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.wonil-mh-app:hover { background: #dbeafe; border-color: #60a5fa; }
+.wonil-mh-app:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.wonil-mh-app:disabled { opacity: 0.65; cursor: progress; }
+.wonil-mh-app[hidden] { display: none !important; }
+.wonil-mh-app-note {
+  font-size: 11.5px; font-weight: 700; line-height: 1.45; color: #64748b;
+  word-break: keep-all;
+}
+.wonil-mh-app-note[hidden] { display: none !important; }
+html.dark-mode .wonil-mh-app { background: #1e3a8a; border-color: #3b82f6; color: #dbeafe; }
+html.dark-mode .wonil-mh-app:hover { background: #1d4ed8; border-color: #60a5fa; color: #ffffff; }
+html.dark-mode .wonil-mh-app:focus-visible { outline-color: #93c5fd; }
+html.dark-mode .wonil-mh-app-note { color: #94a3b8; }
+
+/* 채팅 패널 안 .wc-app-row — .wc-push-row 스타일 공유 + 구분선 */
+.wc-app-row .wc-app-btn { border-color: #86efac; background: #f0fdf4; color: #15803d; }
+.wc-app-row .wc-app-btn:hover { background: #dcfce7; border-color: #4ade80; }
+html.dark-mode .wc-app-row .wc-app-btn { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
+html.dark-mode .wc-app-row .wc-app-btn:hover { background: #166534; border-color: #4ade80; color: #ffffff; }

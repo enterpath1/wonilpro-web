@@ -1372,7 +1372,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
   <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
   <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
-  <link rel="stylesheet" href="chat_widget.css?v=push1" />
+  <link rel="stylesheet" href="chat_widget.css?v=app1" />
 </head>
 <body>
 
@@ -1996,6 +1996,16 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               <span>검토 대상:</span>
               <span id="headerCompanyBadge" class="text-[#0F172A]">—</span>
             </div>
+            <!-- [WONIL ANDROID APP] 로그인 후 안드로이드 앱 비공개 다운로드 버튼 (#mainPortal 안 · 비로그인 화면 비노출) -->
+            <button
+              type="button"
+              id="wonilAppBtnDesktop"
+              class="wc-topbtn wonil-app-dl-btn"
+              data-wonil-app-download
+              hidden
+              title="안드로이드 앱 받기 (APK)"
+              aria-label="안드로이드 앱 받기"
+            >📱 안드로이드 앱 받기</button>
             <!-- [WONIL CHAT ALERT] 상단 채팅 알림 버튼 (미확인 배지 · 클릭 시 채팅 바로 열기) -->
             <button
               type="button"
@@ -2090,6 +2100,9 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             <button type="button" class="top-nav-btn" data-tab="qa" onclick="switchTab('qa')">Q&amp;A</button>
           </nav>
           <div class="wonil-mh-footer">
+            <!-- [WONIL ANDROID APP] 모바일 메뉴(☰) 안 안드로이드 앱 비공개 다운로드 버튼 -->
+            <button type="button" id="wonilAppBtnMobile" class="wonil-mh-app" data-wonil-app-download hidden title="안드로이드 앱 받기 (APK)" aria-label="안드로이드 앱 받기">📱 안드로이드 앱 받기</button>
+            <span id="wonilAppNoteMobile" class="wonil-mh-app-note" data-wonil-app-note hidden></span>
             <button type="button" onclick="logoutToAuth()" class="wonil-mh-logout">로그아웃</button>
           </div>
         </div>
@@ -2587,6 +2600,16 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             onclick="openAdminErpModal()"
             class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-500 text-white text-[14px] font-extrabold transition cursor-pointer"
           >ERP</button>
+          <!-- [WONIL ANDROID APP] 로그인 후 안드로이드 앱 비공개 다운로드 버튼 (어드민 헤더) -->
+          <button
+            type="button"
+            id="wonilAppBtnAdmin"
+            class="wc-topbtn wc-topbtn--admin wonil-app-dl-btn"
+            data-wonil-app-download
+            hidden
+            title="안드로이드 앱 받기 (APK)"
+            aria-label="안드로이드 앱 받기"
+          >📱 안드로이드 앱 받기</button>
           <!-- [WONIL CHAT ALERT] 어드민 헤더 채팅 알림 버튼 -->
           <button
             type="button"
@@ -3074,6 +3097,11 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       <div id="wcPushRow" class="wc-push-row" hidden>
         <button type="button" id="wcPushBtn" class="wc-push-btn" aria-pressed="false" title="폰 화면이 꺼져 있어도 영상 회의 알림 받기">🔔 꺼진 화면 알림 켜기</button>
         <span id="wcPushNote" class="wc-push-note" hidden></span>
+      </div>
+      <!-- [WONIL ANDROID APP] 로그인 후 채팅 패널 안 안드로이드 앱 비공개 다운로드 (300초 서명 URL) -->
+      <div id="wcAppRow" class="wc-push-row wc-app-row" data-wonil-app-row hidden>
+        <button type="button" id="wonilAppBtnChat" class="wc-push-btn wc-app-btn" data-wonil-app-download hidden title="안드로이드 앱 받기 (APK)" aria-label="안드로이드 앱 받기">📱 안드로이드 앱 받기</button>
+        <span id="wonilAppNoteChat" class="wc-push-note" data-wonil-app-note hidden></span>
       </div>
       <!-- [WONIL CALL RING] 브라우저 알림 권한 안내 (권한 default일 때 한 번 · 닫기 가능) -->
       <div id="wcNotifyHint" class="wc-notify-hint" role="note" hidden>
@@ -8197,6 +8225,6 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       } catch (e) { /* noop */ }
     });
   </script>
-  <script src="chat_widget.js?v=push1"></script>
+  <script src="chat_widget.js?v=app1"></script>
 </body>
 </html>

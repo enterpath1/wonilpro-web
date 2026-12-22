@@ -1,7 +1,12 @@
 // =============================================================================
 // Supabase Edge Function: send-call-push
 //  - 원일 프로젝트(wonilpro.com) 영상 회의가 개설되면, 꺼진 화면·닫힌 브라우저에도
-//    도착하는 OS 웹 푸시(Web Push · VAPID · RFC 8291 aes128gcm)를 활성 구독 기기로 발송한다.
+//    도착하는 OS 웹 푸시(Web Push · VAPID · RFC 8291 aes128gcm)를 활성 구독 기기로 발송하고,
+//    같은 이벤트를 안드로이드 앱(com.wonilpro.app)에도 FCM HTTP v1(data 메시지 · type=call)로 보낸다.
+//      · FCM 서비스 계정 키: Supabase Edge Function Secret FIREBASE_SERVICE_ACCOUNT_JSON (서버 전용 · Git/앱 금지)
+//      · 대상 토큰: public.wonilpro_fcm_tokens (service_role 로만 전체 조회 · RLS 로 authenticated 는 본인 행만)
+//      · 발신 기기의 senderFcmToken 은 제외 → 같은 계정의 다른 폰·다른 사용자 기기에서 울린다
+//      · NOT_FOUND/UNREGISTERED·INVALID_ARGUMENT 응답 토큰은 DB에서 자동 삭제
 //  - 보안:
 //      1) 호출자 Authorization: Bearer <access_token> 를 Supabase Auth getUser() 로 검증 (401)
 //      2) service_role 서버 클라이언트로 wonilpro_profiles 에서 호출자가
@@ -27,9 +32,13 @@ const ALLOWED_ORIGINS = new Set([
 
 const ROOM_RE = /^WonilRoom-[A-Za-z0-9_-]{8,40}$/;
 const PUSH_TABLE = "wonilpro_push_subscriptions";
+const FCM_TABLE = "wonilpro_fcm_tokens";
 const PROFILE_TABLE = "wonilpro_profiles";
 const MAX_SUBSCRIPTIONS = 500;
+const MAX_FCM_TOKENS = 500;
 const PUSH_TTL_SECONDS = 300;
+const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
+const FCM_OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token";
 
 // 웹 푸시 서비스(브라우저 푸시 엔드포인트) 공식 호스트만 발송 허용
 const PUSH_ENDPOINT_HOST_SUFFIXES = [
@@ -279,6 +288,154 @@ export async function sendPushToSubscription(
   };
 }
 
+// ── FCM HTTP v1 (서비스 계정 JWT → OAuth2 access token → messages:send) ──────────
+export interface FirebaseServiceAccount {
+  project_id: string;
+  client_email: string;
+  private_key: string;
+  token_uri?: string;
+}
+
+export function parseFirebaseServiceAccount(raw: string): FirebaseServiceAccount {
+  const obj = JSON.parse(raw) as Partial<FirebaseServiceAccount>;
+  if (!obj || typeof obj !== "object") throw new Error("invalid service account json");
+  if (typeof obj.project_id !== "string" || !obj.project_id) throw new Error("missing project_id");
+  if (typeof obj.client_email !== "string" || !obj.client_email) throw new Error("missing client_email");
+  if (typeof obj.private_key !== "string" || !obj.private_key.includes("BEGIN PRIVATE KEY")) {
+    throw new Error("missing private_key");
+  }
+  return {
+    project_id: obj.project_id,
+    client_email: obj.client_email,
+    private_key: obj.private_key,
+    token_uri: typeof obj.token_uri === "string" && obj.token_uri.startsWith("https://")
+      ? obj.token_uri
+      : undefined,
+  };
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function pemPrivateKeyToDer(pem: string): Uint8Array {
+  const body = pem
+    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
+    .replace(/-----END PRIVATE KEY-----/g, "")
+    .replace(/\s+/g, "");
+  if (!body) throw new Error("empty private key");
+  return base64ToBytes(body);
+}
+
+let googleTokenCache: { clientEmail: string; token: string; expiresAtMs: number } | null = null;
+
+export function clearGoogleTokenCache(): void {
+  googleTokenCache = null;
+}
+
+/** 서비스 계정 RS256 JWT 로 Google OAuth2 access token 을 받아 캐시한다(만료 60초 전 갱신). */
+export async function getGoogleAccessToken(
+  sa: FirebaseServiceAccount,
+  nowMs?: number,
+): Promise<string> {
+  const now = nowMs != null ? nowMs : Date.now();
+  if (
+    googleTokenCache && googleTokenCache.clientEmail === sa.client_email &&
+    googleTokenCache.expiresAtMs - 60000 > now
+  ) {
+    return googleTokenCache.token;
+  }
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    toBuf(pemPrivateKeyToDer(sa.private_key)),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const iat = Math.floor(now / 1000);
+  const tokenUri = sa.token_uri || FCM_OAUTH_TOKEN_URL;
+  const header = b64urlEncode(encoder.encode(JSON.stringify({ alg: "RS256", typ: "JWT" })));
+  const claims = b64urlEncode(encoder.encode(JSON.stringify({
+    iss: sa.client_email,
+    scope: FCM_SCOPE,
+    aud: tokenUri,
+    iat,
+    exp: iat + 3600,
+  })));
+  const signingInput = encoder.encode(`${header}.${claims}`);
+  const sig = new Uint8Array(
+    await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, toBuf(signingInput)),
+  );
+  const assertion = `${header}.${claims}.${b64urlEncode(sig)}`;
+  const res = await fetch(tokenUri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: `grant_type=${encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer")}&assertion=${
+      encodeURIComponent(assertion)
+    }`,
+  });
+  let data: { access_token?: string; expires_in?: number } = {};
+  try {
+    data = await res.json();
+  } catch {
+    data = {};
+  }
+  if (!res.ok || !data.access_token) {
+    throw new Error(`google oauth token failed: ${res.status}`);
+  }
+  const ttl = typeof data.expires_in === "number" && data.expires_in > 0 ? data.expires_in : 3600;
+  googleTokenCache = {
+    clientEmail: sa.client_email,
+    token: data.access_token,
+    expiresAtMs: now + ttl * 1000,
+  };
+  return data.access_token;
+}
+
+export interface FcmSendResult {
+  ok: boolean;
+  status: number;
+  invalidToken: boolean;
+}
+
+/** data-only 메시지(type=call)를 FCM HTTP v1 로 발송한다. 값은 모두 문자열이어야 한다. */
+export async function sendFcmDataMessage(
+  projectId: string,
+  accessToken: string,
+  token: string,
+  data: Record<string, string>,
+): Promise<FcmSendResult> {
+  const url = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      message: {
+        token,
+        data,
+        android: { priority: "high", ttl: "35s", collapse_key: "wonil_call" },
+      },
+    }),
+  });
+  let errStatus = "";
+  try {
+    const j = await res.json();
+    errStatus = String((j as { error?: { status?: string } })?.error?.status || "");
+  } catch {
+    // 빈 본문
+  }
+  const ok = res.status >= 200 && res.status < 300;
+  const invalidToken = res.status === 404 || errStatus === "NOT_FOUND" || errStatus === "UNREGISTERED" ||
+    (res.status === 400 && errStatus === "INVALID_ARGUMENT");
+  return { ok, status: res.status, invalidToken };
+}
+
 // ── HTTP 핸들러 ──────────────────────────────────────────────────────────────
 export async function handleRequest(req: Request): Promise<Response> {
   const origin = req.headers.get("Origin");
@@ -304,6 +461,7 @@ export async function handleRequest(req: Request): Promise<Response> {
   const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
   const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
   const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:admin@wonilpro.com";
+  const FIREBASE_SERVICE_ACCOUNT_JSON = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON") ?? "";
 
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
     console.error("[send-call-push] server env missing");
@@ -378,6 +536,9 @@ export async function handleRequest(req: Request): Promise<Response> {
   const senderEndpoint = typeof body.senderEndpoint === "string"
     ? body.senderEndpoint.trim().slice(0, 2048)
     : "";
+  const senderFcmToken = typeof body.senderFcmToken === "string"
+    ? body.senderFcmToken.trim().slice(0, 4096)
+    : "";
 
   // 4) 전체 구독 조회 (service_role · RLS 우회) — 발신 기기(senderEndpoint)만 제외
   const { data: subsRaw, error: subsErr } = await supabaseAdmin
@@ -446,10 +607,83 @@ export async function handleRequest(req: Request): Promise<Response> {
     }
   }
 
+  // 6) FCM HTTP v1 — 안드로이드 앱(com.wonilpro.app)으로 data 메시지(type=call) 발송
+  let fcmSent = 0;
+  let fcmFailed = 0;
+  let fcmPruned = 0;
+  let firebaseSa: FirebaseServiceAccount | null = null;
+  if (FIREBASE_SERVICE_ACCOUNT_JSON) {
+    try {
+      firebaseSa = parseFirebaseServiceAccount(FIREBASE_SERVICE_ACCOUNT_JSON);
+    } catch {
+      console.warn("[send-call-push] FIREBASE_SERVICE_ACCOUNT_JSON invalid — FCM skipped");
+    }
+  }
+  if (firebaseSa) {
+    try {
+      const { data: tokensRaw, error: tokErr } = await supabaseAdmin
+        .from(FCM_TABLE)
+        .select("id, fcm_token")
+        .limit(MAX_FCM_TOKENS);
+      if (tokErr) {
+        console.warn("[send-call-push] fcm token lookup failed:", tokErr.message);
+      } else {
+        const tokens = (Array.isArray(tokensRaw) ? tokensRaw : []) as Array<{ id: string; fcm_token: string }>;
+        const fcmTargets = tokens.filter((t) => t && t.fcm_token && t.fcm_token !== senderFcmToken);
+        if (fcmTargets.length > 0) {
+          const accessToken = await getGoogleAccessToken(firebaseSa);
+          const fcmData: Record<string, string> = {
+            type: "call",
+            roomId,
+            senderName: callerName,
+            senderId: caller.id,
+            title: "WONIL PROJECT 영상 회의",
+            body: `${callerName} 님이 영상 회의에 초대했습니다`,
+            ts: String(Date.now()),
+          };
+          const invalidIds: string[] = [];
+          for (const t of fcmTargets) {
+            try {
+              const r = await sendFcmDataMessage(firebaseSa.project_id, accessToken, t.fcm_token, fcmData);
+              if (r.ok) {
+                fcmSent += 1;
+              } else {
+                fcmFailed += 1;
+                if (r.invalidToken) invalidIds.push(t.id);
+              }
+            } catch (err) {
+              fcmFailed += 1;
+              // 토큰·키는 로그에 남기지 않는다
+              console.warn("[send-call-push] fcm delivery error:", (err as Error)?.name ?? "Error");
+            }
+          }
+          if (invalidIds.length > 0) {
+            const { error: delErr, count } = await supabaseAdmin
+              .from(FCM_TABLE)
+              .delete({ count: "exact" })
+              .in("id", invalidIds);
+            if (delErr) {
+              console.warn("[send-call-push] fcm prune failed:", delErr.message);
+            } else {
+              fcmPruned = typeof count === "number" ? count : invalidIds.length;
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("[send-call-push] fcm send failed:", (err as Error)?.name ?? "Error");
+    }
+  }
+
   console.log(
-    `[send-call-push] caller=${caller.id} targets=${targets.length} sent=${sent} failed=${failed} pruned=${pruned}`,
+    `[send-call-push] caller=${caller.id} targets=${targets.length} sent=${sent} failed=${failed} pruned=${pruned} ` +
+      `fcmSent=${fcmSent} fcmFailed=${fcmFailed} fcmPruned=${fcmPruned}`,
   );
-  return jsonResponse({ ok: true, sent, failed, pruned }, 200, origin);
+  return jsonResponse(
+    { ok: true, sent, failed, pruned, fcmSent, fcmFailed, fcmPruned },
+    200,
+    origin,
+  );
 }
 
 // 로컬 단위 테스트(SEND_CALL_PUSH_TEST_MODE=1)에서는 서버를 띄우지 않고 export 만 사용한다.

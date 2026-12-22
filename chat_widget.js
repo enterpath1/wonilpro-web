@@ -58,6 +58,12 @@
   var PUSH_TABLE = 'wonilpro_push_subscriptions';
   var PUSH_SW_URL = '/sw.js';
   var PUSH_FN_PATH = '/functions/v1/send-call-push';
+  // ── 📱 안드로이드 앱(com.wonilpro.app · Capacitor WebView) 브리지 · FCM 토큰 · 비공개 APK 다운로드 ──
+  var FCM_TABLE = 'wonilpro_fcm_tokens';
+  var APP_RELEASE_TABLE = 'wonilpro_app_releases';
+  var APP_RELEASE_BUCKET = 'wonilpro-app-releases';
+  var APP_SIGNED_URL_TTL = 300;   // 초 — 비공개 버킷 서명 URL 5분 만료 (자료실 PDF와 동일)
+  var APP_BTN_TEXT = '📱 안드로이드 앱 받기';
   var PENDING_JOIN_KEY = 'wonilpro_pending_join_room';
   var IOS_ADD_HOME_HINT = "아이폰은 공유(□↑) → '홈 화면에 추가' 후 열어 주세요";
   var PUSH_TEXT_OFF = '🔔 꺼진 화면 알림 켜기';
@@ -139,6 +145,9 @@
     syncing: false
   };
   var pendingJoinRoomId = '';   // 로그인 전 도착한 '?join=WonilRoom-...' 방 ID (로그인 직후 자동 입장)
+  // ── 📱 안드로이드 앱 네이티브 브리지 · FCM 토큰 · 비공개 APK 다운로드 런타임 상태 ──
+  var nativeApp = { bridge: null, fcmToken: '', tokenSyncing: false };
+  var appRelease = { row: null, loading: false, downloading: false };
 
   var el = {};
   var demoIncomingIdx = 0;
@@ -259,6 +268,10 @@
     el.pushRow = document.getElementById('wcPushRow');
     el.pushBtn = document.getElementById('wcPushBtn');
     el.pushNote = document.getElementById('wcPushNote');
+    // 📱 안드로이드 앱 비공개 다운로드 버튼·안내 (상단 헤더 · 모바일 메뉴 · 어드민 · 채팅 패널)
+    el.appBtns = Array.prototype.slice.call(document.querySelectorAll('[data-wonil-app-download]'));
+    el.appNotes = Array.prototype.slice.call(document.querySelectorAll('[data-wonil-app-note]'));
+    el.appRows = Array.prototype.slice.call(document.querySelectorAll('[data-wonil-app-row]'));
   }
 
   // ── 제목·버튼 배지 ────────────────────────────────────────────────────────
@@ -667,12 +680,215 @@
     else if (/Safari\//i.test(ua)) br = 'Safari';
     return (os + ' ' + br).trim().slice(0, 80);
   }
+  // ── 📱 안드로이드 앱 브리지 (window.WonilAndroid / window.WonilNative) ────────
+  function getNativeBridge() {
+    try {
+      if (window.WonilAndroid && typeof window.WonilAndroid.getFcmToken === 'function') return window.WonilAndroid;
+      if (window.WonilNative && typeof window.WonilNative.getFcmToken === 'function') return window.WonilNative;
+    } catch (e) { /* noop */ }
+    return null;
+  }
+  function isNativeApp() { return !!getNativeBridge(); }
+  function getNativeFcmToken() {
+    try {
+      var b = getNativeBridge();
+      if (b && typeof b.getFcmToken === 'function') return String(b.getFcmToken() || '').trim();
+    } catch (e) { /* noop */ }
+    return '';
+  }
+  function getNativeAppVersion() {
+    try {
+      var b = getNativeBridge();
+      if (b && typeof b.getAppVersion === 'function') return String(b.getAppVersion() || '').trim().slice(0, 40);
+    } catch (e) { /* noop */ }
+    return '';
+  }
+  function nativeIsRinging() {
+    try {
+      var b = getNativeBridge();
+      return !!(b && typeof b.isRinging === 'function' && b.isRinging());
+    } catch (e) { return false; }
+  }
+  function syncNativeFcmToken() {
+    if (PREVIEW || !st.started || !currentProfile || !sb) return;
+    if (!getNativeBridge()) return;
+    var token = getNativeFcmToken();
+    if (token.length > 20) nativeApp.fcmToken = token;
+    if (!nativeApp.fcmToken || nativeApp.fcmToken.length < 20) { updatePushUI(); return; }
+    if (nativeApp.tokenSyncing) return;
+    var uid = myId();
+    if (!uid) return;
+    nativeApp.tokenSyncing = true;
+    var row = {
+      user_id: uid,
+      fcm_token: nativeApp.fcmToken,
+      platform: 'android',
+      device_label: describeDevice(),
+      app_version: getNativeAppVersion(),
+      updated_at: new Date().toISOString()
+    };
+    Promise.resolve(sb.from(FCM_TABLE).upsert(row, { onConflict: 'fcm_token' })).then(function (res) {
+      if (res && res.error) {
+        console.warn('[wonilpro-chat] fcm token upsert failed:', res.error.code || res.error.message || res.error);
+      } else if (st.started && myId() === uid) {
+        console.info('[wonilpro-chat] android fcm token registered');
+      }
+    }).catch(function (err) {
+      console.warn('[wonilpro-chat] fcm token sync failed:', err && err.message ? err.message : err);
+    }).then(function () {
+      nativeApp.tokenSyncing = false;
+      updatePushUI();
+    });
+  }
+  function scheduleNativeTokenSync() {
+    if (PREVIEW || !isNativeApp()) return;
+    [800, 2500, 6000].forEach(function (ms) {
+      setTimeout(function () { if (st.started && currentProfile) syncNativeFcmToken(); }, ms);
+    });
+  }
+
+  // ── 📱 안드로이드 앱 비공개 다운로드 (로그인 + 활성 검토자 전용 · 300초 서명 URL) ──
+  function formatBytes(n) {
+    n = Number(n) || 0;
+    if (n <= 0) return '';
+    if (n >= 1048576) return (Math.round((n / 1048576) * 10) / 10) + 'MB';
+    return Math.max(1, Math.round(n / 1024)) + 'KB';
+  }
+  function appReleaseNoteText(row) {
+    if (!row) return '';
+    var parts = ['APK'];
+    if (row.version) parts.push('v' + row.version);
+    var sz = formatBytes(row.size_bytes);
+    if (sz) parts.push(sz);
+    parts.push("처음 1회 '출처를 알 수 없는 앱 허용' 필요");
+    return parts.join(' · ');
+  }
+  function updateAppDownloadUI() {
+    var btns = el.appBtns || [];
+    if (!btns.length) return;
+    var loggedIn = !!(st.started && currentProfile);
+    var noteText = appReleaseNoteText(appRelease.row);
+    (el.appRows || []).forEach(function (row) { row.hidden = !loggedIn; });
+    btns.forEach(function (btn) {
+      btn.hidden = !loggedIn;
+      btn.disabled = !loggedIn || !!appRelease.downloading;
+      btn.setAttribute('aria-busy', appRelease.downloading ? 'true' : 'false');
+      btn.title = noteText || '안드로이드 앱 받기 (APK · 로그인 후 비공개 다운로드)';
+    });
+    (el.appNotes || []).forEach(function (note) {
+      note.hidden = !loggedIn || !noteText;
+      note.textContent = loggedIn ? noteText : '';
+    });
+  }
+  function loadAppRelease() {
+    if (PREVIEW || !sb || !st.started || !currentProfile) return Promise.resolve(null);
+    appRelease.loading = true;
+    return Promise.resolve(sb.from(APP_RELEASE_TABLE)
+      .select('version, version_code, storage_path, file_name, size_bytes, sha256, notes, published_at')
+      .eq('platform', 'android').eq('is_current', true)
+      .order('published_at', { ascending: false }).limit(1).maybeSingle()
+    ).then(function (res) {
+      appRelease.loading = false;
+      if (res && res.error) {
+        console.warn('[wonilpro-chat] app release query failed:', res.error.code || res.error.message || res.error);
+        return null;
+      }
+      appRelease.row = (res && res.data) || null;
+      updateAppDownloadUI();
+      return appRelease.row;
+    }).catch(function (err) {
+      appRelease.loading = false;
+      console.warn('[wonilpro-chat] app release query error:', err && err.message ? err.message : err);
+      return null;
+    });
+  }
+  function appDownloadErrorText(err) {
+    var msg = String((err && (err.message || err.error_description || err.error)) || '');
+    var status = err && (err.status || err.statusCode);
+    if ((err && err.code === '42501') || status === 403 || /row-level|policy|permission denied/i.test(msg)) {
+      return '검토자 권한이 필요합니다. 활성 계정으로 로그인해 주세요.';
+    }
+    if (status === 404 || /not found|object not found|does not exist/i.test(msg)) {
+      return '배포 파일을 준비 중입니다. 잠시 후 다시 시도해 주세요.';
+    }
+    if (status === 401 || /jwt|expired|unauthorized/i.test(msg)) {
+      return '로그인이 필요합니다. 다시 로그인해 주세요.';
+    }
+    return '안드로이드 앱을 내려받지 못했습니다: ' + (msg || '네트워크 오류');
+  }
+  function downloadAppRelease(row) {
+    if (!row || !row.storage_path) {
+      appRelease.downloading = false; updateAppDownloadUI();
+      showToast('배포 파일을 준비 중입니다. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+    var fileName = row.file_name || ('wonilpro-app-v' + (row.version || '1.0.0') + '.apk');
+    Promise.resolve(sb.storage.from(APP_RELEASE_BUCKET).createSignedUrl(row.storage_path, APP_SIGNED_URL_TTL, { download: fileName }))
+      .then(function (res) {
+        if (!res || res.error || !res.data || !res.data.signedUrl) {
+          var err = res && res.error;
+          if (err && typeof isAuthError === 'function' && isAuthError(err)) {
+            return failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+          }
+          throw (err || new Error('signed url missing'));
+        }
+        var a = document.createElement('a');
+        a.href = res.data.signedUrl;
+        a.download = fileName;
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        try { a.click(); } catch (e) { window.location.href = res.data.signedUrl; }
+        setTimeout(function () { try { a.remove(); } catch (e) { /* noop */ } }, 1500);
+        showToast('내려받은 ' + fileName + '를 눌러 설치 → \'출처를 알 수 없는 앱 설치\' 허용 → 완료');
+      }).catch(function (err) {
+        console.warn('[wonilpro-chat] app download failed:', err && err.message ? err.message : err);
+        showToast(appDownloadErrorText(err));
+      }).then(function () {
+        appRelease.downloading = false;
+        updateAppDownloadUI();
+      });
+  }
+  function handleAppDownloadClick(ev) {
+    if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+    if (!st.started || !currentProfile || !sb || PREVIEW) return;
+    if (appRelease.downloading) return;
+    appRelease.downloading = true;
+    updateAppDownloadUI();
+    if (appRelease.row) { downloadAppRelease(appRelease.row); return; }
+    loadAppRelease().then(function (row) {
+      if (!row) {
+        appRelease.downloading = false; updateAppDownloadUI();
+        showToast('배포 파일을 준비 중입니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      downloadAppRelease(row);
+    });
+  }
+
   function updatePushUI() {
     if (!el.pushRow || !el.pushBtn) return;
     var show = !!(st.started && currentProfile && !PREVIEW);
     el.pushRow.hidden = !show;
     if (!show) return;
     var btn = el.pushBtn, note = el.pushNote;
+    var nativeBridge = getNativeBridge();
+    if (nativeBridge) {
+      btn.classList.remove('is-denied', 'is-busy');
+      btn.classList.add('is-on');
+      btn.setAttribute('aria-pressed', 'true');
+      btn.setAttribute('aria-label', '안드로이드 앱 알림 켜짐');
+      btn.textContent = nativeApp.fcmToken ? '✅ 안드로이드 앱 알림 켜짐' : '⏳ 앱 알림 준비 중…';
+      btn.disabled = true;
+      btn.title = '안드로이드 앱은 FCM 알림으로 잠금화면 통화 벨이 울립니다';
+      var needPerm = false;
+      try { needPerm = (typeof nativeBridge.hasNotificationPermission === 'function') && !nativeBridge.hasNotificationPermission(); } catch (e) { /* noop */ }
+      if (note) {
+        note.hidden = !needPerm;
+        note.textContent = needPerm ? '알림 권한을 허용하면 잠금화면에 영상 회의 초대가 울립니다.' : '';
+      }
+      return;
+    }
     btn.classList.remove('is-on', 'is-denied', 'is-busy');
     btn.disabled = false;
     var noteText = '', noteVisible = false, titleText = '폰 화면이 꺼져 있어도 영상 회의 알림 받기';
@@ -908,6 +1124,8 @@
       if (!token) return null;
       var body = { roomId: roomId };
       if (senderEndpoint) body.senderEndpoint = senderEndpoint;
+      var senderFcmToken = getNativeFcmToken();   // 안드로이드 앱 발신 기기(자기 자신)는 FCM 발송에서 제외
+      if (senderFcmToken) body.senderFcmToken = senderFcmToken;
       return fetch(SUPABASE_URL + PUSH_FN_PATH, {
         method: 'POST',
         headers: {
@@ -979,6 +1197,17 @@
           if (d && d.type === 'wonil-join-call') handleJoinCallRequest(String(d.roomId || ''));
         });
       }
+    } catch (e) { /* noop */ }
+    // 안드로이드 앱 네이티브 → 웹 이벤트 (FCM 토큰 갱신 · 알림 탭/딥링크 입장)
+    try {
+      window.addEventListener('wonil-native-fcm-token', function (ev) {
+        var t = ev && ev.detail && ev.detail.token ? String(ev.detail.token) : '';
+        if (t) { nativeApp.fcmToken = t; syncNativeFcmToken(); }
+      });
+      window.addEventListener('wonil-join-call', function (ev) {
+        var rid = ev && ev.detail && ev.detail.roomId ? String(ev.detail.roomId) : '';
+        if (rid) handleJoinCallRequest(rid);
+      });
     } catch (e) { /* noop */ }
   }
   function stopRingToneNodes() {
@@ -1100,6 +1329,7 @@
   function startIncomingRingtone() {
     clearIncomingAudio();
     if (st.soundMuted) return;
+    if (nativeIsRinging()) return;   // 안드로이드 앱 수신 화면이 이미 우리 벨소리를 재생 중 → 중복 벨 방지
     playRingBurst();   // 1) 따르르릉— 클래식 전화 벨소리 1회 (1.3초)
     incoming.bellDoneTimer = setTimeout(function () {
       incoming.bellDoneTimer = null;
@@ -2449,6 +2679,10 @@
     if (!PREVIEW) {
       loadLive();
       refreshPushSubscriptionState();
+      appRelease.row = null; appRelease.loading = false; appRelease.downloading = false;
+      updateAppDownloadUI();
+      loadAppRelease();
+      scheduleNativeTokenSync();
       setTimeout(function () { consumePendingJoin(); }, 0);   // 알림 탭으로 진입한 ?join=... 방 바로 입장
     }
   }
@@ -2465,8 +2699,11 @@
     hideCallConfirm();
     clearPendingJoin();
     push.subscribed = false; push.busy = false; push.syncing = false;
+    nativeApp.fcmToken = ''; nativeApp.tokenSyncing = false;
+    appRelease.row = null; appRelease.loading = false; appRelease.downloading = false;
     refreshNotifyHint();
     updatePushUI();
+    updateAppDownloadUI();
     document.body.classList.remove('wc-scroll-lock');
     if (el.panel) el.panel.hidden = true;
     if (el.confirm) el.confirm.hidden = true;
@@ -2544,6 +2781,7 @@
     if (el.notifyAllowBtn) el.notifyAllowBtn.addEventListener('click', requestNotifyPermission);
     if (el.notifyDismissBtn) el.notifyDismissBtn.addEventListener('click', dismissNotifyHint);
     if (el.pushBtn) el.pushBtn.addEventListener('click', onPushBtnClick);
+    (el.appBtns || []).forEach(function (btn) { btn.addEventListener('click', handleAppDownloadClick); });
     // 영상 회의 버튼 (📹 — 입력창 맨 왼쪽) → "영상 회의를 개설하시겠습니까?" 확인 후 #wcCallModal 입장
     if (el.videoBtn) el.videoBtn.addEventListener('click', openCallConfirm);   // 열기 전에 "영상 회의를 개설하시겠습니까?" 확인
     // 영상 회의 모달 버튼 (최대화/축소 · 나가기 · 마이크 · 카메라 · 화면 공유)
@@ -2632,6 +2870,7 @@
     updateCallControls();
     refreshNotifyHint();
     updatePushUI();
+    updateAppDownloadUI();
   }
 
   // 스크립트는 </body> 직전에 실행되므로 채팅 마크업은 이미 파싱되어 있다.
@@ -2667,6 +2906,14 @@
         pendingJoin: getPendingJoin()
       };
     },
+    getNativeState: function () {
+      return { available: isNativeApp(), hasToken: !!nativeApp.fcmToken, appVersion: getNativeAppVersion() };
+    },
+    getAppReleaseState: function () {
+      return { row: appRelease.row, loading: !!appRelease.loading, downloading: !!appRelease.downloading };
+    },
+    loadAppRelease: loadAppRelease,
+    downloadAppRelease: handleAppDownloadClick,
     getOnlineIds: getOnlineIds,
     onPresenceChange: onPresenceChange,
     _preview: { injectIncoming: injectIncoming, simulateRead: simulateRead, playChime: playChime, state: st }
