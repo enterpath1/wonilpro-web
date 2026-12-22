@@ -54,7 +54,7 @@
   //  · VAPID 공개키(base64url)만 프론트엔드에 둔다 — 비밀키는 Supabase Edge Function Secret 에만 저장.
   //  · 구독(endpoint · p256dh · auth)은 브라우저 PushManager 가 발급하고 wonilpro_push_subscriptions 에 본인 행으로 저장.
   //  · 알림을 탭하면 sw.js 가 열린 wonilpro.com 탭에 postMessage({type:'wonil-join-call'}) 또는 '/?join=WonilRoom-...' 를 연다.
-  var PUSH_VAPID_PUBLIC_KEY = 'BCiEguvyCRz6fEVmjU22_13DfW06KsIe_gp4DpYVnBgszyNwGfp-iTZb5dcKJ1FSryYgK-SJGvbQ6ISJlR-2Xd0';
+  var PUSH_VAPID_PUBLIC_KEY = 'BKgVZcQYbLkcA8ZsU9S5ezQV-YjnMdHeILvm0cfP2M3v21v855eA4qLLKQYtCsLIrKse4kUQ4xnzStEIm_hh4SA';
   var PUSH_TABLE = 'wonilpro_push_subscriptions';
   var PUSH_SW_URL = '/sw.js';
   var PUSH_FN_PATH = '/functions/v1/send-call-push';
