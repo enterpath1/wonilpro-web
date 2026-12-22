@@ -11,7 +11,7 @@
   <!-- 보안 메타: 검색 색인 차단 · referrer 최소화 · CSP -->
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self' https://xittyrsqdfuafomavxry.supabase.co wss://xittyrsqdfuafomavxry.supabase.co; frame-src 'self' https://xittyrsqdfuafomavxry.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://xittyrsqdfuafomavxry.supabase.co wss://xittyrsqdfuafomavxry.supabase.co; frame-src 'self' https://xittyrsqdfuafomavxry.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js CDN -->
@@ -3062,6 +3062,12 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           <button type="button" id="wcClose" class="wc-close" aria-label="채팅 닫기" title="채팅 닫기">✕</button>
         </div>
       </header>
+      <!-- [WONIL CALL RING] 브라우저 알림 권한 안내 (권한 default일 때 한 번 · 닫기 가능) -->
+      <div id="wcNotifyHint" class="wc-notify-hint" role="note" hidden>
+        <span class="wc-notify-hint-txt">🔔 백그라운드에서도 영상 회의 알림 받기</span>
+        <button type="button" id="wcNotifyAllowBtn" class="wc-notify-hint-btn">알림 허용</button>
+        <button type="button" id="wcNotifyDismissBtn" class="wc-notify-hint-x" aria-label="알림 안내 닫기">✕</button>
+      </div>
       <div id="wcList" class="wc-list" role="log" aria-live="polite" aria-label="채팅 메시지"></div>
       <form id="wcForm" class="wc-form" autocomplete="off">
         <button type="button" id="wcVideoBtn" class="wc-icon-btn wc-video-btn" aria-label="영상 회의 시작" title="영상 회의 시작 (전체 호출)">📹</button>
@@ -3103,6 +3109,17 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         <button type="button" id="wcCallShareBtn" class="wc-call-ctrl" aria-pressed="false" aria-label="화면 공유" title="화면 공유" hidden><span class="wc-call-ico" aria-hidden="true">🖥</span><span class="wc-call-lbl">화면 공유</span></button>
         <button type="button" id="wcCallLeaveBtn" class="wc-call-ctrl wc-call-leave" aria-label="영상 회의 나가기" title="영상 회의 나가기"><span class="wc-call-ico" aria-hidden="true">📞</span><span class="wc-call-lbl">나가기</span></button>
       </footer>
+    </div>
+  </div>
+
+  <!-- [WONIL CALL RING] 영상 회의 수신 알림 배너 (채팅창이 닫혀 있어도 화면 상단 중앙 · z-index 96 · 모달 z-95 위) -->
+  <div id="wcIncomingCallBanner" class="wc-incoming-banner" role="alertdialog" aria-labelledby="wcIncomingCallText" hidden>
+    <div class="wc-incoming-card">
+      <div id="wcIncomingCallText" class="wc-incoming-text"></div>
+      <div class="wc-incoming-actions">
+        <button type="button" id="wcIncomingJoinBtn" class="wc-incoming-join">참여하기</button>
+        <button type="button" id="wcIncomingCloseBtn" class="wc-incoming-close">닫기</button>
+      </div>
     </div>
   </div>
 

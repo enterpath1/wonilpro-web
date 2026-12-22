@@ -742,6 +742,109 @@ html.dark-mode .wc-btn-danger { border-color: #b91c1c; background: #dc2626; }
   .wc-call-ico { font-size: 13px; }
 }
 
+/* ── 🔔 영상 회의 수신 알림 배너 (채팅창 닫힘 상태에서도 화면 상단 중앙 · z-index 96 · 모달 z-95 위) ── */
+.wc-incoming-banner {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 96;                 /* 영상 회의 모달(z-95) 위 · 토스트(z-100) 아래 */
+  width: min(620px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  pointer-events: auto;
+  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.wc-incoming-banner[hidden] { display: none !important; }
+.wc-incoming-banner *, .wc-incoming-banner *::before, .wc-incoming-banner *::after { box-sizing: border-box; }
+.wc-incoming-card {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #0b1120 0%, #1e3a8a 100%);
+  border: 1.5px solid #60a5fa;
+  border-radius: 18px;
+  box-shadow: 0 18px 44px rgba(2, 6, 23, 0.48), 0 0 0 4px rgba(59, 130, 246, 0.22);
+  animation: wcIncomingIn 0.28s ease-out, wcIncomingPulse 1.2s ease-in-out 0.28s infinite;
+}
+.wc-incoming-text {
+  flex: 1 1 220px; min-width: 0;
+  color: #ffffff; font-size: 16px; font-weight: 800; line-height: 1.35; letter-spacing: -0.01em;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.wc-incoming-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; margin-left: auto; }
+.wc-incoming-join, .wc-incoming-close {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 48px; min-height: 48px; border-radius: 12px;
+  font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1; cursor: pointer;
+  white-space: nowrap; transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.wc-incoming-join {
+  padding: 0 22px; border: 1px solid #34d399; color: #ffffff;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 8px 18px rgba(5, 150, 105, 0.45);
+}
+.wc-incoming-join:hover { background: linear-gradient(135deg, #34d399 0%, #10b981 100%); }
+.wc-incoming-join:active { transform: scale(0.97); }
+.wc-incoming-close {
+  padding: 0 18px; border: 1px solid #64748b; color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.55);
+}
+.wc-incoming-close:hover { background: rgba(30, 41, 59, 0.9); border-color: #94a3b8; }
+.wc-incoming-close:active { transform: scale(0.97); }
+.wc-incoming-join:focus-visible, .wc-incoming-close:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+@keyframes wcIncomingIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes wcIncomingPulse {
+  0%, 100% { box-shadow: 0 18px 44px rgba(2, 6, 23, 0.48), 0 0 0 3px rgba(59, 130, 246, 0.22); }
+  50% { box-shadow: 0 18px 44px rgba(2, 6, 23, 0.48), 0 0 0 7px rgba(96, 165, 250, 0.32); }
+}
+@media (max-width: 480px) {
+  .wc-incoming-banner { top: calc(10px + env(safe-area-inset-top)); width: calc(100vw - 24px); }
+  .wc-incoming-card { padding: 12px 14px; gap: 10px; border-radius: 16px; }
+  .wc-incoming-text { flex: 1 1 100%; font-size: 15px; }
+  .wc-incoming-actions { width: 100%; margin-left: 0; }
+  .wc-incoming-join { flex: 1 1 auto; height: 48px; min-height: 48px; padding: 0 16px; }
+  .wc-incoming-close { flex: 0 0 auto; height: 48px; min-height: 48px; padding: 0 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wc-incoming-card { animation: none; }
+}
+
+/* ── 채팅 패널: 브라우저 알림 권한 안내 (권한 default일 때 한 번 · 닫기 가능) ── */
+.wc-notify-hint {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 8px 6px 12px;
+  background: #eff6ff; border-bottom: 1px solid #bfdbfe; color: #1e40af;
+  font-size: 11.5px; font-weight: 700; line-height: 1.35;
+}
+.wc-notify-hint[hidden] { display: none !important; }
+.wc-notify-hint-txt { flex: 1 1 auto; min-width: 0; }
+.wc-notify-hint-btn {
+  flex: 0 0 auto; height: 30px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid #2563eb; background: #2563eb; color: #ffffff;
+  font-family: inherit; font-size: 11.5px; font-weight: 800; line-height: 1; cursor: pointer;
+  white-space: nowrap;
+}
+.wc-notify-hint-btn:hover { background: #1d4ed8; }
+.wc-notify-hint-btn:focus-visible, .wc-notify-hint-x:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.wc-notify-hint-x {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 8px;
+  border: 1px solid transparent; background: transparent; color: #1e40af;
+  font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.wc-notify-hint-x:hover { background: #dbeafe; }
+html.dark-mode .wc-notify-hint { background: #172554; border-bottom-color: #1e3a8a; color: #bfdbfe; }
+html.dark-mode .wc-notify-hint-btn { background: #2563eb; border-color: #3b82f6; color: #ffffff; }
+html.dark-mode .wc-notify-hint-x { color: #bfdbfe; }
+html.dark-mode .wc-notify-hint-x:hover { background: #1e3a8a; }
+@media (max-width: 1023px) {
+  .wc-notify-hint-btn, .wc-notify-hint-x { height: 36px; min-height: 36px; }
+  .wc-notify-hint-x { width: 36px; }
+}
+
 body.wc-scroll-lock { overflow: hidden !important; }
 
 @media (max-width: 359.98px) {

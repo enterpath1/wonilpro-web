@@ -33,6 +33,23 @@
   var CALL_CHANNEL_PREFIX = 'wonilpro-call:';
   var CALL_ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
   var CALL_SIGNAL_EVENTS = ['offer', 'answer', 'ice', 'bye'];
+  // ── 🔔 영상 회의 수신 알림 (전용 벨소리 · 진동 · 상단 배너 · 브라우저 시스템 알림) ──
+  //  · 다른 사용자가 공용 채팅에 '#call:WonilRoom-...' 호출 메시지를 새로 보낼 때만 (Realtime INSERT)
+  //  · 과거 이력 최초 로드·본인 발송·이미 참여 중인 방에는 절대 울리지 않는다.
+  //  · 수신음: 따르르릉— 클래식 전화 벨소리(Web Audio 1회, 1.3초) → 바로 챌린지 로고송(mp3, 볼륨 0.85, 1회)
+  //    브라우저 정책으로 mp3 재생이 막히면 클래식 벨소리를 약 3.3초 간격으로 반복하는 폴백으로 전환.
+  var INCOMING_RING_ON_MS = 1300;          // 따르르릉 벨 울림 1.3초 (440Hz + 480Hz 듀얼 톤 + 16Hz 진폭 변조)
+  var INCOMING_RING_OFF_MS = 2000;         // (폴백 반복 시) 휴지 2초 → 약 3.3초 간격
+  var INCOMING_RING_CYCLE_MS = INCOMING_RING_ON_MS + INCOMING_RING_OFF_MS;
+  var INCOMING_RING_START_DELAY_MS = INCOMING_RING_ON_MS + 100;   // 벨소리 끝나자마자 챌린지 로고송 시작
+  var INCOMING_RING_TIMEOUT_MS = 30000;    // 최대 30초 후 자동 종료
+  var INCOMING_RING_FILE = 'assets/call-challenge-ring.mp3';      // 챌린지 로고송 (앞 30초 · 64kbps 모노)
+  var INCOMING_RING_AUDIO_VOLUME = 0.85;
+  var INCOMING_RING_TONES = [440, 480];    // 클래식 전화벨 듀얼 톤 (Hz)
+  var INCOMING_RING_TREMOLO_HZ = 16;       // 16Hz 진폭 변조 → '따르르릉—' 느낌
+  var INCOMING_VIBRATE_PATTERN = [250, 120, 250, 120, 400];   // 진동 패턴 (반복)
+  var INCOMING_NOTIFY_TITLE = 'WONIL PROJECT 영상 회의';
+  var NOTIFY_HINT_DISMISSED_KEY = 'wonilpro_notify_hint_dismissed';
 
   // ── 런타임 상태 ───────────────────────────────────────────────────────────
   var st = {
@@ -78,6 +95,25 @@
     peers: {},          // remote connId -> { id, pc, meta, polite, ... }
     remote: {}          // remote connId -> presence 메타(이름·직급·소속·미디어 상태)
   };
+
+  // ── 🔔 영상 회의 수신 알림 런타임 상태 ────────────────────────────────────
+  var incoming = {
+    active: false,
+    roomId: null,
+    callerName: '',
+    startedAt: 0,
+    expiresAt: 0,
+    timeoutTimer: null,
+    bellDoneTimer: null,     // 따르르릉 벨 종료 후 챌린지 로고송 시작 타이머
+    ringTimer: null,         // mp3 재생이 막혔을 때만 가동하는 클래식 벨 반복 폴백 타이머
+    vibrateTimer: null,
+    notification: null,
+    audio: null,             // 챌린지 로고송 <audio> 엘리먼트
+    audioPlaying: false,
+    audioBlocked: false      // 브라우저 정책 등으로 mp3 재생이 막혀 벨 폴백으로 전환됨
+  };
+  var ringNodes = [];           // 현재 재생 중인 벨소리 노드 (즉시 정지용)
+  var notifyHintDismissed = false;
 
   var el = {};
   var demoIncomingIdx = 0;
@@ -186,6 +222,14 @@
     el.callLeaveBtn = document.getElementById('wcCallLeaveBtn');
     el.callMaxBtn = document.getElementById('wcCallMaxBtn');
     el.callCloseBtn = document.getElementById('wcCallCloseBtn');
+    // 영상 회의 수신 알림 배너 · 브라우저 알림 권한 안내
+    el.incomingBanner = document.getElementById('wcIncomingCallBanner');
+    el.incomingText = document.getElementById('wcIncomingCallText');
+    el.incomingJoinBtn = document.getElementById('wcIncomingJoinBtn');
+    el.incomingCloseBtn = document.getElementById('wcIncomingCloseBtn');
+    el.notifyHint = document.getElementById('wcNotifyHint');
+    el.notifyAllowBtn = document.getElementById('wcNotifyAllowBtn');
+    el.notifyDismissBtn = document.getElementById('wcNotifyDismissBtn');
   }
 
   // ── 제목·버튼 배지 ────────────────────────────────────────────────────────
@@ -494,6 +538,291 @@
     } catch (e) {
       return false;
     }
+  }
+
+  // ── 🔔 영상 회의 수신 알림 (전용 클래식 벨소리 · 진동 · 상단 배너 · 브라우저 시스템 알림) ──
+  function findCallRoomInBody(body) {
+    var s = String(body == null ? '' : body);
+    CALL_MARKER_FIND_RE.lastIndex = 0;
+    var m;
+    while ((m = CALL_MARKER_FIND_RE.exec(s))) {
+      var roomId = m[1];
+      var start = m.index, end = start + m[0].length;
+      var prevCh = start > 0 ? s.charAt(start - 1) : '';
+      var nextCh = end < s.length ? s.charAt(end) : '';
+      var boundary = (!prevCh || /\s/.test(prevCh)) && (!nextCh || /\s/.test(nextCh));
+      if (CALL_ROOM_RE.test(roomId) && boundary) return roomId;
+    }
+    return null;
+  }
+  function getNotifyApi() {
+    try { return (typeof window.Notification === 'function') ? window.Notification : null; } catch (e) { return null; }
+  }
+  function getNotifyPermission() {
+    var N = getNotifyApi();
+    try { return N && typeof N.permission === 'string' ? N.permission : 'unsupported'; } catch (e) { return 'unsupported'; }
+  }
+  function loadNotifyHintPref() {
+    try { notifyHintDismissed = window.localStorage.getItem(NOTIFY_HINT_DISMISSED_KEY) === '1'; }
+    catch (e) { notifyHintDismissed = false; }
+  }
+  function refreshNotifyHint() {
+    if (!el.notifyHint) return;
+    var show = !!(st.started && getNotifyApi() && getNotifyPermission() === 'default' && !notifyHintDismissed);
+    el.notifyHint.hidden = !show;
+  }
+  function requestNotifyPermission() {
+    var N = getNotifyApi();
+    if (!N || typeof N.requestPermission !== 'function') { refreshNotifyHint(); return; }
+    try {
+      var r = N.requestPermission();
+      if (r && typeof r.then === 'function') {
+        r.then(function (perm) {
+          refreshNotifyHint();
+          if (perm === 'granted') showToast('브라우저 알림이 허용되었습니다. 탭이 백그라운드일 때도 영상 회의 알림을 받습니다.');
+          else if (perm === 'denied') showToast('브라우저 알림이 차단되었습니다. 주소창 왼쪽 사이트 설정에서 변경할 수 있습니다.');
+        }).catch(function () { refreshNotifyHint(); });
+      } else {
+        refreshNotifyHint();
+      }
+    } catch (e) { refreshNotifyHint(); }
+  }
+  function dismissNotifyHint() {
+    notifyHintDismissed = true;
+    try { window.localStorage.setItem(NOTIFY_HINT_DISMISSED_KEY, '1'); } catch (e) { /* noop */ }
+    refreshNotifyHint();
+  }
+  function stopRingToneNodes() {
+    ringNodes.forEach(function (n) {
+      try { n.stop(); } catch (e) { /* noop */ }
+      try { n.disconnect(); } catch (e) { /* noop */ }
+    });
+    ringNodes = [];
+  }
+  function playRingBurst() {
+    // 클래식 전화벨: 440Hz + 480Hz 듀얼 톤을 1.3초 울리고 2초 쉬는 패턴 (16Hz 진폭 변조 '따르르르—')
+    if (st.soundMuted) return false;
+    try {
+      var ctx = getAudioCtx();
+      if (!ctx) return false;
+      if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        try {
+          var rp = ctx.resume();
+          if (rp && typeof rp.catch === 'function') rp.catch(function () { /* noop */ });
+        } catch (e) { /* noop */ }
+      }
+      var t0 = ctx.currentTime + 0.02;
+      var dur = INCOMING_RING_ON_MS / 1000;
+      var master = ctx.createGain();
+      var toneMix = ctx.createGain();
+      toneMix.gain.setValueAtTime(0.5, t0);
+      INCOMING_RING_TONES.forEach(function (freq) {
+        var osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.connect(toneMix);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.05);
+        ringNodes.push(osc);
+      });
+      toneMix.connect(master);
+      // 16Hz 트레몰로(진폭 변조)로 부드러운 '따르르르—' 벨 느낌
+      var lfo = ctx.createOscillator();
+      var lfoGain = ctx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(INCOMING_RING_TREMOLO_HZ, t0);
+      lfoGain.gain.setValueAtTime(0.055, t0);
+      lfo.connect(lfoGain);
+      lfoGain.connect(master.gain);
+      lfo.start(t0);
+      lfo.stop(t0 + dur + 0.05);
+      ringNodes.push(lfo);
+      master.gain.setValueAtTime(0.0001, t0);
+      master.gain.exponentialRampToValueAtTime(0.11, t0 + 0.04);
+      master.gain.setValueAtTime(0.11, t0 + Math.max(0.05, dur - 0.08));
+      master.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      master.connect(ctx.destination);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function clearIncomingAudio() {
+    if (incoming.bellDoneTimer) { clearTimeout(incoming.bellDoneTimer); incoming.bellDoneTimer = null; }
+    if (incoming.ringTimer) { clearInterval(incoming.ringTimer); incoming.ringTimer = null; }
+    stopRingToneNodes();
+    var audio = incoming.audio;
+    incoming.audio = null;
+    incoming.audioPlaying = false;
+    incoming.audioBlocked = false;
+    if (audio) {
+      try { audio.pause(); } catch (e) { /* noop */ }
+      try { audio.currentTime = 0; } catch (e) { /* noop */ }
+      try { audio.removeAttribute('src'); audio.load(); } catch (e) { /* noop */ }
+    }
+  }
+  function startClassicFallbackLoop() {
+    if (incoming.ringTimer || !incoming.active || st.soundMuted) return;
+    incoming.ringTimer = setInterval(function () {
+      if (!incoming.active) return;
+      if (Date.now() >= incoming.expiresAt) { stopIncomingCall(); return; }
+      if (!st.soundMuted) playRingBurst();
+    }, INCOMING_RING_CYCLE_MS);
+  }
+  function startChallengeRingAudio() {
+    // 따르르릉 벨이 끝나자마자 챌린지 로고송 재생 (loop=false · 볼륨 0.85)
+    if (!incoming.active || st.soundMuted) return;
+    var A = window.Audio;
+    if (typeof A !== 'function') { incoming.audioBlocked = true; startClassicFallbackLoop(); return; }
+    var audio;
+    try {
+      audio = new A(INCOMING_RING_FILE);
+      audio.loop = false;
+      audio.volume = INCOMING_RING_AUDIO_VOLUME;
+      audio.preload = 'auto';
+    } catch (e) {
+      incoming.audioBlocked = true;
+      startClassicFallbackLoop();
+      return;
+    }
+    incoming.audio = audio;
+    var fellBack = false;
+    function useFallback() {
+      if (fellBack || incoming.audio !== audio || !incoming.active) return;
+      fellBack = true;
+      incoming.audioBlocked = true;
+      incoming.audioPlaying = false;
+      try { audio.pause(); } catch (e) { /* noop */ }
+      try { audio.currentTime = 0; } catch (e) { /* noop */ }
+      startClassicFallbackLoop();   // 브라우저 정책·로드 실패 시 클래식 벨 반복 폴백 (콘솔 에러 없음)
+    }
+    try { audio.addEventListener('error', useFallback); } catch (e) { /* noop */ }
+    var p = null;
+    try { p = audio.play(); } catch (e) { useFallback(); return; }
+    if (p && typeof p.then === 'function') {
+      p.then(function () {
+        if (incoming.audio !== audio) return;
+        incoming.audioPlaying = true;
+      }).catch(function () { useFallback(); });
+    } else {
+      incoming.audioPlaying = true;
+    }
+  }
+  function startIncomingRingtone() {
+    clearIncomingAudio();
+    if (st.soundMuted) return;
+    playRingBurst();   // 1) 따르르릉— 클래식 전화 벨소리 1회 (1.3초)
+    incoming.bellDoneTimer = setTimeout(function () {
+      incoming.bellDoneTimer = null;
+      if (!incoming.active) return;
+      startChallengeRingAudio();   // 2) 끝나자마자 챌린지 로고송
+    }, INCOMING_RING_START_DELAY_MS);
+  }
+  function vibrateIncomingPattern() {
+    try {
+      if (typeof navigator.vibrate === 'function') navigator.vibrate(INCOMING_VIBRATE_PATTERN.slice());
+    } catch (e) { /* noop */ }
+  }
+  function startIncomingVibrate() {
+    if (incoming.vibrateTimer) { clearInterval(incoming.vibrateTimer); incoming.vibrateTimer = null; }
+    vibrateIncomingPattern();
+    incoming.vibrateTimer = setInterval(function () {
+      if (!incoming.active) return;
+      if (Date.now() >= incoming.expiresAt) { stopIncomingCall(); return; }
+      vibrateIncomingPattern();
+    }, INCOMING_RING_CYCLE_MS);
+  }
+  function stopIncomingVibrate(force) {
+    var had = !!incoming.vibrateTimer;
+    if (incoming.vibrateTimer) { clearInterval(incoming.vibrateTimer); incoming.vibrateTimer = null; }
+    if (!had && !force) return;   // 울고 있던 진동이 없으면 불필요한 vibrate(0) 호출 생략
+    try {
+      if (typeof navigator.vibrate === 'function') navigator.vibrate(0);
+    } catch (e) { /* noop */ }
+  }
+  function showIncomingBanner(callerName) {
+    if (!el.incomingBanner || !el.incomingText) return;
+    el.incomingText.textContent = '📹 ' + (callerName || '참가자') + ' 님이 영상 회의를 시작했어요';
+    el.incomingBanner.hidden = false;
+  }
+  function hideIncomingBanner() {
+    if (el.incomingBanner) el.incomingBanner.hidden = true;
+    if (el.incomingText) el.incomingText.textContent = '';
+  }
+  function showSystemCallNotification(roomId, callerName) {
+    try {
+      if (!document.hidden) return;   // 탭이 백그라운드일 때만 브라우저 시스템 알림
+      var N = getNotifyApi();
+      if (!N || N.permission !== 'granted') return;
+      var n = new N(INCOMING_NOTIFY_TITLE, {
+        body: (callerName || '참가자') + ' 님이 영상 회의를 시작했어요',
+        tag: roomId
+      });
+      try {
+        n.onclick = function () {
+          try { window.focus(); } catch (e) { /* noop */ }
+          try { n.close(); } catch (e) { /* noop */ }
+          if (incoming.notification === n) incoming.notification = null;
+          stopIncomingCall();
+          if (CALL_ROOM_RE.test(roomId)) openCallModal(roomId);   // 클릭 → 탭 포커스 + 해당 방 즉시 입장
+        };
+      } catch (e) { /* noop */ }
+      incoming.notification = n;
+    } catch (e) { /* noop */ }
+  }
+  function triggerIncomingCall(roomId, callerName) {
+    roomId = String(roomId || '');
+    if (!CALL_ROOM_RE.test(roomId)) return false;
+    if (!st.started || !currentProfile) return false;
+    if (call.active && call.roomId === roomId) return false;   // 이미 그 방에 참여 중이면 울리지 않음
+    if (incoming.active) stopIncomingCall();
+    incoming.active = true;
+    incoming.roomId = roomId;
+    incoming.callerName = callerName || '참가자';
+    incoming.startedAt = Date.now();
+    incoming.expiresAt = incoming.startedAt + INCOMING_RING_TIMEOUT_MS;
+    showIncomingBanner(incoming.callerName);
+    startIncomingRingtone();
+    startIncomingVibrate();
+    showSystemCallNotification(roomId, incoming.callerName);
+    incoming.timeoutTimer = setTimeout(function () {
+      if (!incoming.active || incoming.roomId !== roomId) return;
+      stopIncomingCall();   // 30초 경과 → 타이머·벨소리·진동·배너 모두 정리
+    }, INCOMING_RING_TIMEOUT_MS);
+    return true;
+  }
+  function stopIncomingCall() {
+    var wasActive = incoming.active;
+    if (incoming.timeoutTimer) { clearTimeout(incoming.timeoutTimer); incoming.timeoutTimer = null; }
+    clearIncomingAudio();   // <audio>.pause() + currentTime = 0 + 벨 타이머/오실레이터 정지
+    stopIncomingVibrate(wasActive);
+    if (incoming.notification) {
+      try { incoming.notification.close(); } catch (e) { /* noop */ }
+      incoming.notification = null;
+    }
+    hideIncomingBanner();
+    incoming.active = false;
+    incoming.roomId = null;
+    incoming.callerName = '';
+  }
+  function getIncomingDebug() {
+    return {
+      active: incoming.active,
+      roomId: incoming.roomId,
+      callerName: incoming.callerName,
+      startedAt: incoming.startedAt,
+      expiresAt: incoming.expiresAt,
+      bannerVisible: !!(el.incomingBanner && !el.incomingBanner.hidden),
+      bannerText: el.incomingText ? el.incomingText.textContent : '',
+      bellDoneTimer: !!incoming.bellDoneTimer,
+      ringTimer: !!incoming.ringTimer,
+      vibrateTimer: !!incoming.vibrateTimer,
+      timeoutTimer: !!incoming.timeoutTimer,
+      audioPlaying: !!incoming.audioPlaying,
+      audioBlocked: !!incoming.audioBlocked,
+      notifyPermission: getNotifyPermission(),
+      hintVisible: !!(el.notifyHint && !el.notifyHint.hidden)
+    };
   }
 
   // ── 음성 입력 (Web Speech API · ko-KR) ──────────────────────────────────
@@ -882,6 +1211,7 @@
     roomId = String(roomId || '');
     if (!CALL_ROOM_RE.test(roomId)) return false;            // 화이트리스트(WonilRoom-...) 외 차단
     if (!el.callModal || !el.callGrid) return false;
+    stopIncomingCall();   // 수신 벨소리·진동·배너 즉시 정지 (참여하기·다른 경로 입장 포함)
     if (call.active && call.roomId === roomId) { showCallModal(); return true; }
     if (call.active) teardownCall();
     var token = ++call.joinToken;
@@ -1515,10 +1845,16 @@
     st.messages.push(m);
     st.messages.sort(sortByTime);
     var mine = m.author_id === myId();
+    // 🔔 다른 사용자가 새로 보낸 영상 회의 호출 메시지(#call:WonilRoom-...) → 수신 알림 (과거 이력·본인 발송 제외)
+    var incomingRing = false;
+    if (!mine) {
+      var callRoomId = findCallRoomInBody(m.body);
+      if (callRoomId) incomingRing = triggerIncomingCall(callRoomId, m.author_name || '참가자');
+    }
     if (!mine && (!st.open || document.hidden)) {
       st.unread += 1;
       applyUnreadUI();
-      playChime(false);   // 채팅창이 닫혀 있거나 다른 탭을 보고 있을 때만 알림음
+      if (!incomingRing) playChime(false);   // 영상 회의 수신 벨이 울릴 때는 채팅 단발 차임 생략
     } else if (!mine) {
       m.read_by = Array.from(new Set((m.read_by || []).concat(myId())));
       markReadLive([m.id]);
@@ -1653,6 +1989,7 @@
     if (st.started && st.startedFor === uid) return;
     teardownLive();
     closeCallModal();   // 사용자가 바뀌면 진행 중이던 영상 회의도 정리
+    stopIncomingCall();
     st.started = true; st.startedFor = uid;
     st.open = false; st.unread = 0; st.lastCallAt = 0; st.confirmId = null;
     st.error = '';
@@ -1661,6 +1998,7 @@
     document.body.classList.remove('wc-scroll-lock');
     applyUnreadUI();
     updatePanelUI();
+    refreshNotifyHint();
     renderMembers();
     renderMessages();
     if (!PREVIEW) loadLive();
@@ -1674,6 +2012,8 @@
     notifyPresenceChange();
     abortMic();
     closeCallModal();
+    stopIncomingCall();
+    refreshNotifyHint();
     document.body.classList.remove('wc-scroll-lock');
     if (el.panel) el.panel.hidden = true;
     if (el.confirm) el.confirm.hidden = true;
@@ -1737,8 +2077,19 @@
       st.soundMuted = !st.soundMuted;
       saveSoundPref();
       updateSoundBtn();
-      if (!st.soundMuted) unlockAudio();
+      if (!st.soundMuted) { unlockAudio(); refreshNotifyHint(); }
     });
+    // 영상 회의 수신 배너 버튼: 참여하기 → 벨·진동 중지 + #wcCallModal 입장 / 닫기 → 즉시 중지
+    if (el.incomingJoinBtn) el.incomingJoinBtn.addEventListener('click', function () {
+      var rid = incoming.roomId;
+      stopIncomingCall();
+      if (rid && CALL_ROOM_RE.test(rid)) openCallModal(rid);
+    });
+    if (el.incomingCloseBtn) el.incomingCloseBtn.addEventListener('click', function () {
+      stopIncomingCall();
+    });
+    if (el.notifyAllowBtn) el.notifyAllowBtn.addEventListener('click', requestNotifyPermission);
+    if (el.notifyDismissBtn) el.notifyDismissBtn.addEventListener('click', dismissNotifyHint);
     // 영상 회의 버튼 (📹 — 입력창 맨 왼쪽) → 페이지 안 #wcCallModal 로 바로 입장
     if (el.videoBtn) el.videoBtn.addEventListener('click', startVideoCall);
     // 영상 회의 모달 버튼 (최대화/축소 · 나가기 · 마이크 · 카메라 · 화면 공유)
@@ -1813,11 +2164,13 @@
     cacheEls();
     bindEvents();
     loadSoundPref();
+    loadNotifyHintPref();
     if (el.root) el.root.hidden = true;
     applyUnreadUI();
     updatePanelUI();
     updateMicUI();
     updateCallControls();
+    refreshNotifyHint();
   }
 
   // 스크립트는 </body> 직전에 실행되므로 채팅 마크업은 이미 파싱되어 있다.
@@ -1835,6 +2188,7 @@
     closeCallModal: closeCallModal,
     joinCall: joinCall,
     getCallState: getCallDebug,
+    getIncomingCallState: getIncomingDebug,
     getOnlineIds: getOnlineIds,
     onPresenceChange: onPresenceChange,
     _preview: { injectIncoming: injectIncoming, simulateRead: simulateRead, playChime: playChime, state: st }
