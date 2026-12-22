@@ -50,6 +50,20 @@
   var INCOMING_VIBRATE_PATTERN = [250, 120, 250, 120, 400];   // 진동 패턴 (반복)
   var INCOMING_NOTIFY_TITLE = 'WONIL PROJECT 영상 회의';
   var NOTIFY_HINT_DISMISSED_KEY = 'wonilpro_notify_hint_dismissed';
+  // ── 🔔 꺼진 화면 웹 푸시 (PWA Service Worker + VAPID + Supabase Edge Function send-call-push) ──
+  //  · VAPID 공개키(base64url)만 프론트엔드에 둔다 — 비밀키는 Supabase Edge Function Secret 에만 저장.
+  //  · 구독(endpoint · p256dh · auth)은 브라우저 PushManager 가 발급하고 wonilpro_push_subscriptions 에 본인 행으로 저장.
+  //  · 알림을 탭하면 sw.js 가 열린 wonilpro.com 탭에 postMessage({type:'wonil-join-call'}) 또는 '/?join=WonilRoom-...' 를 연다.
+  var PUSH_VAPID_PUBLIC_KEY = 'BCiEguvyCRz6fEVmjU22_13DfW06KsIe_gp4DpYVnBgszyNwGfp-iTZb5dcKJ1FSryYgK-SJGvbQ6ISJlR-2Xd0';
+  var PUSH_TABLE = 'wonilpro_push_subscriptions';
+  var PUSH_SW_URL = '/sw.js';
+  var PUSH_FN_PATH = '/functions/v1/send-call-push';
+  var PENDING_JOIN_KEY = 'wonilpro_pending_join_room';
+  var IOS_ADD_HOME_HINT = "아이폰은 공유(□↑) → '홈 화면에 추가' 후 열어 주세요";
+  var PUSH_TEXT_OFF = '🔔 꺼진 화면 알림 켜기';
+  var PUSH_TEXT_ON = '✅ 꺼진 화면 알림 켜짐';
+  var PUSH_TEXT_DENIED = '🔕 알림 차단됨 — 브라우저 설정에서 허용';
+  var PUSH_TEXT_UNSUPPORTED = '🔕 이 브라우저는 꺼진 화면 알림 미지원';
 
   // ── 런타임 상태 ───────────────────────────────────────────────────────────
   var st = {
@@ -114,6 +128,17 @@
   };
   var ringNodes = [];           // 현재 재생 중인 벨소리 노드 (즉시 정지용)
   var notifyHintDismissed = false;
+  // ── 🔔 꺼진 화면 웹 푸시 런타임 상태 ───────────────────────────────────────
+  var push = {
+    supported: false,
+    swReg: null,
+    swPromise: null,
+    sub: null,              // 현재 브라우저 PushSubscription
+    subscribed: false,      // PushSubscription 보유 + wonilpro_push_subscriptions 에 본인 행 등록 확인
+    busy: false,
+    syncing: false
+  };
+  var pendingJoinRoomId = '';   // 로그인 전 도착한 '?join=WonilRoom-...' 방 ID (로그인 직후 자동 입장)
 
   var el = {};
   var demoIncomingIdx = 0;
@@ -230,6 +255,10 @@
     el.notifyHint = document.getElementById('wcNotifyHint');
     el.notifyAllowBtn = document.getElementById('wcNotifyAllowBtn');
     el.notifyDismissBtn = document.getElementById('wcNotifyDismissBtn');
+    // 꺼진 화면 알림(Web Push) 토글
+    el.pushRow = document.getElementById('wcPushRow');
+    el.pushBtn = document.getElementById('wcPushBtn');
+    el.pushNote = document.getElementById('wcPushNote');
   }
 
   // ── 제목·버튼 배지 ────────────────────────────────────────────────────────
@@ -591,6 +620,366 @@
     notifyHintDismissed = true;
     try { window.localStorage.setItem(NOTIFY_HINT_DISMISSED_KEY, '1'); } catch (e) { /* noop */ }
     refreshNotifyHint();
+  }
+
+  // ── 🔔 꺼진 화면 웹 푸시 (서비스 워커 등록 · 구독 저장 · 토글 · 자동 입장) ──────
+  function pushSupported() {
+    try {
+      return !!(window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window
+        && 'Notification' in window && typeof window.Notification === 'function');
+    } catch (e) { return false; }
+  }
+  function isIOSDevice() {
+    var ua = (navigator && navigator.userAgent) || '';
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    return (navigator && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function isStandaloneDisplay() {
+    try {
+      if (navigator && navigator.standalone === true) return true;
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (e) { /* noop */ }
+    return false;
+  }
+  function isIOSNeedsHomeScreen() { return isIOSDevice() && !isStandaloneDisplay(); }
+  function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(base64);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function describeDevice() {
+    var ua = (navigator && navigator.userAgent) || '';
+    var os = 'PC';
+    if (/Android/i.test(ua)) os = 'Android';
+    else if (isIOSDevice()) os = 'iPhone';
+    else if (/Windows/i.test(ua)) os = 'Windows';
+    else if (/Mac OS X|Macintosh/i.test(ua)) os = 'Mac';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+    var br = '브라우저';
+    if (/Edg\//i.test(ua)) br = 'Edge';
+    else if (/SamsungBrowser/i.test(ua)) br = 'Samsung Internet';
+    else if (/CriOS/i.test(ua)) br = 'Chrome';
+    else if (/Chrome\//i.test(ua)) br = 'Chrome';
+    else if (/Firefox\//i.test(ua)) br = 'Firefox';
+    else if (/Safari\//i.test(ua)) br = 'Safari';
+    return (os + ' ' + br).trim().slice(0, 80);
+  }
+  function updatePushUI() {
+    if (!el.pushRow || !el.pushBtn) return;
+    var show = !!(st.started && currentProfile && !PREVIEW);
+    el.pushRow.hidden = !show;
+    if (!show) return;
+    var btn = el.pushBtn, note = el.pushNote;
+    btn.classList.remove('is-on', 'is-denied', 'is-busy');
+    btn.disabled = false;
+    var noteText = '', noteVisible = false, titleText = '폰 화면이 꺼져 있어도 영상 회의 알림 받기';
+    if (isIOSNeedsHomeScreen()) {
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', '꺼진 화면 알림 — 아이폰 홈 화면 추가 안내');
+      btn.textContent = PUSH_TEXT_OFF;
+      noteText = IOS_ADD_HOME_HINT; noteVisible = true;
+    } else if (!push.supported) {
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', '이 브라우저는 꺼진 화면 알림을 지원하지 않습니다');
+      btn.textContent = PUSH_TEXT_UNSUPPORTED;
+      btn.disabled = true;
+    } else if (push.permission === 'denied') {
+      btn.classList.add('is-denied');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', '알림 차단됨 — 브라우저 설정에서 허용 필요');
+      btn.textContent = PUSH_TEXT_DENIED;
+      noteText = '주소창 왼쪽 사이트 설정(자물쇠) → 알림 → 허용으로 바꾼 뒤 다시 눌러 주세요.';
+      noteVisible = true;
+    } else if (push.subscribed) {
+      btn.classList.add('is-on');
+      btn.setAttribute('aria-pressed', 'true');
+      btn.setAttribute('aria-label', '꺼진 화면 알림 켜짐 — 눌러서 끄기');
+      btn.textContent = PUSH_TEXT_ON;
+      titleText = '눌러서 끄기';
+    } else {
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', '꺼진 화면 알림 켜기');
+      btn.textContent = PUSH_TEXT_OFF;
+    }
+    btn.title = titleText;
+    if (push.busy) { btn.classList.add('is-busy'); btn.disabled = true; }
+    if (note) { note.hidden = !noteVisible; note.textContent = noteVisible ? noteText : ''; }
+  }
+  function ensureServiceWorker() {
+    if (PREVIEW || !pushSupported()) return Promise.resolve(null);
+    if (push.swReg) return Promise.resolve(push.swReg);
+    if (push.swPromise) return push.swPromise;
+    try {
+      push.swPromise = navigator.serviceWorker.register(PUSH_SW_URL).then(function (reg) {
+        push.swReg = reg;
+        return reg;
+      }).catch(function (err) {
+        push.swPromise = null;
+        console.warn('[wonilpro-chat] sw register failed:', err);
+        return null;
+      });
+    } catch (err) {
+      console.warn('[wonilpro-chat] sw register error:', err);
+      return Promise.resolve(null);
+    }
+    return push.swPromise;
+  }
+  function waitServiceWorkerReady(timeoutMs) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, timeoutMs || 5000);
+      try {
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (done) return; done = true; clearTimeout(timer); resolve(reg);
+        }).catch(function () { if (!done) { done = true; clearTimeout(timer); resolve(null); } });
+      } catch (e) { if (!done) { done = true; clearTimeout(timer); resolve(null); } }
+    });
+  }
+  function refreshPushSubscriptionState() {
+    if (PREVIEW) return;
+    push.supported = pushSupported();
+    try { push.permission = getNotifyPermission(); } catch (e) { push.permission = 'unsupported'; }
+    if (!push.supported) { updatePushUI(); return; }
+    ensureServiceWorker();
+    if (!st.started || !currentProfile || !sb) { updatePushUI(); return; }
+    if (push.syncing) return;
+    push.syncing = true;
+    var uid = myId();
+    ensureServiceWorker().then(function (reg) {
+      if (!reg) return null;
+      return reg.pushManager.getSubscription();
+    }).then(function (sub) {
+      if (st.started && myId() !== uid) return null;
+      if (!sub || !sub.endpoint) { push.sub = null; push.subscribed = false; return null; }
+      push.sub = sub;
+      return Promise.resolve(sb.from(PUSH_TABLE).select('id').eq('endpoint', sub.endpoint).maybeSingle()).then(function (res) {
+        if (res && res.error) { console.warn('[wonilpro-chat] push state query failed:', res.error); push.subscribed = false; return; }
+        push.subscribed = !!(res && res.data);
+      });
+    }).catch(function (err) {
+      console.warn('[wonilpro-chat] push state sync failed:', err);
+    }).then(function () {
+      push.syncing = false;
+      if (st.started && currentProfile && myId() === uid) {
+        try { push.permission = getNotifyPermission(); } catch (e) { /* noop */ }
+        updatePushUI();
+      }
+    });
+  }
+  function requestPushPermission() {
+    var N = getNotifyApi();
+    if (!N || typeof N.requestPermission !== 'function') return Promise.resolve('unsupported');
+    return new Promise(function (resolve) {
+      var settled = false;
+      function finish(p) { if (!settled) { settled = true; resolve(p); } }
+      try {
+        var r = N.requestPermission(function (perm) { finish(perm); });
+        if (r && typeof r.then === 'function') r.then(finish).catch(function () { finish('denied'); });
+      } catch (e) { finish('denied'); }
+    });
+  }
+  function upsertPushSubscription(sub) {
+    var json = {};
+    try { json = (sub && typeof sub.toJSON === 'function') ? sub.toJSON() : {}; } catch (e) { json = {}; }
+    var keys = (json && json.keys) || {};
+    var p256dh = keys.p256dh || '', auth = keys.auth || '';
+    if (!sub || !sub.endpoint || !p256dh || !auth) return Promise.reject(new Error('구독 키를 읽지 못했습니다.'));
+    var row = {
+      user_id: myId(),
+      endpoint: sub.endpoint,
+      p256dh: p256dh,
+      auth: auth,
+      device_label: describeDevice(),
+      updated_at: new Date().toISOString()
+    };
+    return Promise.resolve(sb.from(PUSH_TABLE).upsert(row, { onConflict: 'endpoint' })).then(function (res) {
+      if (res && res.error) throw res.error;
+      return res;
+    });
+  }
+  function enablePush() {
+    if (!st.started || !currentProfile) return;
+    if (isIOSNeedsHomeScreen()) { showToast(IOS_ADD_HOME_HINT); updatePushUI(); return; }
+    if (!push.supported) { showToast('이 브라우저는 꺼진 화면 알림을 지원하지 않습니다.'); return; }
+    if (push.permission === 'denied') {
+      showToast('알림이 차단되어 있습니다. 주소창 왼쪽 사이트 설정에서 알림을 허용으로 바꿔 주세요.');
+      updatePushUI();
+      return;
+    }
+    if (push.busy) return;
+    push.busy = true; updatePushUI();
+    requestPushPermission().then(function (perm) {
+      push.permission = perm || getNotifyPermission();
+      if (push.permission !== 'granted') {
+        if (push.permission === 'denied') showToast('알림 권한이 거부되었습니다. 브라우저 설정에서 허용으로 바꿀 수 있습니다.');
+        else showToast('알림 권한이 허용되지 않았습니다.');
+        return null;
+      }
+      return ensureServiceWorker().then(function (reg) {
+        return waitServiceWorkerReady(6000).then(function (readyReg) {
+          var target = reg || readyReg;
+          if (!target || !target.pushManager) throw new Error('서비스 워커를 준비하지 못했습니다.');
+          return target.pushManager.getSubscription().then(function (existing) {
+            if (existing) return existing;
+            return target.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY)
+            });
+          });
+        });
+      }).then(function (sub) {
+        if (!sub) return null;
+        return upsertPushSubscription(sub).then(function () {
+          push.sub = sub;
+          push.subscribed = true;
+          refreshNotifyHint();
+          showToast('꺼진 화면 알림이 켜졌습니다. 이제 폰 화면이 꺼져 있어도 영상 회의 알림이 도착합니다.');
+        });
+      });
+    }).catch(function (err) {
+      console.warn('[wonilpro-chat] push enable failed:', err);
+      if (typeof isAuthError === 'function' && isAuthError(err)) {
+        return failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+      }
+      var msg = String((err && err.message) || '');
+      if (err && err.code === '23505') {
+        showToast('다른 계정에서 이미 등록된 기기입니다. 이전 계정에서 알림을 끄거나 브라우저 알림을 초기화해 주세요.');
+      } else if (/denied|permission/i.test(msg)) {
+        showToast('알림 권한이 거부되었습니다. 브라우저 설정에서 알림을 허용으로 바꿔 주세요.');
+      } else {
+        showToast('꺼진 화면 알림을 켜지 못했습니다: ' + (msg || '브라우저 또는 네트워크 오류'));
+      }
+    }).then(function () {
+      push.busy = false;
+      try { push.permission = getNotifyPermission(); } catch (e) { /* noop */ }
+      updatePushUI();
+    });
+  }
+  function disablePush() {
+    if (push.busy) return;
+    push.busy = true; updatePushUI();
+    var sub = push.sub;
+    var endpoint = (sub && sub.endpoint) || '';
+    var delRow = Promise.resolve();
+    if (endpoint && sb && myId()) {
+      delRow = Promise.resolve(sb.from(PUSH_TABLE).delete().eq('endpoint', endpoint)).then(function (res) {
+        if (res && res.error) console.warn('[wonilpro-chat] push row delete failed:', res.error);
+      }).catch(function (err) { console.warn('[wonilpro-chat] push row delete failed:', err); });
+    }
+    delRow.then(function () {
+      if (sub && typeof sub.unsubscribe === 'function') {
+        return Promise.resolve(sub.unsubscribe()).catch(function (err) { console.warn('[wonilpro-chat] unsubscribe failed:', err); });
+      }
+      return null;
+    }).then(function () {
+      push.sub = null;
+      push.subscribed = false;
+      showToast('꺼진 화면 알림이 꺼졌습니다.');
+    }).catch(function (err) {
+      console.warn('[wonilpro-chat] push disable failed:', err);
+      showToast('꺼진 화면 알림을 끄지 못했습니다.');
+    }).then(function () {
+      push.busy = false;
+      try { push.permission = getNotifyPermission(); } catch (e) { /* noop */ }
+      updatePushUI();
+    });
+  }
+  function onPushBtnClick() {
+    if (!st.started || !currentProfile || push.busy) return;
+    if (push.permission === 'denied') {
+      showToast('알림이 차단되어 있습니다. 주소창 왼쪽 사이트 설정에서 알림을 허용으로 바꿔 주세요.');
+      updatePushUI();
+      return;
+    }
+    if (push.subscribed) disablePush(); else enablePush();
+  }
+  // Edge Function send-call-push 호출 — 실패해도 회의 입장은 막지 않고 조용히 warn
+  function sendCallPush(roomId) {
+    roomId = String(roomId || '');
+    if (PREVIEW || !CALL_ROOM_RE.test(roomId)) return;
+    if (!sb || !myId() || typeof SUPABASE_URL !== 'string' || typeof SUPABASE_ANON_KEY !== 'string') return;
+    var senderEndpoint = (push.sub && push.sub.endpoint) ? push.sub.endpoint : '';
+    Promise.resolve(sb.auth.getSession()).then(function (res) {
+      var sess = res && res.data && res.data.session;
+      var token = sess && sess.access_token ? sess.access_token : '';
+      if (!token) return null;
+      var body = { roomId: roomId };
+      if (senderEndpoint) body.senderEndpoint = senderEndpoint;
+      return fetch(SUPABASE_URL + PUSH_FN_PATH, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify(body)
+      });
+    }).then(function (res) {
+      if (res && !res.ok) console.warn('[wonilpro-chat] send-call-push failed:', res.status);
+    }).catch(function (err) {
+      console.warn('[wonilpro-chat] send-call-push error:', err);
+    });
+  }
+  // 알림 탭 → '/?join=WonilRoom-...' 또는 sw.js postMessage({type:'wonil-join-call', roomId})
+  function captureJoinFromUrl() {
+    try {
+      var url = new URL(window.location.href);
+      var j = url.searchParams.get('join');
+      if (!j || !CALL_ROOM_RE.test(j)) return '';
+      url.searchParams.delete('join');
+      var qs = url.searchParams.toString();
+      var clean = url.pathname + (qs ? '?' + qs : '') + (url.hash || '');
+      try { window.history.replaceState(null, '', clean); } catch (e) { /* noop */ }
+      pendingJoinRoomId = j;
+      try { window.sessionStorage.setItem(PENDING_JOIN_KEY, j); } catch (e) { /* noop */ }
+      return j;
+    } catch (e) { return ''; }
+  }
+  function clearPendingJoin() {
+    pendingJoinRoomId = '';
+    try { window.sessionStorage.removeItem(PENDING_JOIN_KEY); } catch (e) { /* noop */ }
+  }
+  function getPendingJoin() {
+    if (pendingJoinRoomId && CALL_ROOM_RE.test(pendingJoinRoomId)) return pendingJoinRoomId;
+    try {
+      var saved = window.sessionStorage.getItem(PENDING_JOIN_KEY) || '';
+      if (saved && CALL_ROOM_RE.test(saved)) { pendingJoinRoomId = saved; return saved; }
+    } catch (e) { /* noop */ }
+    return '';
+  }
+  function handleJoinCallRequest(roomId) {
+    roomId = String(roomId || '');
+    if (!CALL_ROOM_RE.test(roomId)) return false;
+    if (st.started && currentProfile) {
+      clearPendingJoin();
+      hideCallConfirm();
+      openCallModal(roomId);   // 로그인 완료 상태 → 확인 창 없이 바로 해당 방 입장
+      return true;
+    }
+    pendingJoinRoomId = roomId;   // 로그인 전 → 로그인 직후 자동 입장하도록 임시 저장
+    try { window.sessionStorage.setItem(PENDING_JOIN_KEY, roomId); } catch (e) { /* noop */ }
+    return false;
+  }
+  function consumePendingJoin() {
+    var rid = getPendingJoin();
+    if (!rid || !st.started || !currentProfile) return false;
+    clearPendingJoin();
+    hideCallConfirm();
+    openCallModal(rid);
+    return true;
+  }
+  function bindServiceWorkerMessages() {
+    try {
+      if ('serviceWorker' in navigator && navigator.serviceWorker && typeof navigator.serviceWorker.addEventListener === 'function') {
+        navigator.serviceWorker.addEventListener('message', function (ev) {
+          var d = ev && ev.data;
+          if (d && d.type === 'wonil-join-call') handleJoinCallRequest(String(d.roomId || ''));
+        });
+      }
+    } catch (e) { /* noop */ }
   }
   function stopRingToneNodes() {
     ringNodes.forEach(function (n) {
@@ -1177,6 +1566,7 @@
     selfInitiatedCallRooms[roomId] = now;
     sendCallMessage('📹 영상 회의가 시작되었습니다.\n#call:' + roomId);
     joinCall(roomId);   // 새 탭 없이 페이지 안 #wcCallModal 로 바로 입장
+    sendCallPush(roomId);   // 꺼진 화면·닫힌 브라우저에도 도착하도록 OS 웹 푸시 발송 (실패해도 입장은 그대로)
     return roomId;
   }
 
@@ -2055,7 +2445,12 @@
     refreshNotifyHint();
     renderMembers();
     renderMessages();
-    if (!PREVIEW) loadLive();
+    updatePushUI();
+    if (!PREVIEW) {
+      loadLive();
+      refreshPushSubscriptionState();
+      setTimeout(function () { consumePendingJoin(); }, 0);   // 알림 탭으로 진입한 ?join=... 방 바로 입장
+    }
   }
   function hardReset() {
     teardownLive();
@@ -2068,7 +2463,10 @@
     closeCallModal();
     stopIncomingCall();
     hideCallConfirm();
+    clearPendingJoin();
+    push.subscribed = false; push.busy = false; push.syncing = false;
     refreshNotifyHint();
+    updatePushUI();
     document.body.classList.remove('wc-scroll-lock');
     if (el.panel) el.panel.hidden = true;
     if (el.confirm) el.confirm.hidden = true;
@@ -2145,6 +2543,7 @@
     });
     if (el.notifyAllowBtn) el.notifyAllowBtn.addEventListener('click', requestNotifyPermission);
     if (el.notifyDismissBtn) el.notifyDismissBtn.addEventListener('click', dismissNotifyHint);
+    if (el.pushBtn) el.pushBtn.addEventListener('click', onPushBtnClick);
     // 영상 회의 버튼 (📹 — 입력창 맨 왼쪽) → "영상 회의를 개설하시겠습니까?" 확인 후 #wcCallModal 입장
     if (el.videoBtn) el.videoBtn.addEventListener('click', openCallConfirm);   // 열기 전에 "영상 회의를 개설하시겠습니까?" 확인
     // 영상 회의 모달 버튼 (최대화/축소 · 나가기 · 마이크 · 카메라 · 화면 공유)
@@ -2205,7 +2604,10 @@
       }, 160);
     });
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && st.open) markVisibleRead();
+      if (document.hidden) return;
+      if (st.open) markVisibleRead();
+      try { push.permission = getNotifyPermission(); } catch (e) { /* noop */ }
+      updatePushUI();
     });
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
@@ -2221,12 +2623,15 @@
     bindEvents();
     loadSoundPref();
     loadNotifyHintPref();
+    captureJoinFromUrl();        // 알림 탭 → /?join=WonilRoom-... (로그인 전이면 sessionStorage 에 보관)
+    bindServiceWorkerMessages(); // sw.js → postMessage({type:'wonil-join-call'})
     if (el.root) el.root.hidden = true;
     applyUnreadUI();
     updatePanelUI();
     updateMicUI();
     updateCallControls();
     refreshNotifyHint();
+    updatePushUI();
   }
 
   // 스크립트는 </body> 직전에 실행되므로 채팅 마크업은 이미 파싱되어 있다.
@@ -2247,6 +2652,21 @@
     joinCall: joinCall,
     getCallState: getCallDebug,
     getIncomingCallState: getIncomingDebug,
+    getPushState: function () {
+      return {
+        supported: !!push.supported,
+        permission: getNotifyPermission(),
+        subscribed: !!push.subscribed,
+        busy: !!push.busy,
+        endpoint: (push.sub && push.sub.endpoint) ? push.sub.endpoint : '',
+        iosNeedsHomeScreen: isIOSNeedsHomeScreen(),
+        buttonText: el.pushBtn ? el.pushBtn.textContent : '',
+        buttonDisabled: !!(el.pushBtn && el.pushBtn.disabled),
+        noteText: (el.pushNote && !el.pushNote.hidden) ? el.pushNote.textContent : '',
+        rowHidden: el.pushRow ? !!el.pushRow.hidden : true,
+        pendingJoin: getPendingJoin()
+      };
+    },
     getOnlineIds: getOnlineIds,
     onPresenceChange: onPresenceChange,
     _preview: { injectIncoming: injectIncoming, simulateRead: simulateRead, playChime: playChime, state: st }

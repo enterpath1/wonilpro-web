@@ -4,14 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WONIL PROJECT | 투자 검토 및 실사 분석 정보</title>
+  <!-- PWA + 꺼진 화면 웹 푸시 (홈 화면 추가 · OS 푸시 알림) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0a1428" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="원일프로젝트" />
   <!-- 파비콘: 좌측 상단 WONIL 로고 마크(도형)만 — 영문 WONIL 텍스트 제외 -->
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <!-- 보안 메타: 검색 색인 차단 · referrer 최소화 · CSP -->
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://xittyrsqdfuafomavxry.supabase.co wss://xittyrsqdfuafomavxry.supabase.co; frame-src 'self' https://xittyrsqdfuafomavxry.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://xittyrsqdfuafomavxry.supabase.co wss://xittyrsqdfuafomavxry.supabase.co; frame-src 'self' https://xittyrsqdfuafomavxry.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js CDN -->
@@ -1364,7 +1372,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
   <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
   <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
-  <link rel="stylesheet" href="chat_widget.css?v=callfix1" />
+  <link rel="stylesheet" href="chat_widget.css?v=push1" />
 </head>
 <body>
 
@@ -3062,6 +3070,11 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           <button type="button" id="wcClose" class="wc-close" aria-label="채팅 닫기" title="채팅 닫기">✕</button>
         </div>
       </header>
+      <!-- [WONIL PUSH] 꺼진 화면 알림(Web Push) 켜기/끄기 — 로그인 후 채팅 패널 상단에 표시 -->
+      <div id="wcPushRow" class="wc-push-row" hidden>
+        <button type="button" id="wcPushBtn" class="wc-push-btn" aria-pressed="false" title="폰 화면이 꺼져 있어도 영상 회의 알림 받기">🔔 꺼진 화면 알림 켜기</button>
+        <span id="wcPushNote" class="wc-push-note" hidden></span>
+      </div>
       <!-- [WONIL CALL RING] 브라우저 알림 권한 안내 (권한 default일 때 한 번 · 닫기 가능) -->
       <div id="wcNotifyHint" class="wc-notify-hint" role="note" hidden>
         <span class="wc-notify-hint-txt">🔔 백그라운드에서도 영상 회의 알림 받기</span>
@@ -8184,6 +8197,6 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       } catch (e) { /* noop */ }
     });
   </script>
-  <script src="chat_widget.js?v=callfix1"></script>
+  <script src="chat_widget.js?v=push1"></script>
 </body>
 </html>
