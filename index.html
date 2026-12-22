@@ -4218,7 +4218,8 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       { domain: 'bank.com', src: 'assets/bg-1.jpg', pos: '65% 50%' },
       { domain: 'boosteron.kr', src: 'assets/bg-2.jpg', pos: '50% 50%' },
       { domain: 'iamtonywang.com', src: 'assets/bg-3.jpg', pos: '50% 30%' },
-      { domain: 'wonilspace.com', src: 'assets/bg-4.jpg', pos: '50% 50%' }
+      { domain: 'wonilspace.com', src: 'assets/bg-4.jpg', pos: '50% 50%' },
+      { domain: 'redmaai.com', src: 'assets/bg-5.jpg', pos: '50% 50%' }
     ];
     const COMPANY_CARD_BG_DEFAULT = { src: 'assets/bg-4.jpg', pos: '50% 50%' };
 
@@ -4237,7 +4238,8 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       let colClass = 'grid-cols-1';
       if (count === 2) colClass = 'grid-cols-1 sm:grid-cols-2';
       else if (count === 3) colClass = 'grid-cols-1 md:grid-cols-3';
-      else if (count >= 4) colClass = 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
+      else if (count === 4) colClass = 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
+      else if (count >= 5) colClass = 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5';
       grid.className = `grid ${colClass} gap-5`;
       const compareLabel = document.getElementById('radarCompareLabel');
       const visibleCount = list.filter(c => c.isBlinded !== true).length;
