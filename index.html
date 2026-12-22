@@ -695,6 +695,63 @@
     }
   </style>
 
+  <!-- ── 발급 아이디 내역: 어드민 좌측 '블라인드 회사 처리' 카드 바로 아래 카드 ──
+       기존 좌측 카드와 같은 톤(다크 슬레이트·2px 테두리·라운드 2xl) · 아이디/이름 2열 -->
+  <style id="issued-ids-css">
+    .admin-issued-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 8px;
+      align-items: center;
+    }
+    .admin-issued-head {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #94a3b8;
+      letter-spacing: 0.02em;
+    }
+    .admin-issued-id {
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .admin-issued-name {
+      min-width: 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .admin-issued-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .admin-issued-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+    .admin-issued-badge.is-admin { background-color: rgba(59, 130, 246, 0.2); border-color: rgba(96, 165, 250, 0.4); color: #93c5fd; }
+    .admin-issued-badge.is-viewer { background-color: rgba(51, 65, 85, 0.6); border-color: #475569; color: #e2e8f0; }
+    .admin-issued-badge.is-active { background-color: rgba(16, 185, 129, 0.15); border-color: rgba(52, 211, 153, 0.4); color: #6ee7b7; }
+    .admin-issued-badge.is-suspended { background-color: rgba(239, 68, 68, 0.15); border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+  </style>
+
   <!-- ── 선택 기업 핵심 브리프 카드 (검토 기업 탭: 레이더 비교 바로 아래 · 공식 자료실 바로 위) ──
        라이트 기본 + html.dark-mode 오버라이드 · 모바일 2×2 KPI · 중단 1열 세로 스택 ── -->
   <style id="key-brief-css">
@@ -2445,8 +2502,10 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     </header>
 
     <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row items-stretch gap-6">
-      <!-- 좌측 칸: 블라인드 회사 처리 — 등록된 회사별 보안 블라인드 체크박스(체크 즉시 wonilpro_companies.is_blinded 저장 · 모든 기기 반영) -->
-      <aside id="adminBlindAside" class="hidden lg:flex lg:w-64 shrink-0 flex-col p-4 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl" aria-label="블라인드 회사 처리">
+      <!-- 좌측 칸: 블라인드 회사 처리 + 발급 아이디 내역 — 두 카드를 세로로 쌓는다(기존 lg:w-64 좌측 폭 유지) -->
+      <div id="adminLeftCol" class="hidden lg:flex lg:w-64 shrink-0 flex-col gap-4">
+      <!-- 블라인드 회사 처리 — 등록된 회사별 보안 블라인드 체크박스(체크 즉시 wonilpro_companies.is_blinded 저장 · 모든 기기 반영) -->
+      <aside id="adminBlindAside" class="flex flex-col p-4 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl" aria-label="블라인드 회사 처리">
         <div class="flex items-center gap-2 pb-3 border-b border-slate-700">
           <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-300 shrink-0" aria-hidden="true">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" /></svg>
@@ -2457,6 +2516,26 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         <ul id="adminBlindList" class="mt-3 space-y-1.5"></ul>
         <p id="adminBlindEmpty" class="hidden mt-3 text-[12.5px] text-slate-400">등록된 회사가 없습니다.</p>
       </aside>
+
+      <!-- 발급 아이디 내역 — 블라인드 회사 처리 카드 바로 아래 · wonilpro_profiles의 아이디(로그인 ID)와 이름만 표시(비밀번호 미표시) -->
+      <section id="adminIssuedPanel" class="flex flex-col p-4 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl" aria-label="발급 아이디 내역">
+        <div class="flex items-center gap-2 pb-3 border-b border-slate-700">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-400/40 text-[#93C5FD] shrink-0" aria-hidden="true">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.17.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.338 0z" /></svg>
+          </span>
+          <h3 class="flex-1 min-w-0 text-[17px] font-extrabold text-white tracking-tight leading-snug">발급 아이디 내역</h3>
+          <span id="adminIssuedCount" class="shrink-0 px-2 py-0.5 rounded-full bg-blue-500/15 border border-blue-400/40 text-[#93C5FD] text-[11.5px] font-extrabold whitespace-nowrap">총 0명</span>
+        </div>
+        <p class="mt-3 text-[12px] text-slate-400 leading-relaxed">발급한 <strong class="text-slate-200">아이디와 이름</strong>입니다.</p>
+        <div id="adminIssuedTableWrap" class="mt-3 rounded-xl border border-slate-700 overflow-hidden">
+          <div class="admin-issued-row admin-issued-head px-3 py-2 bg-slate-800/80 border-b border-slate-700">
+            <span>아이디</span><span>이름</span>
+          </div>
+          <ul id="adminIssuedList" class="divide-y divide-slate-700/70"></ul>
+        </div>
+        <p id="adminIssuedEmpty" class="hidden mt-3 text-[12.5px] text-slate-400">발급된 아이디가 없습니다.</p>
+      </section>
+      </div>
 
       <!-- 메인 중앙: 스피드 스캔 전면 배치 (우측 컬럼 폭 전체·아래까지 넉넉하게 채움) -->
       <main id="adminSpeedScanMain" class="flex-1 min-w-0 flex flex-col">
@@ -3221,7 +3300,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
       // 화면에 남아 있는 내부 데이터 제거
       ['companyGrid', 'radarTableWrap', 'dataRoomSlots', 'dataRoomGrid', 'orgContent', 'businessContent', 'financeContent', 'riskContent', 'qaContent',
-       'adminPanelArea', 'adminAccountModalBody', 'adminCompanySelector', 'adminBlindList', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'ssSummaryHeader', 'printOnlyMeetingSheet',
+       'adminPanelArea', 'adminAccountModalBody', 'adminCompanySelector', 'adminBlindList', 'adminIssuedList', 'meetingSheetQuestionsWrap', 'meetingSheetPrintArea', 'ssSummaryList', 'ssSummaryHeader', 'printOnlyMeetingSheet',
        'ssCurrentLabel', 'ssCurrentQuestion', 'ssStatusText', 'ssFileInfo', 'adminMemoText', 'meetingLogList'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
@@ -3235,6 +3314,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
+      renderIssuedIdsPanel();
       document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== 'tab-companies'));
       document.querySelectorAll('.top-nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === 'companies'));
       if (window.WonilChat) WonilChat.hardReset();
@@ -3467,6 +3547,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       document.getElementById('activeAdminId').textContent = currentProfile.email;
       populateAdminCompanySelector();
       renderBlindPanel();
+      renderIssuedIdsPanel();
       adminCompanyId = companies[selectedId] ? selectedId : (companyOrder[0] || null);
       const sel = document.getElementById('adminCompanySelector');
       if (sel) sel.value = adminCompanyId || '';
@@ -3525,6 +3606,39 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               <span class="admin-blind-name">${esc(c.name)}</span>
               <span class="admin-blind-badge${blinded ? '' : ' hidden'}">블라인드 중</span>
             </label>
+          </li>`;
+      }).join('');
+    }
+
+    // ── 발급 아이디 내역 (어드민 좌측 카드 · wonilpro_profiles 요약) ─────────
+    //  · loadProfiles()가 allProfiles를 갱신할 때마다 즉시 다시 그린다(발급·수정·삭제 자동 반영)
+    //  · 아이디는 로그인 아이디(email의 @ 앞부분), 이름은 display_name만 표시 — 비밀번호·토큰은 표시·조회하지 않음
+    function renderIssuedIdsPanel() {
+      const listEl = document.getElementById('adminIssuedList');
+      if (!listEl) return;
+      const countEl = document.getElementById('adminIssuedCount');
+      const emptyEl = document.getElementById('adminIssuedEmpty');
+      const tableWrap = document.getElementById('adminIssuedTableWrap');
+      const rows = Array.isArray(allProfiles) ? allProfiles : [];
+      if (countEl) countEl.textContent = `총 ${rows.length}명`;
+      if (emptyEl) emptyEl.classList.toggle('hidden', rows.length > 0);
+      if (tableWrap) tableWrap.classList.toggle('hidden', rows.length === 0);
+      listEl.innerHTML = rows.map(u => {
+        const email = String(u.email || '');
+        const loginId = email.includes('@') ? email.split('@')[0] : email;
+        const name = u.display_name || (u.role === 'admin' ? '관리자' : '검토자');
+        const isAdmin = u.role === 'admin';
+        const isActive = u.status === 'active';
+        return `
+          <li class="px-3 py-2.5 bg-slate-950/40" data-user-id="${esc(u.user_id || '')}">
+            <div class="admin-issued-row">
+              <span class="admin-issued-id" title="${esc(email)}">${esc(loginId)}</span>
+              <span class="admin-issued-name" title="${esc(name)}">${esc(name)}</span>
+            </div>
+            <div class="admin-issued-badges">
+              <span class="admin-issued-badge ${isAdmin ? 'is-admin' : 'is-viewer'}">${isAdmin ? '관리자' : '검토자'}</span>
+              <span class="admin-issued-badge ${isActive ? 'is-active' : 'is-suspended'}">${isActive ? '활성' : '정지'}</span>
+            </div>
           </li>`;
       }).join('');
     }
@@ -4725,6 +4839,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         return;
       }
       allProfiles = res.data || [];
+      renderIssuedIdsPanel();
     }
 
     function renderAdminPanel() {
