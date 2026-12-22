@@ -723,6 +723,67 @@
       if (b && typeof b.stopRing === 'function') b.stopRing();
     } catch (e) { /* noop */ }
   }
+  // ── 🔆 통화 중 화면 꺼짐 방지 (Screen Wake Lock API · 안드로이드 앱 FLAG_KEEP_SCREEN_ON) ──
+  //  · 통화(joinCall) 중에만 화면 꺼짐·잠금 방지 요청, 통화 종료(teardownCall)·pagehide 시 반드시 해제
+  //  · 백그라운드로 가면 브라우저가 자동 해제하므로 화면이 다시 보일 때(visibilitychange) 통화 중이면 재요청
+  //  · 미지원 브라우저·구버전 APK 에서는 조용히 무시 (콘솔 에러 0)
+  var wakeLockState = { sentinel: null, requesting: false, nativeOn: false };
+  function wakeLockSupported() {
+    try { return !!(navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function'); } catch (e) { return false; }
+  }
+  function nativeSetKeepScreenOn(on) {
+    // 안드로이드 앱 WonilBridge.setKeepScreenOn() 이 있는 APK 에서만 동작 (없는 구버전 APK 에서는 조용히 무시)
+    try {
+      var b = getNativeBridge();
+      if (b && typeof b.setKeepScreenOn === 'function') {
+        b.setKeepScreenOn(!!on);
+        wakeLockState.nativeOn = !!on;
+      }
+    } catch (e) { /* noop */ }
+  }
+  function requestCallWakeLock() {
+    if (!call.active) return;
+    nativeSetKeepScreenOn(true);
+    if (!wakeLockSupported()) return;
+    if (wakeLockState.sentinel || wakeLockState.requesting) return;
+    wakeLockState.requesting = true;
+    var req;
+    try { req = navigator.wakeLock.request('screen'); } catch (e) { wakeLockState.requesting = false; return; }
+    Promise.resolve(req).then(function (sentinel) {
+      wakeLockState.requesting = false;
+      if (!call.active) {   // 요청 중에 통화가 끝났으면 즉시 해제
+        try {
+          if (sentinel && typeof sentinel.release === 'function') {
+            var r0 = sentinel.release();
+            if (r0 && typeof r0.catch === 'function') r0.catch(function () { /* noop */ });
+          }
+        } catch (e) { /* noop */ }
+        return;
+      }
+      wakeLockState.sentinel = sentinel || null;
+      try {
+        if (sentinel && typeof sentinel.addEventListener === 'function') {
+          sentinel.addEventListener('release', function () {
+            if (wakeLockState.sentinel === sentinel) wakeLockState.sentinel = null;   // OS·탭 숨김으로 해제됨 → 다시 보일 때 재요청
+          });
+        }
+      } catch (e) { /* noop */ }
+    }).catch(function () {
+      wakeLockState.requesting = false;   // 권한·정책으로 거부돼도 통화는 그대로 진행
+    });
+  }
+  function releaseCallWakeLock() {
+    if (wakeLockState.nativeOn) nativeSetKeepScreenOn(false);   // 통화로 켰던 경우에만 해제 호출
+    var s = wakeLockState.sentinel;
+    wakeLockState.sentinel = null;
+    wakeLockState.requesting = false;
+    if (s) {
+      try {
+        var p = s.release();
+        if (p && typeof p.catch === 'function') p.catch(function () { /* noop */ });
+      } catch (e) { /* noop */ }
+    }
+  }
   function syncNativeFcmToken() {
     if (PREVIEW || !st.started || !currentProfile || !sb) return;
     if (!getNativeBridge()) return;
@@ -2006,7 +2067,7 @@
     if (!CALL_ROOM_RE.test(roomId)) return false;            // 화이트리스트(WonilRoom-...) 외 차단
     if (!el.callModal || !el.callGrid) return false;
     stopIncomingCall();   // 수신 벨소리·진동·배너 즉시 정지 (참여하기·다른 경로 입장 포함)
-    if (call.active && call.roomId === roomId) { showCallModal(); return true; }
+    if (call.active && call.roomId === roomId) { requestCallWakeLock(); showCallModal(); return true; }
     if (call.active) teardownCall();
     postCallSync('wonil-call-joined', roomId);   // 같은 브라우저 다른 탭의 수신 벨도 정지
     var token = ++call.joinToken;
@@ -2019,6 +2080,7 @@
     call.micOn = false; call.camOn = false; call.hasAudio = false; call.hasVideo = false;
     call.recvOnly = false;
     call.peers = {}; call.remote = {};
+    requestCallWakeLock();   // 통화 중 화면 꺼짐·잠금 방지 (Screen Wake Lock · 안드로이드 FLAG_KEEP_SCREEN_ON)
     subscribeCallRingChannel(roomId);   // 끊을 때(teardownCall) 이 방 수신 기기들의 벨을 즉시 정지하는 call-end 신호용
     showCallNotice('');
     showCallModal();
@@ -2389,6 +2451,7 @@
     closeCallRingChannel();
     if (endedRoom) postCallSync('wonil-call-ended', endedRoom);
     stopIncomingCall();
+    releaseCallWakeLock();   // 통화 종료 → 화면 꺼짐 방지 해제 (Wake Lock release · 안드로이드 FLAG_KEEP_SCREEN_ON 해제)
     // 1) 상대에게 bye 알림
     if (call.channel && call.channelReady) {
       Object.keys(call.peers).forEach(function (id) { try { sendCallSignal(id, 'bye', {}); } catch (e) { /* noop */ } });
@@ -2584,6 +2647,7 @@
       recvOnly: call.recvOnly, micOn: call.micOn, camOn: call.camOn,
       hasAudio: call.hasAudio, hasVideo: call.hasVideo,
       screen: !!call.screenStream, channelReady: call.channelReady,
+      wakeLock: { supported: wakeLockSupported(), held: !!wakeLockState.sentinel, requesting: !!wakeLockState.requesting, nativeKeepScreenOn: !!wakeLockState.nativeOn },
       participants: call.active ? callTileList().length : 0,
       localTracks: call.localStream ? call.localStream.getTracks().map(function (t) { return { kind: t.kind, enabled: t.enabled, readyState: t.readyState }; }) : [],
       peers: Object.keys(call.peers).map(function (id) {
@@ -2976,6 +3040,7 @@
     });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
+      if (call.active) requestCallWakeLock();   // 화면이 다시 보일 때 통화 중이면 화면 꺼짐 방지 재요청 (숨김 시 브라우저가 자동 해제)
       if (incoming.active && isCallOpen()) stopIncomingCall();   // 통화 모임이 열려 있는데 벨이 남아 있으면 정지
       if (st.open) markVisibleRead();
       try { push.permission = getNotifyPermission(); } catch (e) { /* noop */ }
@@ -2986,6 +3051,7 @@
       var rid = call.active ? call.roomId : '';
       if (rid) { broadcastCallRingEnd(rid); postCallSync('wonil-call-ended', rid); }
       closeCallRingChannel();
+      releaseCallWakeLock();   // 페이지 이탈·새로고침 시 화면 꺼짐 방지 해제
       if (incoming.active) stopIncomingCall();
       else nativeStopRing();
     });
