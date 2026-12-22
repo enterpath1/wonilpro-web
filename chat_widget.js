@@ -31,6 +31,9 @@
   var CALL_ROOM_LEN = 18;
   var CALL_COOLDOWN_MS = 2000;
   var CALL_CHANNEL_PREFIX = 'wonilpro-call:';
+  var CALL_RING_CHANNEL_PREFIX = 'wonilpro-ring:';   // 통화 종료(call-end) 신호 — 수신 벨·로고송 즉시 정지용 (방별 공용)
+  var CALL_SYNC_CHANNEL_NAME = 'wonilpro-call-sync';  // 같은 브라우저의 다른 탭에 입장·종료 알림 (BroadcastChannel)
+  var CALL_SYNC_LS_KEY = 'wonilpro_call_sync';         // BroadcastChannel 미지원 WebView 폴백 (storage 이벤트)
   var CALL_ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
   var CALL_SIGNAL_EVENTS = ['offer', 'answer', 'ice', 'bye'];
   // ── 🔔 영상 회의 수신 알림 (전용 벨소리 · 진동 · 상단 배너 · 브라우저 시스템 알림) ──
@@ -113,7 +116,8 @@
     hasVideo: false,
     recvOnly: false,
     peers: {},          // remote connId -> { id, pc, meta, polite, ... }
-    remote: {}          // remote connId -> presence 메타(이름·직급·소속·미디어 상태)
+    remote: {},         // remote connId -> presence 메타(이름·직급·소속·미디어 상태)
+    ringChannel: null   // 통화 종료(call-end) 신호용 채널 — 끊을 때 수신 기기 벨을 즉시 멈춘다
   };
 
   // ── 🔔 영상 회의 수신 알림 런타임 상태 ────────────────────────────────────
@@ -130,7 +134,9 @@
     notification: null,
     audio: null,             // 챌린지 로고송 <audio> 엘리먼트
     audioPlaying: false,
-    audioBlocked: false      // 브라우저 정책 등으로 mp3 재생이 막혀 벨 폴백으로 전환됨
+    audioBlocked: false,     // 브라우저 정책 등으로 mp3 재생이 막혀 벨 폴백으로 전환됨
+    gen: 0,                  // 세대 번호 — 정지 후 뒤늦게 도착한 지연 타이머·play() then·폴백 콜백을 모두 무효화
+    ringChannel: null        // 통화 종료(call-end) 신호 수신 채널 — 발신자가 끊으면 즉시 정지
   };
   var ringNodes = [];           // 현재 재생 중인 벨소리 노드 (즉시 정지용)
   var notifyHintDismissed = false;
@@ -709,6 +715,14 @@
       return !!(b && typeof b.isRinging === 'function' && b.isRinging());
     } catch (e) { return false; }
   }
+  function nativeStopRing() {
+    // 안드로이드 앱 네이티브 수신 화면(IncomingCallActivity)의 벨·진동 정지 요청
+    //  · WonilBridge.stopRing() 이 있는 APK 에서만 동작 (없는 구버전 APK 에서는 조용히 무시)
+    try {
+      var b = getNativeBridge();
+      if (b && typeof b.stopRing === 'function') b.stopRing();
+    } catch (e) { /* noop */ }
+  }
   function syncNativeFcmToken() {
     if (PREVIEW || !st.started || !currentProfile || !sb) return;
     if (!getNativeBridge()) return;
@@ -1265,7 +1279,12 @@
       return false;
     }
   }
+  function bumpIncomingGen() {
+    incoming.gen = (incoming.gen || 0) + 1;
+    return incoming.gen;
+  }
   function clearIncomingAudio() {
+    bumpIncomingGen();   // 지연 실행 중인 벨 타이머·audio.play() then·폴백 콜백을 모두 무효화
     if (incoming.bellDoneTimer) { clearTimeout(incoming.bellDoneTimer); incoming.bellDoneTimer = null; }
     if (incoming.ringTimer) { clearInterval(incoming.ringTimer); incoming.ringTimer = null; }
     stopRingToneNodes();
@@ -1279,19 +1298,25 @@
       try { audio.removeAttribute('src'); audio.load(); } catch (e) { /* noop */ }
     }
   }
-  function startClassicFallbackLoop() {
+  function startClassicFallbackLoop(gen) {
     if (incoming.ringTimer || !incoming.active || st.soundMuted) return;
+    if (gen == null) gen = incoming.gen;
+    if (gen !== incoming.gen) return;
     incoming.ringTimer = setInterval(function () {
-      if (!incoming.active) return;
+      if (!incoming.active || gen !== incoming.gen) {
+        if (incoming.ringTimer) { clearInterval(incoming.ringTimer); incoming.ringTimer = null; }
+        return;
+      }
       if (Date.now() >= incoming.expiresAt) { stopIncomingCall(); return; }
       if (!st.soundMuted) playRingBurst();
     }, INCOMING_RING_CYCLE_MS);
   }
-  function startChallengeRingAudio() {
+  function startChallengeRingAudio(gen) {
     // 따르르릉 벨이 끝나자마자 챌린지 로고송 재생 (loop=false · 볼륨 0.85)
-    if (!incoming.active || st.soundMuted) return;
+    if (gen == null) gen = incoming.gen;
+    if (!incoming.active || gen !== incoming.gen || st.soundMuted) return;
     var A = window.Audio;
-    if (typeof A !== 'function') { incoming.audioBlocked = true; startClassicFallbackLoop(); return; }
+    if (typeof A !== 'function') { incoming.audioBlocked = true; startClassicFallbackLoop(gen); return; }
     var audio;
     try {
       audio = new A(INCOMING_RING_FILE);
@@ -1300,26 +1325,30 @@
       audio.preload = 'auto';
     } catch (e) {
       incoming.audioBlocked = true;
-      startClassicFallbackLoop();
+      startClassicFallbackLoop(gen);
       return;
     }
     incoming.audio = audio;
     var fellBack = false;
     function useFallback() {
-      if (fellBack || incoming.audio !== audio || !incoming.active) return;
+      if (fellBack || incoming.audio !== audio || !incoming.active || gen !== incoming.gen) return;
       fellBack = true;
       incoming.audioBlocked = true;
       incoming.audioPlaying = false;
       try { audio.pause(); } catch (e) { /* noop */ }
       try { audio.currentTime = 0; } catch (e) { /* noop */ }
-      startClassicFallbackLoop();   // 브라우저 정책·로드 실패 시 클래식 벨 반복 폴백 (콘솔 에러 없음)
+      startClassicFallbackLoop(gen);   // 브라우저 정책·로드 실패 시 클래식 벨 반복 폴백 (콘솔 에러 없음)
     }
     try { audio.addEventListener('error', useFallback); } catch (e) { /* noop */ }
     var p = null;
     try { p = audio.play(); } catch (e) { useFallback(); return; }
     if (p && typeof p.then === 'function') {
       p.then(function () {
-        if (incoming.audio !== audio) return;
+        if (incoming.audio !== audio) return;                    // 이미 정지됨
+        if (!incoming.active || gen !== incoming.gen) {
+          try { audio.pause(); audio.currentTime = 0; } catch (e) { /* noop */ }   // 정지 뒤 뒤늦게 시작된 재생 즉시 멈춤
+          return;
+        }
         incoming.audioPlaying = true;
       }).catch(function () { useFallback(); });
     } else {
@@ -1330,11 +1359,12 @@
     clearIncomingAudio();
     if (st.soundMuted) return;
     if (nativeIsRinging()) return;   // 안드로이드 앱 수신 화면이 이미 우리 벨소리를 재생 중 → 중복 벨 방지
+    var gen = incoming.gen;          // clearIncomingAudio 가 올린 새 세대 — 이 세대에서만 벨·로고송을 시작한다
     playRingBurst();   // 1) 따르르릉— 클래식 전화 벨소리 1회 (1.3초)
     incoming.bellDoneTimer = setTimeout(function () {
       incoming.bellDoneTimer = null;
-      if (!incoming.active) return;
-      startChallengeRingAudio();   // 2) 끝나자마자 챌린지 로고송
+      if (!incoming.active || gen !== incoming.gen) return;   // 벨 도중 정지됨 → 로고송 재생 금지
+      startChallengeRingAudio(gen);   // 2) 끝나자마자 챌린지 로고송
     }, INCOMING_RING_START_DELAY_MS);
   }
   function vibrateIncomingPattern() {
@@ -1343,10 +1373,14 @@
     } catch (e) { /* noop */ }
   }
   function startIncomingVibrate() {
+    var gen = incoming.gen;
     if (incoming.vibrateTimer) { clearInterval(incoming.vibrateTimer); incoming.vibrateTimer = null; }
     vibrateIncomingPattern();
     incoming.vibrateTimer = setInterval(function () {
-      if (!incoming.active) return;
+      if (!incoming.active || gen !== incoming.gen) {
+        if (incoming.vibrateTimer) { clearInterval(incoming.vibrateTimer); incoming.vibrateTimer = null; }
+        return;
+      }
       if (Date.now() >= incoming.expiresAt) { stopIncomingCall(); return; }
       vibrateIncomingPattern();
     }, INCOMING_RING_CYCLE_MS);
@@ -1357,6 +1391,92 @@
     if (!had && !force) return;   // 울고 있던 진동이 없으면 불필요한 vibrate(0) 호출 생략
     try {
       if (typeof navigator.vibrate === 'function') navigator.vibrate(0);
+    } catch (e) { /* noop */ }
+  }
+  // ── 🔕 통화 종료(call-end) 신호 — 수신 벨·로고송을 원격에서도 즉시 정지 ──────────
+  //  · 수신 기기: 방별 채널 'wonilpro-ring:<roomId>' 를 잠깐 구독해 두고, 발신자가 끊으면(call-end) stopIncomingCall()
+  //  · 통화 중인 기기: 같은 채널을 구독해 두고, teardownCall()에서 call-end 를 브로드캐스트
+  //  · 같은 브라우저의 다른 탭·창끼리는 BroadcastChannel('wonilpro-call-sync') 로도 즉시 공유
+  function closeIncomingRingChannel() {
+    var ch = incoming.ringChannel;
+    incoming.ringChannel = null;
+    if (ch) {
+      try { if (sb && typeof sb.removeChannel === 'function') sb.removeChannel(ch); } catch (e) { /* noop */ }
+    }
+  }
+  function subscribeIncomingRingChannel(roomId) {
+    closeIncomingRingChannel();
+    if (PREVIEW || !sb || !CALL_ROOM_RE.test(roomId)) return;
+    var ch;
+    try {
+      ch = sb.channel(CALL_RING_CHANNEL_PREFIX + roomId, { config: { broadcast: { self: false } } });
+    } catch (e) { return; }
+    try {
+      ch.on('broadcast', { event: 'call-end' }, function (msg) {
+        if (incoming.ringChannel !== ch || !incoming.active) return;
+        stopIncomingCall();   // 발신자가 통화를 끊었다 → 따르르릉·로고송·진동 즉시 정지
+      });
+    } catch (e) { /* noop */ }
+    try { ch.subscribe(); } catch (e) { /* noop */ }
+    incoming.ringChannel = ch;
+  }
+  function closeCallRingChannel() {
+    var ch = call.ringChannel;
+    call.ringChannel = null;
+    if (ch) {
+      try { if (sb && typeof sb.removeChannel === 'function') sb.removeChannel(ch); } catch (e) { /* noop */ }
+    }
+  }
+  function subscribeCallRingChannel(roomId) {
+    closeCallRingChannel();
+    if (PREVIEW || !sb || !CALL_ROOM_RE.test(roomId)) return;
+    var ch;
+    try {
+      ch = sb.channel(CALL_RING_CHANNEL_PREFIX + roomId, { config: { broadcast: { self: false } } });
+    } catch (e) { return; }
+    try { ch.subscribe(); } catch (e) { /* noop */ }
+    call.ringChannel = ch;
+  }
+  function broadcastCallRingEnd(roomId) {
+    var ch = call.ringChannel;
+    if (!ch || !roomId) return;
+    try {
+      var r = ch.send({ type: 'broadcast', event: 'call-end', payload: { roomId: roomId, ts: Date.now() } });
+      if (r && typeof r.catch === 'function') r.catch(function () { /* noop */ });
+    } catch (e) { /* noop */ }
+  }
+  var callSyncCh = null;
+  function getCallSyncChannel() {
+    if (callSyncCh) return callSyncCh;
+    try {
+      if (typeof BroadcastChannel === 'function') {
+        callSyncCh = new BroadcastChannel(CALL_SYNC_CHANNEL_NAME);
+        callSyncCh.onmessage = function (ev) { onCallSyncMessage(ev && ev.data); };
+      }
+    } catch (e) { callSyncCh = null; }
+    return callSyncCh;
+  }
+  function onCallSyncMessage(d) {
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'wonil-call-joined' || d.type === 'wonil-call-ended') {
+      if (incoming.active) stopIncomingCall();   // 다른 탭에서 통화에 들어갔거나 끊었다 → 이 탭의 벨도 정지
+      else nativeStopRing();
+    }
+  }
+  function postCallSync(type, roomId) {
+    var msg = { type: type, roomId: String(roomId || ''), ts: Date.now() };
+    try {
+      var ch = getCallSyncChannel();
+      if (ch && typeof ch.postMessage === 'function') ch.postMessage(msg);
+    } catch (e) { /* noop */ }
+    try { window.localStorage.setItem(CALL_SYNC_LS_KEY, JSON.stringify(msg)); } catch (e) { /* noop */ }
+  }
+  function bindCallSyncFallback() {
+    try {
+      window.addEventListener('storage', function (ev) {
+        if (!ev || ev.key !== CALL_SYNC_LS_KEY || !ev.newValue) return;
+        try { onCallSyncMessage(JSON.parse(ev.newValue)); } catch (e) { /* noop */ }
+      });
     } catch (e) { /* noop */ }
   }
   function showIncomingBanner(callerName) {
@@ -1403,6 +1523,7 @@
     showIncomingBanner(incoming.callerName);
     startIncomingRingtone();
     startIncomingVibrate();
+    subscribeIncomingRingChannel(roomId);   // 발신자가 끊으면(call-end) 벨·로고송 즉시 정지
     showSystemCallNotification(roomId, incoming.callerName);
     incoming.timeoutTimer = setTimeout(function () {
       if (!incoming.active || incoming.roomId !== roomId) return;
@@ -1412,15 +1533,17 @@
   }
   function stopIncomingCall() {
     var wasActive = incoming.active;
+    incoming.active = false;   // 먼저 내려서 뒤늦게 도착한 타이머·play() then 이 벨을 다시 울리지 못하게
     if (incoming.timeoutTimer) { clearTimeout(incoming.timeoutTimer); incoming.timeoutTimer = null; }
-    clearIncomingAudio();   // <audio>.pause() + currentTime = 0 + 벨 타이머/오실레이터 정지
+    clearIncomingAudio();   // gen++ + <audio>.pause() + currentTime = 0 + src 제거 + 벨 타이머/오실레이터 정지
+    closeIncomingRingChannel();
     stopIncomingVibrate(wasActive);
+    nativeStopRing();      // 안드로이드 앱 네이티브 수신 화면 벨·진동도 정지 (브리지 있는 APK)
     if (incoming.notification) {
       try { incoming.notification.close(); } catch (e) { /* noop */ }
       incoming.notification = null;
     }
     hideIncomingBanner();
-    incoming.active = false;
     incoming.roomId = null;
     incoming.callerName = '';
   }
@@ -1437,6 +1560,8 @@
       ringTimer: !!incoming.ringTimer,
       vibrateTimer: !!incoming.vibrateTimer,
       timeoutTimer: !!incoming.timeoutTimer,
+      gen: incoming.gen || 0,
+      ringChannel: !!incoming.ringChannel,
       audioPlaying: !!incoming.audioPlaying,
       audioBlocked: !!incoming.audioBlocked,
       notifyPermission: getNotifyPermission(),
@@ -1883,6 +2008,7 @@
     stopIncomingCall();   // 수신 벨소리·진동·배너 즉시 정지 (참여하기·다른 경로 입장 포함)
     if (call.active && call.roomId === roomId) { showCallModal(); return true; }
     if (call.active) teardownCall();
+    postCallSync('wonil-call-joined', roomId);   // 같은 브라우저 다른 탭의 수신 벨도 정지
     var token = ++call.joinToken;
     call.active = true;
     call.roomId = roomId;
@@ -1893,6 +2019,7 @@
     call.micOn = false; call.camOn = false; call.hasAudio = false; call.hasVideo = false;
     call.recvOnly = false;
     call.peers = {}; call.remote = {};
+    subscribeCallRingChannel(roomId);   // 끊을 때(teardownCall) 이 방 수신 기기들의 벨을 즉시 정지하는 call-end 신호용
     showCallNotice('');
     showCallModal();
     updateCallControls();
@@ -2255,7 +2382,13 @@
   }
   function teardownCall() {
     var wasActive = call.active;
+    var endedRoom = call.roomId;
     call.joinToken++;
+    // 0) 통화 종료 신호 — 이 기기·같은 방 수신 기기·다른 탭의 벨·로고송을 모두 즉시 정지
+    broadcastCallRingEnd(endedRoom);
+    closeCallRingChannel();
+    if (endedRoom) postCallSync('wonil-call-ended', endedRoom);
+    stopIncomingCall();
     // 1) 상대에게 bye 알림
     if (call.channel && call.channelReady) {
       Object.keys(call.peers).forEach(function (id) { try { sendCallSignal(id, 'bye', {}); } catch (e) { /* noop */ } });
@@ -2843,9 +2976,21 @@
     });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
+      if (incoming.active && isCallOpen()) stopIncomingCall();   // 통화 모임이 열려 있는데 벨이 남아 있으면 정지
       if (st.open) markVisibleRead();
       try { push.permission = getNotifyPermission(); } catch (e) { /* noop */ }
       updatePushUI();
+    });
+    // 페이지 이탈·새로고침·앱 전환 시 수신 벨·로고송·진동이 남아 울리지 않도록 정리
+    window.addEventListener('pagehide', function () {
+      var rid = call.active ? call.roomId : '';
+      if (rid) { broadcastCallRingEnd(rid); postCallSync('wonil-call-ended', rid); }
+      closeCallRingChannel();
+      if (incoming.active) stopIncomingCall();
+      else nativeStopRing();
+    });
+    window.addEventListener('beforeunload', function () {
+      if (incoming.active) stopIncomingCall();
     });
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
@@ -2859,6 +3004,8 @@
   function init() {
     cacheEls();
     bindEvents();
+    getCallSyncChannel();
+    bindCallSyncFallback();
     loadSoundPref();
     loadNotifyHintPref();
     captureJoinFromUrl();        // 알림 탭 → /?join=WonilRoom-... (로그인 전이면 sessionStorage 에 보관)
