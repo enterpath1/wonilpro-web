@@ -11,7 +11,7 @@
   <!-- 보안 메타: 검색 색인 차단 · referrer 최소화 · CSP -->
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self' https://xittyrsqdfuafomavxry.supabase.co wss://xittyrsqdfuafomavxry.supabase.co; frame-src 'self' https://xittyrsqdfuafomavxry.supabase.co https://meet.jit.si; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self' https://xittyrsqdfuafomavxry.supabase.co wss://xittyrsqdfuafomavxry.supabase.co; frame-src 'self' https://xittyrsqdfuafomavxry.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js CDN -->
@@ -3082,20 +3082,27 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     </section>
   </div>
 
-  <!-- [WONIL CHAT] 페이지 안 영상 회의 오버레이 모달 (Jitsi Meet iframe · 새 탭 대신 페이지 안에서 바로 입장) -->
+  <!-- [WONIL CHAT] 페이지 안 영상 회의 모달 (wonilpro.com 자체 무로그인 WebRTC · Supabase Realtime 시그널링) -->
   <div id="wcCallModal" class="wc-call-modal" role="dialog" aria-modal="true" aria-labelledby="wcCallTitle" hidden>
     <div id="wcCallDialog" class="wc-call-dialog">
       <header class="wc-call-head">
         <h2 id="wcCallTitle" class="wc-call-title">📹 WONIL PROJECT 영상 회의</h2>
+        <span id="wcCallCount" class="wc-call-count" aria-live="polite" title="참여자 수">1명</span>
         <div class="wc-call-actions">
           <button type="button" id="wcCallMaxBtn" class="wc-call-hbtn" aria-label="최대화" aria-pressed="false" title="최대화">최대화</button>
           <button type="button" id="wcCallCloseBtn" class="wc-call-hbtn wc-call-exit" aria-label="영상 회의 나가기" title="영상 회의 나가기 (마이크·카메라 해제)">나가기 ✕</button>
         </div>
       </header>
-      <div class="wc-call-stage">
-        <iframe id="wcCallFrame" class="wc-call-frame" title="WONIL PROJECT 영상 회의" allow="camera; microphone; fullscreen; display-capture; autoplay" allowfullscreen referrerpolicy="no-referrer"></iframe>
-        <a id="wcCallNewTab" class="wc-call-newtab" href="#" target="_blank" rel="noopener noreferrer">새 창에서 열기 ↗</a>
+      <div id="wcCallNotice" class="wc-call-notice" role="status" aria-live="polite" hidden></div>
+      <div id="wcCallStage" class="wc-call-stage">
+        <div id="wcCallGrid" class="wc-call-grid" data-count="1" aria-label="영상 회의 참여자 화면"></div>
       </div>
+      <footer class="wc-call-controls" aria-label="영상 회의 컨트롤">
+        <button type="button" id="wcCallMicBtn" class="wc-call-ctrl" aria-pressed="true" aria-label="마이크 끄기" title="마이크 끄기"><span class="wc-call-ico" aria-hidden="true">🎤</span><span class="wc-call-lbl">마이크 끄기</span></button>
+        <button type="button" id="wcCallCamBtn" class="wc-call-ctrl" aria-pressed="true" aria-label="카메라 끄기" title="카메라 끄기"><span class="wc-call-ico" aria-hidden="true">📷</span><span class="wc-call-lbl">카메라 끄기</span></button>
+        <button type="button" id="wcCallShareBtn" class="wc-call-ctrl" aria-pressed="false" aria-label="화면 공유" title="화면 공유" hidden><span class="wc-call-ico" aria-hidden="true">🖥</span><span class="wc-call-lbl">화면 공유</span></button>
+        <button type="button" id="wcCallLeaveBtn" class="wc-call-ctrl wc-call-leave" aria-label="영상 회의 나가기" title="영상 회의 나가기"><span class="wc-call-ico" aria-hidden="true">📞</span><span class="wc-call-lbl">나가기</span></button>
+      </footer>
     </div>
   </div>
 

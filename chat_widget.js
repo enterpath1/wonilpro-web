@@ -21,12 +21,18 @@
   var BASE_TITLE = document.title;
   var SOUND_MUTED_KEY = 'wonilpro_chat_sound_muted';
   var CHIME_COOLDOWN_MS = 1500;
-  // ── 📹 영상 회의 호출 (Jitsi Meet · 추측 불가능한 방 이름 · 엄격한 URL 화이트리스트) ──
-  var CALL_URL_RE = /^https:\/\/meet\.jit\.si\/WonilProject-[A-Za-z0-9_-]+$/;
-  var CALL_URL_FIND_RE = /https:\/\/meet\.jit\.si\/WonilProject-[A-Za-z0-9_-]+/g;
+  // ── 📹 영상 회의 (자체 무로그인 WebRTC · Supabase Realtime 시그널링) ─────────
+  //  · 방 ID: WonilRoom-<영숫자 18자> (crypto.getRandomValues)
+  //  · 채팅 호출 메시지: '📹 영상 회의가 시작되었습니다.\n#call:<roomId>' — 내부 마커만 화이트리스트 검증
+  //  · 시그널링 채널 'wonilpro-call:<roomId>': Presence(이름·직급·소속·미디어 상태) + Broadcast(offer/answer/ice/bye)
+  var CALL_ROOM_RE = /^WonilRoom-[A-Za-z0-9_-]{8,40}$/;
+  var CALL_MARKER_FIND_RE = /#call:(WonilRoom-[A-Za-z0-9_-]{8,40})(?![A-Za-z0-9_-])/g;
   var CALL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   var CALL_ROOM_LEN = 18;
   var CALL_COOLDOWN_MS = 2000;
+  var CALL_CHANNEL_PREFIX = 'wonilpro-call:';
+  var CALL_ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  var CALL_SIGNAL_EVENTS = ['offer', 'answer', 'ice', 'bye'];
 
   // ── 런타임 상태 ───────────────────────────────────────────────────────────
   var st = {
@@ -51,6 +57,26 @@
     micSessionId: 0,        // getUserMedia 대기 중 닫힘·재시작 가드용 시퀀스
     micBase: '',
     micFinal: ''
+  };
+
+  // ── 📹 영상 회의 런타임 상태 (모달 열림 · 피어 연결 · 로컬 미디어) ─────────
+  var call = {
+    active: false,
+    roomId: null,
+    connId: null,
+    joinToken: 0,
+    joinedAt: 0,
+    channel: null,
+    channelReady: false,
+    localStream: null,
+    screenStream: null,
+    micOn: false,
+    camOn: false,
+    hasAudio: false,
+    hasVideo: false,
+    recvOnly: false,
+    peers: {},          // remote connId -> { id, pc, meta, polite, ... }
+    remote: {}          // remote connId -> presence 메타(이름·직급·소속·미디어 상태)
   };
 
   var el = {};
@@ -148,13 +174,18 @@
     el.confirmMsg = document.getElementById('wcConfirmMsg');
     el.confirmCancel = document.getElementById('wcConfirmCancel');
     el.confirmOk = document.getElementById('wcConfirmOk');
-    // 페이지 안 영상 회의 오버레이 모달
+    // 페이지 안 영상 회의 모달 (자체 WebRTC · Supabase Realtime)
     el.callModal = document.getElementById('wcCallModal');
     el.callDialog = document.getElementById('wcCallDialog');
-    el.callFrame = document.getElementById('wcCallFrame');
+    el.callCount = document.getElementById('wcCallCount');
+    el.callNotice = document.getElementById('wcCallNotice');
+    el.callGrid = document.getElementById('wcCallGrid');
+    el.callMicBtn = document.getElementById('wcCallMicBtn');
+    el.callCamBtn = document.getElementById('wcCallCamBtn');
+    el.callShareBtn = document.getElementById('wcCallShareBtn');
+    el.callLeaveBtn = document.getElementById('wcCallLeaveBtn');
     el.callMaxBtn = document.getElementById('wcCallMaxBtn');
     el.callCloseBtn = document.getElementById('wcCallCloseBtn');
-    el.callNewTab = document.getElementById('wcCallNewTab');
   }
 
   // ── 제목·버튼 배지 ────────────────────────────────────────────────────────
@@ -282,20 +313,21 @@
     '</div>';
   }
   function renderBubbleBody(body) {
-    // 본문 안의 https://meet.jit.si/WonilProject-... 만 엄격한 화이트리스트로 검증해
-    // '📹 영상 회의 참여하기' 링크 버튼으로 바꾼다. 그 밖의 링크·스킴은 전부 일반 텍스트(escHtml).
+    // 본문 안의 #call:WonilRoom-... 내부 마커만 엄격한 화이트리스트로 검증해
+    // '📹 영상 회의 참여하기' 버튼(외부 링크 아님 · data 속성만)으로 바꾼다.
+    // 그 밖의 링크·스킴·과거 외부 회의 URL 은 전부 일반 텍스트(escHtml)로만 표시한다.
     var s = String(body == null ? '' : body);
     var out = '', last = 0, m;
-    CALL_URL_FIND_RE.lastIndex = 0;
-    while ((m = CALL_URL_FIND_RE.exec(s))) {
-      var url = m[0];
-      var start = m.index, end = start + url.length;
+    CALL_MARKER_FIND_RE.lastIndex = 0;
+    while ((m = CALL_MARKER_FIND_RE.exec(s))) {
+      var roomId = m[1];
+      var start = m.index, end = start + m[0].length;
       var prevCh = start > 0 ? s.charAt(start - 1) : '';
       var nextCh = end < s.length ? s.charAt(end) : '';
       var boundary = (!prevCh || /\s/.test(prevCh)) && (!nextCh || /\s/.test(nextCh));
-      if (CALL_URL_RE.test(url) && boundary) {
+      if (CALL_ROOM_RE.test(roomId) && boundary) {
         out += escHtml(s.slice(last, start)) +
-          '<a class="wc-call-btn" href="' + escHtml(url) + '" target="_blank" rel="noopener noreferrer">📹 영상 회의 참여하기</a>';
+          '<button type="button" class="wc-call-btn" data-call-room="' + escHtml(roomId) + '">📹 영상 회의 참여하기</button>';
         last = end;
       }
     }
@@ -711,7 +743,10 @@
     });
   }
 
-  // ── 📹 영상 회의 호출 (전체 호출) ──────────────────────────────────────────
+  // ── 📹 영상 회의 (wonilpro.com 자체 무로그인 WebRTC · Supabase Realtime 시그널링) ──
+  //  · 방 ID: WonilRoom-<영숫자 18자> (crypto.getRandomValues)
+  //  · 채팅 호출 메시지: '📹 영상 회의가 시작되었습니다.\n#call:<roomId>' — 내부 마커만 화이트리스트 검증
+  //  · 시그널링 채널 'wonilpro-call:<roomId>': Presence(이름·직급·소속·미디어 상태) + Broadcast(offer/answer/ice/bye)
   function randomRoomSuffix(len) {
     var out = '';
     var c = window.crypto || window.msCrypto;
@@ -728,9 +763,7 @@
     }
     return out;
   }
-  function makeCallRoomUrl() {
-    return 'https://meet.jit.si/WonilProject-' + randomRoomSuffix(CALL_ROOM_LEN);
-  }
+  function makeCallRoomId() { return 'WonilRoom-' + randomRoomSuffix(CALL_ROOM_LEN); }
   function sendCallMessage(body) {
     if (!body) return;
     if (PREVIEW) {
@@ -763,17 +796,19 @@
     var now = Date.now();
     if (now - (st.lastCallAt || 0) < CALL_COOLDOWN_MS) return;   // 실수 연타 방지 · 2초 쿨다운
     st.lastCallAt = now;
-    var roomUrl = makeCallRoomUrl();
-    sendCallMessage('📹 영상 회의가 시작되었습니다.\n' + roomUrl);
-    openCallModal(roomUrl);   // 새 탭 대신 페이지 안 오버레이(#wcCallModal)로 바로 입장
-    return roomUrl;
+    var roomId = makeCallRoomId();
+    sendCallMessage('📹 영상 회의가 시작되었습니다.\n#call:' + roomId);
+    joinCall(roomId);   // 새 탭 없이 페이지 안 #wcCallModal 로 바로 입장
+    return roomId;
   }
 
-  // ── 📹 페이지 안 영상 회의 오버레이 (Jitsi Meet iframe) ────────────────────
-  // 방 URL 은 채팅 메시지에는 그대로 보내고(화이트리스트 그대로 통과), iframe 로딩 때만
-  // 불필요한 "앱 열기" 딥링크·사전 입장 화면·워터마크를 해시 파라미터로 끈다.
-  var CALL_FRAME_HASH = '#config.disableDeepLinking=true&config.prejoinPageEnabled=false&interfaceConfig.SHOW_JITSI_WATERMARK=false';
+  // ── 영상 회의: 모달 · 로컬 미디어 · 참여자 타일 ─────────────────────────────
+  function getRTC() { return window.RTCPeerConnection || window.webkitRTCPeerConnection || null; }
   function isCallOpen() { return !!(el.callModal && !el.callModal.hidden); }
+  function stopStream(stream) {
+    if (!stream) return;
+    try { stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* noop */ } }); } catch (e) { /* noop */ }
+  }
   function setCallMax(on) {
     if (!el.callModal) return;
     el.callModal.classList.toggle('is-max', !!on);
@@ -784,27 +819,654 @@
       el.callMaxBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
   }
-  function openCallModal(roomUrl) {
-    roomUrl = String(roomUrl || '');
-    if (!CALL_URL_RE.test(roomUrl)) return false;          // 화이트리스트(meet.jit.si/WonilProject-...) 외 차단
-    if (!el.callModal || !el.callFrame) return false;
-    try { el.callFrame.src = roomUrl + CALL_FRAME_HASH; } catch (e) { return false; }
-    if (el.callNewTab) el.callNewTab.setAttribute('href', roomUrl);
+  function showCallNotice(text) {
+    if (!el.callNotice) return;
+    el.callNotice.textContent = text || '';
+    el.callNotice.hidden = !text;
+  }
+  function showCallModal() {
+    if (!el.callModal) return;
     setCallMax(false);
     el.callModal.hidden = false;
     document.body.classList.add('wc-scroll-lock');
     setTimeout(function () { if (el.callCloseBtn) el.callCloseBtn.focus(); }, 20);
+  }
+  function callSelfMeta() {
+    var role = currentProfile ? currentProfile.role : 'viewer';
+    var mem = (st.members || []).filter(function (x) { return x.user_id === myId(); })[0] || {};
+    return {
+      name: (currentProfile && currentProfile.displayName) || '이름 없음',
+      position: (currentProfile && currentProfile.position) || roleOrg(role),
+      org: mem.org || 'WONIL PROJECT',
+      role: role
+    };
+  }
+  function callPresencePayload() {
+    var m = callSelfMeta();
+    return {
+      user_id: myId(),
+      conn_id: call.connId,
+      name: m.name,
+      position: m.position,
+      org: m.org,
+      role: m.role,
+      mic_on: !!(call.micOn && call.hasAudio),
+      cam_on: !!(call.camOn && call.hasVideo),
+      screen: !!call.screenStream,
+      recv_only: !!call.recvOnly,
+      joined_at: call.joinedAt || Date.now()
+    };
+  }
+  function trackCallPresence() {
+    if (!call.active || !call.channel || !call.channelReady) return;
+    try {
+      var p = call.channel.track(callPresencePayload());
+      if (p && typeof p.catch === 'function') p.catch(function () { /* noop */ });
+    } catch (e) { /* noop */ }
+  }
+  function acquireCallMedia() {
+    var md = navigator.mediaDevices;
+    if (!md || typeof md.getUserMedia !== 'function') return Promise.resolve({ stream: null });
+    return Promise.resolve()
+      .then(function () { return md.getUserMedia({ audio: true, video: true }); })
+      .catch(function () {
+        // 카메라가 없거나 권한이 거부되면 마이크만으로 재시도
+        return Promise.resolve()
+          .then(function () { return md.getUserMedia({ audio: true }); })
+          .catch(function () { return null; });
+      })
+      .then(function (stream) { return { stream: stream || null }; })
+      .catch(function () { return { stream: null }; });
+  }
+  function joinCall(roomId) {
+    roomId = String(roomId || '');
+    if (!CALL_ROOM_RE.test(roomId)) return false;            // 화이트리스트(WonilRoom-...) 외 차단
+    if (!el.callModal || !el.callGrid) return false;
+    if (call.active && call.roomId === roomId) { showCallModal(); return true; }
+    if (call.active) teardownCall();
+    var token = ++call.joinToken;
+    call.active = true;
+    call.roomId = roomId;
+    call.connId = 'c' + randomRoomSuffix(15);
+    call.joinedAt = Date.now();
+    call.channel = null; call.channelReady = false;
+    call.localStream = null; call.screenStream = null;
+    call.micOn = false; call.camOn = false; call.hasAudio = false; call.hasVideo = false;
+    call.recvOnly = false;
+    call.peers = {}; call.remote = {};
+    showCallNotice('');
+    showCallModal();
+    updateCallControls();
+    renderCallGrid();
+    acquireCallMedia().then(function (res) {
+      if (!call.active || call.joinToken !== token) {
+        stopStream(res && res.stream);
+        return;
+      }
+      if (res && res.stream) {
+        call.localStream = res.stream;
+        call.hasAudio = res.stream.getAudioTracks().length > 0;
+        call.hasVideo = res.stream.getVideoTracks().length > 0;
+        call.micOn = call.hasAudio;
+        call.camOn = call.hasVideo;
+        call.recvOnly = !call.hasAudio && !call.hasVideo;
+        res.stream.getTracks().forEach(function (t) {
+          try { t.addEventListener('ended', function () { onCallTrackEnded(t); }); } catch (e) { /* noop */ }
+        });
+      } else {
+        call.recvOnly = true;   // 마이크/카메라 없음 — 보기·듣기(수신 전용) 모드
+      }
+      subscribeCallChannel(roomId, token);
+      updateCallControls();
+      renderCallGrid();
+    });
     return true;
   }
-  function closeCallModal() {
-    if (!el.callModal || el.callModal.hidden) return;
-    if (el.callFrame) {
-      try { el.callFrame.src = 'about:blank'; } catch (e) { /* noop */ }   // 마이크·카메라 점유 즉시 해제
+  function openCallModal(roomId) {
+    roomId = String(roomId || '');
+    if (!CALL_ROOM_RE.test(roomId)) return false;
+    return joinCall(roomId);
+  }
+  function closeCallModal() { teardownCall(); }
+  function onCallTrackEnded(track) {
+    if (!call.active) return;
+    if (track && track.kind === 'audio') { call.hasAudio = false; call.micOn = false; }
+    if (track && track.kind === 'video') { call.hasVideo = false; call.camOn = false; }
+    if (!call.hasAudio && !call.hasVideo) call.recvOnly = true;
+    trackCallPresence();
+    updateCallControls();
+    renderCallGrid();
+  }
+  function setCallMic(on) {
+    if (!call.active || !call.hasAudio) return;
+    call.micOn = !!on;
+    if (call.localStream) call.localStream.getAudioTracks().forEach(function (t) { try { t.enabled = call.micOn; } catch (e) { /* noop */ } });
+    trackCallPresence();
+    updateCallControls();
+    renderCallGrid();
+  }
+  function setCallCam(on) {
+    if (!call.active || !call.hasVideo) return;
+    call.camOn = !!on;
+    if (call.localStream) call.localStream.getVideoTracks().forEach(function (t) { try { t.enabled = call.camOn; } catch (e) { /* noop */ } });
+    trackCallPresence();
+    updateCallControls();
+    renderCallGrid();
+  }
+  function toggleCallShare() {
+    if (!call.active) return;
+    if (call.screenStream) { stopCallShare(); return; }
+    var md = navigator.mediaDevices;
+    if (!md || typeof md.getDisplayMedia !== 'function') return;
+    Promise.resolve().then(function () { return md.getDisplayMedia({ video: true, audio: false }); }).then(function (stream) {
+      if (!call.active) { stopStream(stream); return; }
+      call.screenStream = stream;
+      var track = stream.getVideoTracks()[0];
+      if (track) {
+        try { track.addEventListener('ended', function () { if (call.screenStream === stream) stopCallShare(); }); } catch (e) { /* noop */ }
+      }
+      // 이미 연결된 모든 피어의 비디오 송신 트랙을 화면 공유 트랙으로 교체
+      Object.keys(call.peers).forEach(function (id) {
+        var peer = call.peers[id];
+        if (!peer || peer.closed) return;
+        var replaced = false;
+        try {
+          peer.pc.getSenders().forEach(function (s) {
+            if (!replaced && s && s.track && s.track.kind === 'video') {
+              replaced = true;
+              var rp = s.replaceTrack(track);
+              if (rp && typeof rp.catch === 'function') rp.catch(function () { /* noop */ });
+            }
+          });
+        } catch (e) { /* noop */ }
+        if (!replaced && track) {
+          try { peer.pc.addTrack(track, stream); startPeerOffer(peer); } catch (e) { /* noop */ }
+        }
+      });
+      trackCallPresence();
+      updateCallControls();
+      renderCallGrid();
+    }).catch(function (err) {
+      if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) return;   // 사용자 취소
+      showToast('화면 공유를 시작하지 못했습니다.');
+    });
+  }
+  function stopCallShare() {
+    var stream = call.screenStream;
+    if (!stream) return;
+    call.screenStream = null;
+    var screenTrack = null;
+    try { screenTrack = stream.getVideoTracks()[0] || null; } catch (e) { /* noop */ }
+    var camTrack = null;
+    try { if (call.localStream) camTrack = call.localStream.getVideoTracks()[0] || null; } catch (e) { /* noop */ }
+    Object.keys(call.peers).forEach(function (id) {
+      var peer = call.peers[id];
+      if (!peer || peer.closed) return;
+      try {
+        peer.pc.getSenders().forEach(function (s) {
+          if (s && s.track && s.track === screenTrack) {
+            var rp = s.replaceTrack(camTrack || null);
+            if (rp && typeof rp.catch === 'function') rp.catch(function () { /* noop */ });
+          }
+        });
+      } catch (e) { /* noop */ }
+    });
+    stopStream(stream);
+    trackCallPresence();
+    updateCallControls();
+    renderCallGrid();
+  }
+
+  // ── 영상 회의: 시그널링(Realtime Broadcast + Presence) ─────────────────────
+  function subscribeCallChannel(roomId, token) {
+    if (!sb || !currentProfile) return;
+    var ch;
+    try {
+      ch = sb.channel(CALL_CHANNEL_PREFIX + roomId, {
+        config: { presence: { key: myId() }, broadcast: { self: false } }
+      });
+    } catch (e) {
+      showCallNotice('영상 회의 연결을 시작하지 못했습니다.');
+      return;
     }
-    if (el.callNewTab) el.callNewTab.setAttribute('href', '#');
+    function guard(fn) {
+      return function (arg) {
+        if (!call.active || call.joinToken !== token || call.channel !== ch) return;
+        fn(arg);
+      };
+    }
+    ch.on('presence', { event: 'sync' }, guard(function () { onCallPresenceSync(ch); }))
+      .on('presence', { event: 'join' }, guard(function () { onCallPresenceSync(ch); }))
+      .on('presence', { event: 'leave' }, guard(function () { onCallPresenceSync(ch); }));
+    CALL_SIGNAL_EVENTS.forEach(function (evt) {
+      ch.on('broadcast', { event: evt }, guard(function (msg) {
+        var d = (msg && msg.payload) ? msg.payload : msg;
+        if (d) handleCallSignal(d, evt);
+      }));
+    });
+    ch.subscribe(function (status) {
+      if (!call.active || call.joinToken !== token || call.channel !== ch) return;
+      if (status === 'SUBSCRIBED') {
+        call.channelReady = true;
+        trackCallPresence();
+        onCallPresenceSync(ch);
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        showCallNotice('영상 회의 연결이 불안정합니다. 잠시 후 다시 시도해 주세요.');
+      }
+    });
+    call.channel = ch;
+  }
+  function sendCallSignal(targetId, evt, data) {
+    if (!call.active || !call.channel || !call.channelReady) return;
+    var payload = {};
+    if (data) { Object.keys(data).forEach(function (k) { payload[k] = data[k]; }); }
+    payload.from = call.connId;
+    payload.to = targetId;
+    try {
+      var r = call.channel.send({ type: 'broadcast', event: evt, payload: payload });
+      if (r && typeof r.catch === 'function') r.catch(function () { /* noop */ });
+    } catch (e) { /* noop */ }
+  }
+  function onCallPresenceSync(ch) {
+    if (!call.active) return;
+    var stateObj = {};
+    try { stateObj = (ch && typeof ch.presenceState === 'function') ? (ch.presenceState() || {}) : {}; } catch (e) { stateObj = {}; }
+    var seen = {};
+    Object.keys(stateObj).forEach(function (key) {
+      var arr = stateObj[key] || [];
+      arr.forEach(function (p) {
+        if (!p || !p.conn_id || p.conn_id === call.connId) return;
+        seen[p.conn_id] = p;
+        var peer = call.peers[p.conn_id];
+        if (peer) {
+          peer.meta = p; peer.hadPresence = true;
+        } else if (String(call.connId) < String(p.conn_id)) {
+          // conn_id 정렬상 앞쪽이 offer 를 시작한다 (deterministic — 초기 glare 없음)
+          peer = createPeer(p.conn_id, p);
+          if (peer) { peer.meta = p; peer.hadPresence = true; startPeerOffer(peer); }
+        }
+        // 반대쪽은 상대 offer 가 오면 그때 createPeer + answer
+      });
+    });
+    // presence 에서 사라진 참가자 정리 (시그널만 먼저 도착해 presence 확인 전인 피어는 유지)
+    Object.keys(call.peers).forEach(function (id) {
+      var p = call.peers[id];
+      if (p && p.hadPresence && !seen[id]) removePeer(id);
+    });
+    call.remote = seen;
+    renderCallGrid();
+    updateCallControls();
+  }
+  function startPeerOffer(peer) {
+    if (!peer || peer.closed || !call.active || !peer.pc) return;
+    if (peer.offering || peer.pc.signalingState !== 'stable') return;
+    peer.offering = true;
+    var pc = peer.pc;
+    (async function () {
+      try {
+        var offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        if (peer.closed) return;
+        sendCallSignal(peer.id, 'offer', { sdp: pc.localDescription });
+      } catch (err) {
+        console.warn('[wonilpro-call] offer failed:', err);
+      } finally {
+        peer.offering = false;
+      }
+    })();
+  }
+  function attachLocalMediaToPeer(pc) {
+    var hasAudio = false, hasVideo = false;
+    if (call.localStream) {
+      call.localStream.getTracks().forEach(function (t) {
+        try {
+          pc.addTrack(t, call.localStream);
+          if (t.kind === 'audio') hasAudio = true;
+          if (t.kind === 'video') hasVideo = true;
+        } catch (e) { /* noop */ }
+      });
+    }
+    if (call.screenStream) {
+      call.screenStream.getTracks().forEach(function (t) {
+        try { pc.addTrack(t, call.screenStream); if (t.kind === 'video') hasVideo = true; } catch (e) { /* noop */ }
+      });
+    }
+    // 없는 종류는 recvonly 트랜시버로 수신 전용 (마이크/카메라 없는 PC 포함)
+    try {
+      if (!hasAudio) pc.addTransceiver('audio', { direction: 'recvonly' });
+      if (!hasVideo) pc.addTransceiver('video', { direction: 'recvonly' });
+    } catch (e) { /* noop */ }
+  }
+  function createPeer(peerId, meta) {
+    var RTC = getRTC();
+    if (!RTC || call.peers[peerId] || !call.active) return call.peers[peerId] || null;
+    var pc;
+    try { pc = new RTC({ iceServers: CALL_ICE_SERVERS }); } catch (e) { return null; }
+    var peer = {
+      id: peerId, pc: pc, meta: meta || {},
+      polite: String(call.connId) > String(peerId),   // 재협상 충돌 시 polite 쪽만 rollback
+      offering: false, ignoreOffer: false,
+      pendingIce: [], queue: Promise.resolve(), stream: null,
+      hadPresence: !!(meta && meta.conn_id), closed: false
+    };
+    call.peers[peerId] = peer;
+    if (!call.remote[peerId]) call.remote[peerId] = meta || {};
+    try {
+      pc.onicecandidate = function (ev) {
+        if (peer.closed || !ev || !ev.candidate) return;
+        var cand = ev.candidate && typeof ev.candidate.toJSON === 'function' ? ev.candidate.toJSON() : ev.candidate;
+        sendCallSignal(peerId, 'ice', { candidate: cand });
+      };
+      pc.ontrack = function (ev) {
+        if (peer.closed) return;
+        if (!peer.stream) { try { peer.stream = new MediaStream(); } catch (e) { peer.stream = null; } }
+        if (peer.stream && ev.track && peer.stream.getTracks().indexOf(ev.track) === -1) {
+          try { peer.stream.addTrack(ev.track); } catch (e) { /* noop */ }
+        }
+        if (ev.track) {
+          try {
+            ev.track.addEventListener('ended', function () { renderCallGrid(); });
+            ev.track.addEventListener('mute', function () { renderCallGrid(); });
+            ev.track.addEventListener('unmute', function () { renderCallGrid(); });
+          } catch (e) { /* noop */ }
+        }
+        renderCallGrid();
+      };
+      pc.onconnectionstatechange = function () { if (!peer.closed) { renderCallGrid(); updateCallControls(); } };
+      pc.oniceconnectionstatechange = function () { if (!peer.closed) renderCallGrid(); };
+      attachLocalMediaToPeer(pc);
+    } catch (e) {
+      console.warn('[wonilpro-call] createPeer failed:', e);
+    }
+    return peer;
+  }
+  function closePeer(peerId) {
+    var peer = call.peers[peerId];
+    if (!peer) return;
+    peer.closed = true;
+    try {
+      peer.pc.onicecandidate = null;
+      peer.pc.ontrack = null;
+      peer.pc.onconnectionstatechange = null;
+      peer.pc.oniceconnectionstatechange = null;
+    } catch (e) { /* noop */ }
+    try { peer.pc.close(); } catch (e) { /* noop */ }
+    delete call.peers[peerId];
+  }
+  function removePeer(peerId) {
+    try { delete call.remote[peerId]; } catch (e) { /* noop */ }
+    if (call.peers[peerId]) closePeer(peerId);
+    renderCallGrid();
+    updateCallControls();
+  }
+  function handleCallSignal(msg, evtType) {
+    if (!msg || !call.active) return;
+    if (msg.from === call.connId) return;
+    if (msg.to && msg.to !== call.connId) return;
+    var type = msg.type || evtType;
+    if (type === 'bye') { removePeer(msg.from); return; }
+    if (!msg.from) return;
+    var peer = call.peers[msg.from];
+    if (!peer) {
+      if (type !== 'offer') return;   // offer 를 받을 때 피어를 만든다
+      peer = createPeer(msg.from, call.remote[msg.from] || msg.meta || {});
+    }
+    if (!peer) return;
+    // 피어별 시그널 처리 직렬화 (offer/answer/ice 순서 보장)
+    peer.queue = (peer.queue || Promise.resolve()).then(function () {
+      return processCallSignal(peer, msg, type);
+    }).catch(function (err) {
+      console.warn('[wonilpro-call] signal error:', err);
+    });
+  }
+  async function processCallSignal(peer, msg, type) {
+    if (peer.closed || !call.active) return;
+    var pc = peer.pc;
+    if (type === 'offer') {
+      var offer = msg.sdp;
+      if (!offer || offer.type !== 'offer') return;
+      // 재협상 충돌: 이미 내 offer 가 진행 중이면 polite 쪽만 rollback 후 수락, impolite 는 무시
+      var collision = pc.signalingState !== 'stable' && pc.signalingState !== 'have-remote-offer';
+      if (collision && !peer.polite) { peer.ignoreOffer = true; return; }
+      peer.ignoreOffer = false;
+      await pc.setRemoteDescription(offer);   // polite + have-local-offer → 자동 rollback
+      await flushPeerIce(peer);
+      await pc.setLocalDescription();
+      if (!peer.closed) sendCallSignal(peer.id, 'answer', { sdp: pc.localDescription });
+    } else if (type === 'answer') {
+      var answer = msg.sdp;
+      if (!answer || answer.type !== 'answer') return;
+      if (pc.signalingState !== 'have-local-offer') return;
+      peer.ignoreOffer = false;
+      await pc.setRemoteDescription(answer);
+      await flushPeerIce(peer);
+    } else if (type === 'ice') {
+      if (!msg.candidate || peer.ignoreOffer) return;
+      if (!pc.remoteDescription || !pc.remoteDescription.type) { peer.pendingIce.push(msg.candidate); return; }
+      try { await pc.addIceCandidate(msg.candidate); }
+      catch (err) { peer.pendingIce.push(msg.candidate); }
+    }
+  }
+  async function flushPeerIce(peer) {
+    if (peer.closed) return;
+    var list = peer.pendingIce.splice(0);
+    for (var i = 0; i < list.length; i++) {
+      try { await peer.pc.addIceCandidate(list[i]); } catch (e) { /* noop */ }
+    }
+  }
+  function teardownCall() {
+    var wasActive = call.active;
+    call.joinToken++;
+    // 1) 상대에게 bye 알림
+    if (call.channel && call.channelReady) {
+      Object.keys(call.peers).forEach(function (id) { try { sendCallSignal(id, 'bye', {}); } catch (e) { /* noop */ } });
+    }
+    // 2) 모든 PeerConnection 종료
+    Object.keys(call.peers).forEach(function (id) { closePeer(id); });
+    call.peers = {}; call.remote = {};
+    // 3) 로컬 미디어 트랙 정지 (마이크·카메라·화면 공유 점유 즉시 해제)
+    stopStream(call.localStream); call.localStream = null;
+    stopStream(call.screenStream); call.screenStream = null;
+    // 4) 시그널링 채널 정리
+    var ch = call.channel; call.channel = null; call.channelReady = false;
+    if (ch) {
+      try { if (typeof ch.untrack === 'function') ch.untrack(); } catch (e) { /* noop */ }
+      try { if (sb && typeof sb.removeChannel === 'function') sb.removeChannel(ch); } catch (e) { /* noop */ }
+    }
+    call.active = false;
+    call.roomId = null; call.connId = null;
+    call.micOn = false; call.camOn = false; call.hasAudio = false; call.hasVideo = false; call.recvOnly = false;
+    // 5) UI 초기화
+    if (el.callGrid) el.callGrid.innerHTML = '';
+    showCallNotice('');
+    if (el.callModal) el.callModal.hidden = true;
     setCallMax(false);
-    el.callModal.hidden = true;
     if (!(st.open && isMobileViewport())) document.body.classList.remove('wc-scroll-lock');
+    updateCallControls();
+    if (wasActive) renderCallGrid();
+  }
+
+  // ── 영상 회의: 참여자 타일 렌더링 · 컨트롤 상태 ────────────────────────────
+  function hashMod(str, n) {
+    var h = 0; str = String(str || '');
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return h % n;
+  }
+  function callTileList() {
+    var list = [];
+    var myMeta = callSelfMeta();
+    list.push({
+      id: 'self', connId: call.connId, isMe: true,
+      name: myMeta.name, position: myMeta.position, org: myMeta.org,
+      stream: call.localStream, screenStream: call.screenStream,
+      micOn: !!(call.micOn && call.hasAudio),
+      camOn: !!(call.camOn && call.hasVideo),
+      screen: !!call.screenStream,
+      recvOnly: !!call.recvOnly,
+      connected: true
+    });
+    var ids = {};
+    Object.keys(call.remote || {}).forEach(function (id) { ids[id] = true; });
+    Object.keys(call.peers || {}).forEach(function (id) { ids[id] = true; });
+    Object.keys(ids).forEach(function (cid) {
+      if (cid === call.connId) return;
+      var meta = call.remote[cid] || (call.peers[cid] && call.peers[cid].meta) || {};
+      var peer = call.peers[cid];
+      list.push({
+        id: 'r-' + cid, connId: cid, isMe: false,
+        name: meta.name || '참가자', position: meta.position || '', org: meta.org || '',
+        stream: peer && peer.stream ? peer.stream : null,
+        screenStream: null,
+        micOn: meta.mic_on !== false,
+        camOn: meta.cam_on !== false,
+        screen: !!meta.screen,
+        recvOnly: !!meta.recv_only,
+        connected: !!(peer && peer.pc && peer.pc.connectionState === 'connected')
+      });
+    });
+    return list;
+  }
+  function tileHasVideo(t) {
+    try {
+      if (t.isMe) {
+        if (t.screenStream) return true;
+        if (!t.camOn || !t.stream) return false;
+        return t.stream.getVideoTracks().some(function (x) { return x.readyState === 'live' && x.enabled; });
+      }
+      if (!t.stream) return false;
+      if (!t.camOn && !t.screen) return false;
+      return t.stream.getVideoTracks().some(function (x) { return x.readyState === 'live'; });
+    } catch (e) { return false; }
+  }
+  function renderCallGrid() {
+    if (!el.callGrid) return;
+    var list = call.active ? callTileList() : [];
+    var n = list.length;
+    if (el.callCount) el.callCount.textContent = call.active ? (n + '명') : '1명';
+    el.callGrid.setAttribute('data-count', String(n || 1));
+    if (!n) { el.callGrid.innerHTML = ''; return; }
+    var existing = {};
+    Array.prototype.slice.call(el.callGrid.children).forEach(function (node) {
+      var id = node.getAttribute('data-peer-id');
+      if (id) existing[id] = node;
+    });
+    var keep = {};
+    list.forEach(function (t) {
+      keep[t.id] = true;
+      var tile = existing[t.id];
+      if (!tile) {
+        tile = document.createElement('div');
+        tile.className = 'wc-call-tile';
+        tile.setAttribute('data-peer-id', t.id);
+        tile.innerHTML =
+          '<video class="wc-call-video" autoplay playsinline></video>' +
+          '<div class="wc-call-avatar" aria-hidden="true"><span class="wc-call-initial"></span></div>' +
+          '<div class="wc-call-name"><span class="wc-call-nm"></span><span class="wc-call-pos"></span></div>' +
+          '<span class="wc-call-muted" hidden>🔇</span>' +
+          '<span class="wc-call-sharing" hidden>🖥 화면 공유</span>' +
+          '<span class="wc-call-state" hidden></span>';
+        el.callGrid.appendChild(tile);
+      }
+      var video = tile.querySelector('.wc-call-video');
+      var avatar = tile.querySelector('.wc-call-avatar');
+      var initialEl = tile.querySelector('.wc-call-initial');
+      var nmEl = tile.querySelector('.wc-call-nm');
+      var posEl = tile.querySelector('.wc-call-pos');
+      var mutedEl = tile.querySelector('.wc-call-muted');
+      var shareEl = tile.querySelector('.wc-call-sharing');
+      var stateEl = tile.querySelector('.wc-call-state');
+      var hasVideo = tileHasVideo(t);
+      var useStream = t.isMe && t.screenStream ? t.screenStream : t.stream;
+      try {
+        if (hasVideo && useStream) {
+          if (video.srcObject !== useStream) video.srcObject = useStream;
+          video.hidden = false;
+          video.muted = !!t.isMe;   // 내 소리 에코 방지
+          if (t.isMe) { var pp = video.play(); if (pp && typeof pp.catch === 'function') pp.catch(function () { /* noop */ }); }
+        } else {
+          if (video.srcObject) video.srcObject = null;
+          video.hidden = true;
+        }
+      } catch (e) { /* noop */ }
+      if (avatar) {
+        avatar.hidden = hasVideo;
+        avatar.className = 'wc-call-avatar wc-av-' + hashMod(t.connId || t.id, 6);
+      }
+      if (initialEl) initialEl.textContent = String(t.name || '?').trim().charAt(0) || '?';
+      if (nmEl) nmEl.textContent = t.name || '참가자';
+      if (posEl) posEl.textContent = [t.position, t.org].filter(Boolean).join(' · ');
+      if (mutedEl) mutedEl.hidden = !!t.micOn;
+      if (shareEl) shareEl.hidden = !t.screen;
+      if (stateEl) {
+        var showState = !t.isMe && !t.connected;
+        stateEl.hidden = !showState;
+        stateEl.textContent = showState ? '연결 중…' : '';
+      }
+      tile.classList.toggle('is-me', !!t.isMe);
+      tile.classList.toggle('no-video', !hasVideo);
+      tile.classList.toggle('is-sharing', !!t.screen);
+      tile.setAttribute('data-peer-kind', t.recvOnly ? 'recvonly' : 'media');
+    });
+    Object.keys(existing).forEach(function (id) {
+      if (!keep[id]) { try { existing[id].remove(); } catch (e) { /* noop */ } }
+    });
+  }
+  function setCallBtnText(btn, icon, label) {
+    if (!btn) return;
+    var icoEl = btn.querySelector('.wc-call-ico');
+    var lblEl = btn.querySelector('.wc-call-lbl');
+    if (icoEl) icoEl.textContent = icon;
+    if (lblEl) lblEl.textContent = label;
+    else btn.textContent = icon + ' ' + label;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+  }
+  function updateCallControls() {
+    if (!el.callModal) return;
+    // 수신 전용(장치 없음) 안내
+    if (call.active && call.recvOnly) showCallNotice('마이크/카메라 없음 — 보기·듣기 모드');
+    else if (!call.active) showCallNotice('');
+    var micUsable = !!(call.active && call.hasAudio);
+    if (el.callMicBtn) {
+      el.callMicBtn.disabled = !micUsable;
+      el.callMicBtn.setAttribute('aria-pressed', call.micOn ? 'true' : 'false');
+      setCallBtnText(el.callMicBtn, call.micOn ? '🎤' : '🔇', !micUsable ? (call.active ? '마이크 없음' : '마이크 끄기') : (call.micOn ? '마이크 끄기' : '마이크 켜기'));
+    }
+    var camUsable = !!(call.active && call.hasVideo);
+    if (el.callCamBtn) {
+      el.callCamBtn.disabled = !camUsable;
+      el.callCamBtn.setAttribute('aria-pressed', call.camOn ? 'true' : 'false');
+      setCallBtnText(el.callCamBtn, call.camOn ? '📷' : '🚫', !camUsable ? (call.active ? '카메라 없음' : '카메라 끄기') : (call.camOn ? '카메라 끄기' : '카메라 켜기'));
+    }
+    if (el.callShareBtn) {
+      var canShare = !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
+      el.callShareBtn.hidden = !canShare;
+      el.callShareBtn.disabled = !(call.active && canShare);
+      el.callShareBtn.setAttribute('aria-pressed', call.screenStream ? 'true' : 'false');
+      setCallBtnText(el.callShareBtn, '🖥', call.screenStream ? '화면 공유 중지' : '화면 공유');
+    }
+  }
+  function getCallDebug() {
+    return {
+      active: call.active, roomId: call.roomId, connId: call.connId,
+      recvOnly: call.recvOnly, micOn: call.micOn, camOn: call.camOn,
+      hasAudio: call.hasAudio, hasVideo: call.hasVideo,
+      screen: !!call.screenStream, channelReady: call.channelReady,
+      participants: call.active ? callTileList().length : 0,
+      localTracks: call.localStream ? call.localStream.getTracks().map(function (t) { return { kind: t.kind, enabled: t.enabled, readyState: t.readyState }; }) : [],
+      peers: Object.keys(call.peers).map(function (id) {
+        var p = call.peers[id];
+        var recvKinds = [];
+        try {
+          recvKinds = p.pc.getReceivers().filter(function (r) { return r.track; }).map(function (r) { return r.track.kind + ':' + r.track.readyState + ':' + (r.track.muted ? 'muted' : 'live'); });
+        } catch (e) { /* noop */ }
+        return {
+          id: id, polite: p.polite,
+          connectionState: p.pc.connectionState, iceConnectionState: p.pc.iceConnectionState,
+          signalingState: p.pc.signalingState, hasStream: !!p.stream, recvKinds: recvKinds
+        };
+      })
+    };
   }
 
   // ── 관리자 삭제 (재확인 다이얼로그) ────────────────────────────────────────
@@ -990,6 +1652,7 @@
     var uid = currentProfile.userId;
     if (st.started && st.startedFor === uid) return;
     teardownLive();
+    closeCallModal();   // 사용자가 바뀌면 진행 중이던 영상 회의도 정리
     st.started = true; st.startedFor = uid;
     st.open = false; st.unread = 0; st.lastCallAt = 0; st.confirmId = null;
     st.error = '';
@@ -1076,13 +1739,17 @@
       updateSoundBtn();
       if (!st.soundMuted) unlockAudio();
     });
-    // 영상 회의 버튼 (📹 — 입력창 맨 왼쪽) → 페이지 안 오버레이로 바로 입장
+    // 영상 회의 버튼 (📹 — 입력창 맨 왼쪽) → 페이지 안 #wcCallModal 로 바로 입장
     if (el.videoBtn) el.videoBtn.addEventListener('click', startVideoCall);
-    // 영상 회의 오버레이 버튼 (최대화/축소 · 나가기)
+    // 영상 회의 모달 버튼 (최대화/축소 · 나가기 · 마이크 · 카메라 · 화면 공유)
     if (el.callMaxBtn) el.callMaxBtn.addEventListener('click', function () {
       setCallMax(!(el.callModal && el.callModal.classList.contains('is-max')));
     });
     if (el.callCloseBtn) el.callCloseBtn.addEventListener('click', closeCallModal);
+    if (el.callLeaveBtn) el.callLeaveBtn.addEventListener('click', closeCallModal);
+    if (el.callMicBtn) el.callMicBtn.addEventListener('click', function () { setCallMic(!call.micOn); });
+    if (el.callCamBtn) el.callCamBtn.addEventListener('click', function () { setCallCam(!call.camOn); });
+    if (el.callShareBtn) el.callShareBtn.addEventListener('click', toggleCallShare);
     // 음성 입력 버튼
     if (el.micBtn) el.micBtn.addEventListener('click', startMic);
     // 브라우저 자동재생 정책: 첫 상호작용에 AudioContext 잠금 해제
@@ -1100,13 +1767,12 @@
     }
     if (el.form) el.form.addEventListener('submit', handleSubmit);
     if (el.list) el.list.addEventListener('click', function (ev) {
-      // 호출 메시지의 '📹 영상 회의 참여하기' → 새 탭 대신 같은 오버레이로 입장
-      var callLink = ev.target.closest ? ev.target.closest('a.wc-call-btn') : null;
-      if (callLink) {
-        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;   // 보조 클릭은 새 탭 열기 유지
+      // 호출 메시지의 '📹 영상 회의 참여하기' 버튼 → 자체 영상 회의(#wcCallModal)로 입장
+      var callBtn = ev.target.closest ? ev.target.closest('button.wc-call-btn[data-call-room]') : null;
+      if (callBtn) {
         ev.preventDefault();
-        var href = callLink.getAttribute('href') || '';
-        if (CALL_URL_RE.test(href)) openCallModal(href);   // 화이트리스트 검증 통과 시에만 오픈
+        var roomId = callBtn.getAttribute('data-call-room') || '';
+        if (CALL_ROOM_RE.test(roomId)) openCallModal(roomId);   // 화이트리스트 검증 통과 시에만 입장
         return;
       }
       var delBtn = ev.target.closest ? ev.target.closest('[data-del]') : null;
@@ -1151,6 +1817,7 @@
     applyUnreadUI();
     updatePanelUI();
     updateMicUI();
+    updateCallControls();
   }
 
   // 스크립트는 </body> 직전에 실행되므로 채팅 마크업은 이미 파싱되어 있다.
@@ -1166,6 +1833,8 @@
     closePanel: closePanel,
     openCallModal: openCallModal,
     closeCallModal: closeCallModal,
+    joinCall: joinCall,
+    getCallState: getCallDebug,
     getOnlineIds: getOnlineIds,
     onPresenceChange: onPresenceChange,
     _preview: { injectIncoming: injectIncoming, simulateRead: simulateRead, playChime: playChime, state: st }
