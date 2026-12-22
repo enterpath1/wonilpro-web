@@ -121,6 +121,7 @@ Deno.serve(async (req) => {
 
   const loginId = String(body.loginId ?? "").replace(/\s+/g, "").toLowerCase();
   const displayName = String(body.displayName ?? "").trim();
+  const position = String(body.position ?? "").trim();
   const password = typeof body.password === "string" ? body.password : "";
   const role = body.role === undefined || body.role === null || body.role === ""
     ? "viewer"
@@ -138,6 +139,9 @@ Deno.serve(async (req) => {
   }
   if (displayName.length > 80) {
     return jsonResponse({ ok: false, error: "이름/표시명은 80자 이하로 입력해 주세요." }, 400, origin);
+  }
+  if (position.length > 40) {
+    return jsonResponse({ ok: false, error: "직급은 40자 이하로 입력해 주세요." }, 400, origin);
   }
   if (password.length < 6) {
     return jsonResponse({ ok: false, error: "초기 비밀번호는 6자 이상이어야 합니다." }, 400, origin);
@@ -197,6 +201,7 @@ Deno.serve(async (req) => {
         user_id: created.user.id,
         email,
         display_name: displayName,
+        position,
         role,
         status: "active",
       },
@@ -226,6 +231,7 @@ Deno.serve(async (req) => {
         loginId,
         email,
         displayName,
+        position,
         role,
         status: "active",
       },

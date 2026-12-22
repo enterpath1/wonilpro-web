@@ -700,8 +700,8 @@
   <style id="issued-ids-css">
     .admin-issued-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-      gap: 8px;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.05fr) minmax(0, 0.8fr);
+      gap: 6px;
       align-items: center;
     }
     .admin-issued-head {
@@ -712,7 +712,7 @@
     }
     .admin-issued-id {
       min-width: 0;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       color: #ffffff;
       overflow: hidden;
@@ -721,12 +721,25 @@
     }
     .admin-issued-name {
       min-width: 0;
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 700;
       color: #e2e8f0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .admin-issued-pos {
+      min-width: 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #93c5fd;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .admin-issued-pos.is-empty {
+      color: #64748b;
+      font-weight: 600;
     }
     .admin-issued-badges {
       display: flex;
@@ -2570,10 +2583,10 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           <h3 class="flex-1 min-w-0 text-[17px] font-extrabold text-white tracking-tight leading-snug">발급 아이디 내역</h3>
           <span id="adminIssuedCount" class="shrink-0 px-2 py-0.5 rounded-full bg-blue-500/15 border border-blue-400/40 text-[#93C5FD] text-[11.5px] font-extrabold whitespace-nowrap">총 0명</span>
         </div>
-        <p class="mt-3 text-[12px] text-slate-400 leading-relaxed">발급한 <strong class="text-slate-200">아이디와 이름</strong>입니다.</p>
+        <p class="mt-3 text-[12px] text-slate-400 leading-relaxed">발급한 <strong class="text-slate-200">아이디·이름·직급</strong>입니다.</p>
         <div id="adminIssuedTableWrap" class="mt-3 rounded-xl border border-slate-700 overflow-hidden">
           <div class="admin-issued-row admin-issued-head px-3 py-2 bg-slate-800/80 border-b border-slate-700">
-            <span>아이디</span><span>이름</span>
+            <span>아이디</span><span>이름</span><span>직급</span>
           </div>
           <ul id="adminIssuedList" class="divide-y divide-slate-700/70"></ul>
         </div>
@@ -3675,6 +3688,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         const email = String(u.email || '');
         const loginId = email.includes('@') ? email.split('@')[0] : email;
         const name = u.display_name || (u.role === 'admin' ? '관리자' : '검토자');
+        const position = String(u.position || '').trim();
         const isAdmin = u.role === 'admin';
         const isActive = u.status === 'active';
         return `
@@ -3682,6 +3696,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             <div class="admin-issued-row">
               <span class="admin-issued-id" title="${esc(email)}">${esc(loginId)}</span>
               <span class="admin-issued-name" title="${esc(name)}">${esc(name)}</span>
+              <span class="admin-issued-pos${position ? '' : ' is-empty'}" title="직급: ${esc(position || '미입력')}">${esc(position || '-')}</span>
             </div>
             <div class="admin-issued-badges">
               <span class="admin-issued-badge ${isAdmin ? 'is-admin' : 'is-viewer'}">${isAdmin ? '관리자' : '검토자'}</span>
@@ -4878,9 +4893,15 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
     async function loadProfiles() {
       if (!currentProfile || currentProfile.role !== "admin") return;
-      const res = await sb.from('wonilpro_profiles')
-        .select('user_id,email,role,display_name,status,created_at')
+      let res = await sb.from('wonilpro_profiles')
+        .select('user_id,email,role,display_name,status,created_at,position')
         .order('created_at', { ascending: true });
+      // 안전장치: position 컬럼 마이그레이션 전에 새 index.html이 먼저 배포돼도 목록은 계속 보이게(직급은 '-' 표시)
+      if (res.error && /position/i.test(String(res.error.message || ''))) {
+        res = await sb.from('wonilpro_profiles')
+          .select('user_id,email,role,display_name,status,created_at')
+          .order('created_at', { ascending: true });
+      }
       if (res.error) {
         if (isAuthError(res.error)) { await failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.'); return; }
         showToast('계정 목록을 불러오지 못했습니다.');
@@ -4919,7 +4940,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
                 </div>
                 <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[12px] font-extrabold shrink-0">서버 안전 발급</span>
               </div>
-              <form onsubmit="adminCreateAccount(event)" novalidate class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3 items-end">
+              <form onsubmit="adminCreateAccount(event)" novalidate class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-end">
                 <div>
                   <label for="acNewLoginId" class="block text-[13px] font-bold text-slate-300 mb-1">아이디</label>
                   <input id="acNewLoginId" type="text" required minlength="3" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="예: partner1" oninput="updateCreateAccountEmailHint()" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] placeholder:text-slate-500 focus:outline-none focus:border-emerald-400" />
@@ -4928,6 +4949,10 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
                 <div>
                   <label for="acNewDisplayName" class="block text-[13px] font-bold text-slate-300 mb-1">이름/표시명</label>
                   <input id="acNewDisplayName" type="text" required maxlength="80" placeholder="예: 홍길동 이사" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] placeholder:text-slate-500 focus:outline-none focus:border-emerald-400" />
+                </div>
+                <div>
+                  <label for="acNewPosition" class="block text-[13px] font-bold text-slate-300 mb-1">직급 <span class="text-slate-400 font-semibold">(선택)</span></label>
+                  <input id="acNewPosition" type="text" maxlength="40" autocomplete="off" placeholder="예: 대표, 이사, 팀장, 검토위원" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] placeholder:text-slate-500 focus:outline-none focus:border-emerald-400" />
                 </div>
                 <div>
                   <label for="acNewPassword" class="block text-[13px] font-bold text-slate-300 mb-1">초기 비밀번호 (6자 이상)</label>
@@ -4961,7 +4986,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             </form>
             <div class="overflow-x-auto border border-slate-800 rounded-xl">
               <table class="w-full text-left border-collapse">
-                <thead><tr class="bg-slate-800 text-slate-200 text-[14px]"><th class="py-3 px-4 font-extrabold">계정 이메일</th><th class="py-3 px-4 font-extrabold">이름/소속</th><th class="py-3 px-4 font-extrabold text-center">권한</th><th class="py-3 px-4 font-extrabold text-center">상태</th><th class="py-3 px-4 font-extrabold text-center">관리</th></tr></thead>
+                <thead><tr class="bg-slate-800 text-slate-200 text-[14px]"><th class="py-3 px-4 font-extrabold">계정 이메일</th><th class="py-3 px-4 font-extrabold">이름/소속</th><th class="py-3 px-4 font-extrabold">직급</th><th class="py-3 px-4 font-extrabold text-center">권한</th><th class="py-3 px-4 font-extrabold text-center">상태</th><th class="py-3 px-4 font-extrabold text-center">관리</th></tr></thead>
                 <tbody class="divide-y divide-slate-800 text-[14.5px]">
                   ${allProfiles.map((u) => {
                     const isSelf = currentProfile && u.user_id === currentProfile.userId;
@@ -4969,6 +4994,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
                     <tr class="bg-slate-900">
                       <td class="py-3 px-4 font-extrabold text-white">${esc(u.email)}${isSelf ? ' <span class="ml-1 text-[11px] text-[#93C5FD]">(현재 계정)</span>' : ''}</td>
                       <td class="py-3 px-4 text-slate-200">${esc(u.display_name || "")}</td>
+                      <td class="py-3 px-4 ${String(u.position || "").trim() ? "text-[#93C5FD] font-bold" : "text-slate-500"}">${esc(String(u.position || "").trim() || "-")}</td>
                       <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 rounded text-[12.5px] font-bold ${u.role === "admin" ? "bg-blue-500/20 text-[#93C5FD] border border-blue-400/40" : "bg-slate-700/60 text-slate-200 border border-slate-600"}">${u.role === "admin" ? "admin" : "viewer"}</span></td>
                       <td class="py-3 px-4 text-center"><button type="button" onclick="adminToggleUserStatus('${esc(u.user_id)}')" class="px-2.5 py-1 rounded text-[12.5px] font-bold cursor-pointer ${u.status === "active" ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-red-500/20 text-red-300 border border-red-500/40"}">${u.status === "active" ? "활성" : "정지"}</button></td>
                       <td class="py-3 px-4 text-center"><button type="button" onclick="adminDeleteUser('${esc(u.user_id)}')" class="px-3 py-1 rounded bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white text-[13px] font-bold cursor-pointer">권한 삭제</button></td>
@@ -5210,6 +5236,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       e.preventDefault();
       const loginId = String(document.getElementById('acNewLoginId').value || '').replace(/\s+/g, '').toLowerCase();
       const displayName = String(document.getElementById('acNewDisplayName').value || '').trim();
+      const position = String(document.getElementById('acNewPosition').value || '').trim();
       const password = String(document.getElementById('acNewPassword').value || '');
       const role = document.getElementById('acNewRole').value;
       const errBox = document.getElementById('acCreateError');
@@ -5224,6 +5251,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         return;
       }
       if (!displayName) { showCreateError('이름/표시명을 입력해 주세요.'); return; }
+      if (position.length > 40) { showCreateError('직급은 40자 이하로 입력해 주세요.'); return; }
       if (password.length < 6) { showCreateError('초기 비밀번호는 6자 이상이어야 합니다.'); return; }
       if (role !== 'viewer' && role !== 'admin') { showCreateError('권한 값이 올바르지 않습니다.'); return; }
       const prevLabel = btn ? btn.textContent : '';
@@ -5243,7 +5271,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             'apikey': SUPABASE_ANON_KEY,
             'Authorization': 'Bearer ' + token
           },
-          body: JSON.stringify({ loginId: loginId, displayName: displayName, password: password, role: role })
+          body: JSON.stringify({ loginId: loginId, displayName: displayName, position: position, password: password, role: role })
         });
         let payload = null;
         try { payload = await resp.json(); } catch (_) { payload = null; }
@@ -5255,7 +5283,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           showCreateError((payload && payload.error) || '계정을 발급하지 못했습니다. 잠시 후 다시 시도해 주세요.');
           return;
         }
-        ['acNewLoginId', 'acNewDisplayName', 'acNewPassword'].forEach((id) => {
+        ['acNewLoginId', 'acNewDisplayName', 'acNewPosition', 'acNewPassword'].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.value = '';
         });
