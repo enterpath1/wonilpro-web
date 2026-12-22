@@ -148,6 +148,13 @@
     el.confirmMsg = document.getElementById('wcConfirmMsg');
     el.confirmCancel = document.getElementById('wcConfirmCancel');
     el.confirmOk = document.getElementById('wcConfirmOk');
+    // 페이지 안 영상 회의 오버레이 모달
+    el.callModal = document.getElementById('wcCallModal');
+    el.callDialog = document.getElementById('wcCallDialog');
+    el.callFrame = document.getElementById('wcCallFrame');
+    el.callMaxBtn = document.getElementById('wcCallMaxBtn');
+    el.callCloseBtn = document.getElementById('wcCallCloseBtn');
+    el.callNewTab = document.getElementById('wcCallNewTab');
   }
 
   // ── 제목·버튼 배지 ────────────────────────────────────────────────────────
@@ -634,7 +641,7 @@
   function closePanel() {
     st.open = false;
     if (el.panel) el.panel.hidden = true;
-    document.body.classList.remove('wc-scroll-lock');
+    if (!isCallOpen()) document.body.classList.remove('wc-scroll-lock');
     abortMic();
     cancelDelete();
     updatePanelUI();
@@ -757,20 +764,47 @@
     if (now - (st.lastCallAt || 0) < CALL_COOLDOWN_MS) return;   // 실수 연타 방지 · 2초 쿨다운
     st.lastCallAt = now;
     var roomUrl = makeCallRoomUrl();
-    var openedByBlur = false;
-    function onBlur() { openedByBlur = true; }
-    try { window.addEventListener('blur', onBlur, { once: true }); } catch (e) { /* noop */ }
-    var win = null;
-    try { win = window.open(roomUrl, '_blank', 'noopener,noreferrer'); } catch (e) { win = null; }
-    // noopener 지정 시 브라우저가 성공해도 null 을 반환하므로, 탭 전환(blur) 여부로 차단을 판별한다.
-    setTimeout(function () {
-      try { window.removeEventListener('blur', onBlur); } catch (e) { /* noop */ }
-      if (!openedByBlur && !win) {
-        showToast('팝업이 차단되었습니다. 아래 참여하기 버튼을 눌러 입장해 주세요.');
-      }
-    }, 350);
     sendCallMessage('📹 영상 회의가 시작되었습니다.\n' + roomUrl);
+    openCallModal(roomUrl);   // 새 탭 대신 페이지 안 오버레이(#wcCallModal)로 바로 입장
     return roomUrl;
+  }
+
+  // ── 📹 페이지 안 영상 회의 오버레이 (Jitsi Meet iframe) ────────────────────
+  // 방 URL 은 채팅 메시지에는 그대로 보내고(화이트리스트 그대로 통과), iframe 로딩 때만
+  // 불필요한 "앱 열기" 딥링크·사전 입장 화면·워터마크를 해시 파라미터로 끈다.
+  var CALL_FRAME_HASH = '#config.disableDeepLinking=true&config.prejoinPageEnabled=false&interfaceConfig.SHOW_JITSI_WATERMARK=false';
+  function isCallOpen() { return !!(el.callModal && !el.callModal.hidden); }
+  function setCallMax(on) {
+    if (!el.callModal) return;
+    el.callModal.classList.toggle('is-max', !!on);
+    if (el.callMaxBtn) {
+      el.callMaxBtn.textContent = on ? '축소' : '최대화';
+      el.callMaxBtn.setAttribute('aria-label', on ? '축소' : '최대화');
+      el.callMaxBtn.setAttribute('title', on ? '축소' : '최대화');
+      el.callMaxBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  function openCallModal(roomUrl) {
+    roomUrl = String(roomUrl || '');
+    if (!CALL_URL_RE.test(roomUrl)) return false;          // 화이트리스트(meet.jit.si/WonilProject-...) 외 차단
+    if (!el.callModal || !el.callFrame) return false;
+    try { el.callFrame.src = roomUrl + CALL_FRAME_HASH; } catch (e) { return false; }
+    if (el.callNewTab) el.callNewTab.setAttribute('href', roomUrl);
+    setCallMax(false);
+    el.callModal.hidden = false;
+    document.body.classList.add('wc-scroll-lock');
+    setTimeout(function () { if (el.callCloseBtn) el.callCloseBtn.focus(); }, 20);
+    return true;
+  }
+  function closeCallModal() {
+    if (!el.callModal || el.callModal.hidden) return;
+    if (el.callFrame) {
+      try { el.callFrame.src = 'about:blank'; } catch (e) { /* noop */ }   // 마이크·카메라 점유 즉시 해제
+    }
+    if (el.callNewTab) el.callNewTab.setAttribute('href', '#');
+    setCallMax(false);
+    el.callModal.hidden = true;
+    if (!(st.open && isMobileViewport())) document.body.classList.remove('wc-scroll-lock');
   }
 
   // ── 관리자 삭제 (재확인 다이얼로그) ────────────────────────────────────────
@@ -976,6 +1010,7 @@
     st.loaded = false; st.loading = false; st.error = ''; st.busy = false;
     notifyPresenceChange();
     abortMic();
+    closeCallModal();
     document.body.classList.remove('wc-scroll-lock');
     if (el.panel) el.panel.hidden = true;
     if (el.confirm) el.confirm.hidden = true;
@@ -1041,8 +1076,13 @@
       updateSoundBtn();
       if (!st.soundMuted) unlockAudio();
     });
-    // 영상 회의 버튼 (📹 — 입력창 맨 왼쪽)
+    // 영상 회의 버튼 (📹 — 입력창 맨 왼쪽) → 페이지 안 오버레이로 바로 입장
     if (el.videoBtn) el.videoBtn.addEventListener('click', startVideoCall);
+    // 영상 회의 오버레이 버튼 (최대화/축소 · 나가기)
+    if (el.callMaxBtn) el.callMaxBtn.addEventListener('click', function () {
+      setCallMax(!(el.callModal && el.callModal.classList.contains('is-max')));
+    });
+    if (el.callCloseBtn) el.callCloseBtn.addEventListener('click', closeCallModal);
     // 음성 입력 버튼
     if (el.micBtn) el.micBtn.addEventListener('click', startMic);
     // 브라우저 자동재생 정책: 첫 상호작용에 AudioContext 잠금 해제
@@ -1060,6 +1100,15 @@
     }
     if (el.form) el.form.addEventListener('submit', handleSubmit);
     if (el.list) el.list.addEventListener('click', function (ev) {
+      // 호출 메시지의 '📹 영상 회의 참여하기' → 새 탭 대신 같은 오버레이로 입장
+      var callLink = ev.target.closest ? ev.target.closest('a.wc-call-btn') : null;
+      if (callLink) {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;   // 보조 클릭은 새 탭 열기 유지
+        ev.preventDefault();
+        var href = callLink.getAttribute('href') || '';
+        if (CALL_URL_RE.test(href)) openCallModal(href);   // 화이트리스트 검증 통과 시에만 오픈
+        return;
+      }
       var delBtn = ev.target.closest ? ev.target.closest('[data-del]') : null;
       if (delBtn) { ev.preventDefault(); askDelete(delBtn.getAttribute('data-del')); return; }
       var openBtn = ev.target.closest ? ev.target.closest('[data-open-doc]') : null;
@@ -1089,6 +1138,7 @@
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
       if (el.confirm && !el.confirm.hidden) { cancelDelete(); return; }
+      if (isCallOpen()) return;   // 영상 회의 오버레이 중에는 뒤의 채팅 패널을 건드리지 않는다 (나가기는 버튼으로)
       if (st.open) closePanel();
     });
   }
@@ -1114,6 +1164,8 @@
     hardReset: hardReset,
     openPanel: openPanel,
     closePanel: closePanel,
+    openCallModal: openCallModal,
+    closeCallModal: closeCallModal,
     getOnlineIds: getOnlineIds,
     onPresenceChange: onPresenceChange,
     _preview: { injectIncoming: injectIncoming, simulateRead: simulateRead, playChime: playChime, state: st }
