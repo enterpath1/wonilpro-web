@@ -1120,12 +1120,61 @@
       showToast('영상 회의 호출 메시지를 보내지 못했습니다: ' + String((err && err.message) || '권한 또는 네트워크 오류'));
     });
   }
+  // ── 📹 영상 회의 개설 확인 모달 (📹 버튼 실수 클릭 방지) ──────────────────────
+  //  · 채팅 입력줄의 📹 버튼을 누르면 곧바로 방을 만들지 않고 "영상 회의를 개설하시겠습니까?"를 묻는다.
+  //  · '개설' → startVideoCall() (방 생성 → #call 메시지 전송 → #wcCallModal 입장)
+  //  · '취소' · 바깥 클릭 · Esc → 아무 것도 보내지 않고 닫는다.
+  //  · 이미 개설된 방('📹 영상 회의 참여하기' 버튼 · 수신 배너 '참여하기')은 묻지 않고 바로 입장한다.
+  function ensureCallConfirm() {
+    if (el.callConfirm && document.body.contains(el.callConfirm)) return;
+    var box = document.createElement('div');
+    box.id = 'wcCallConfirm';
+    box.className = 'wc-call-confirm';
+    box.hidden = true;
+    box.innerHTML =
+      '<div class="wc-call-confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="wcCallConfirmTitle" aria-describedby="wcCallConfirmMsg">' +
+        '<div class="wc-call-confirm-ico" aria-hidden="true">📹</div>' +
+        '<h3 id="wcCallConfirmTitle" class="wc-call-confirm-title">영상 회의를 개설하시겠습니까?</h3>' +
+        '<p id="wcCallConfirmMsg" class="wc-call-confirm-msg">개설하면 공용 채팅에 영상 회의 호출이 전송되고, 참여자들에게 수신 알림이 울립니다.</p>' +
+        '<div class="wc-call-confirm-actions">' +
+          '<button type="button" id="wcCallConfirmCancel" class="wc-btn-cancel">취소</button>' +
+          '<button type="button" id="wcCallConfirmOk" class="wc-call-confirm-ok">개설</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(box);
+    el.callConfirm = box;
+    el.callConfirmCancel = box.querySelector('#wcCallConfirmCancel');
+    el.callConfirmOk = box.querySelector('#wcCallConfirmOk');
+    if (el.callConfirmCancel) el.callConfirmCancel.addEventListener('click', hideCallConfirm);
+    if (el.callConfirmOk) el.callConfirmOk.addEventListener('click', confirmVideoCall);
+    box.addEventListener('click', function (ev) { if (ev.target === box) hideCallConfirm(); });
+  }
+  function isCallConfirmOpen() { return !!(el.callConfirm && !el.callConfirm.hidden); }
+  function openCallConfirm() {
+    if (!st.started || !currentProfile || st.error) return;
+    ensureCallConfirm();
+    el.callConfirm.hidden = false;
+    setTimeout(function () { if (isCallConfirmOpen() && el.callConfirmOk) { try { el.callConfirmOk.focus(); } catch (e) { /* noop */ } } }, 20);
+  }
+  function hideCallConfirm() {
+    if (!el.callConfirm || el.callConfirm.hidden) return;
+    el.callConfirm.hidden = true;
+    if (el.videoBtn && st.open) { try { el.videoBtn.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
+  }
+  function confirmVideoCall() {
+    hideCallConfirm();
+    startVideoCall();
+  }
+  // 이 탭에서 직접 개설한 영상 회의 방 ID — 같은 계정의 다른 기기·다른 탭에서 시작한 호출은 수신 알림을 울려야 하고,
+  // 이 탭이 방금 보낸 호출만 제외하기 위한 메모리 기록(서버·브라우저 저장소에 남기지 않음).
+  var selfInitiatedCallRooms = Object.create(null);
   function startVideoCall() {
     if (!st.started || st.error) return;
     var now = Date.now();
     if (now - (st.lastCallAt || 0) < CALL_COOLDOWN_MS) return;   // 실수 연타 방지 · 2초 쿨다운
     st.lastCallAt = now;
     var roomId = makeCallRoomId();
+    selfInitiatedCallRooms[roomId] = now;
     sendCallMessage('📹 영상 회의가 시작되었습니다.\n#call:' + roomId);
     joinCall(roomId);   // 새 탭 없이 페이지 안 #wcCallModal 로 바로 입장
     return roomId;
@@ -1845,11 +1894,15 @@
     st.messages.push(m);
     st.messages.sort(sortByTime);
     var mine = m.author_id === myId();
-    // 🔔 다른 사용자가 새로 보낸 영상 회의 호출 메시지(#call:WonilRoom-...) → 수신 알림 (과거 이력·본인 발송 제외)
+    // 🔔 새로 도착한 영상 회의 호출 메시지(#call:WonilRoom-...) → 수신 알림 (과거 이력·이 탭이 보낸 호출 제외)
+    //  · 다른 사용자 발송(!mine): 항상 수신 알림
+    //  · 같은 계정(mine): 이 탭에서 직접 개설한 방이 아니면 다른 기기·다른 탭에서 시작한 호출로 보고 수신 알림
+    //    (PC·휴대폰을 같은 계정으로 로그인해 테스트해도 서로 울리도록 · 이 탭이 보낸 호출은 울리지 않음)
     var incomingRing = false;
-    if (!mine) {
-      var callRoomId = findCallRoomInBody(m.body);
-      if (callRoomId) incomingRing = triggerIncomingCall(callRoomId, m.author_name || '참가자');
+    var callRoomId = findCallRoomInBody(m.body);
+    if (callRoomId) {
+      var sentByThisTab = mine && !!selfInitiatedCallRooms[callRoomId];
+      if (!sentByThisTab) incomingRing = triggerIncomingCall(callRoomId, m.author_name || '참가자');
     }
     if (!mine && (!st.open || document.hidden)) {
       st.unread += 1;
@@ -1990,6 +2043,7 @@
     teardownLive();
     closeCallModal();   // 사용자가 바뀌면 진행 중이던 영상 회의도 정리
     stopIncomingCall();
+    hideCallConfirm();
     st.started = true; st.startedFor = uid;
     st.open = false; st.unread = 0; st.lastCallAt = 0; st.confirmId = null;
     st.error = '';
@@ -2013,6 +2067,7 @@
     abortMic();
     closeCallModal();
     stopIncomingCall();
+    hideCallConfirm();
     refreshNotifyHint();
     document.body.classList.remove('wc-scroll-lock');
     if (el.panel) el.panel.hidden = true;
@@ -2090,8 +2145,8 @@
     });
     if (el.notifyAllowBtn) el.notifyAllowBtn.addEventListener('click', requestNotifyPermission);
     if (el.notifyDismissBtn) el.notifyDismissBtn.addEventListener('click', dismissNotifyHint);
-    // 영상 회의 버튼 (📹 — 입력창 맨 왼쪽) → 페이지 안 #wcCallModal 로 바로 입장
-    if (el.videoBtn) el.videoBtn.addEventListener('click', startVideoCall);
+    // 영상 회의 버튼 (📹 — 입력창 맨 왼쪽) → "영상 회의를 개설하시겠습니까?" 확인 후 #wcCallModal 입장
+    if (el.videoBtn) el.videoBtn.addEventListener('click', openCallConfirm);   // 열기 전에 "영상 회의를 개설하시겠습니까?" 확인
     // 영상 회의 모달 버튼 (최대화/축소 · 나가기 · 마이크 · 카메라 · 화면 공유)
     if (el.callMaxBtn) el.callMaxBtn.addEventListener('click', function () {
       setCallMax(!(el.callModal && el.callModal.classList.contains('is-max')));
@@ -2154,6 +2209,7 @@
     });
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
+      if (isCallConfirmOpen()) { hideCallConfirm(); return; }   // 개설 확인 모달 Esc → 취소
       if (el.confirm && !el.confirm.hidden) { cancelDelete(); return; }
       if (isCallOpen()) return;   // 영상 회의 오버레이 중에는 뒤의 채팅 패널을 건드리지 않는다 (나가기는 버튼으로)
       if (st.open) closePanel();
@@ -2186,6 +2242,8 @@
     closePanel: closePanel,
     openCallModal: openCallModal,
     closeCallModal: closeCallModal,
+    openCallConfirm: openCallConfirm,
+    closeCallConfirm: hideCallConfirm,
     joinCall: joinCall,
     getCallState: getCallDebug,
     getIncomingCallState: getIncomingDebug,

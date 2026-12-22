@@ -1364,7 +1364,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
   <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
   <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
-  <link rel="stylesheet" href="chat_widget.css" />
+  <link rel="stylesheet" href="chat_widget.css?v=callfix1" />
 </head>
 <body>
 
@@ -8184,6 +8184,6 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       } catch (e) { /* noop */ }
     });
   </script>
-  <script src="chat_widget.js"></script>
+  <script src="chat_widget.js?v=callfix1"></script>
 </body>
 </html>

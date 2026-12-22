@@ -363,6 +363,57 @@ html.dark-mode .wc-fab-badge { border-color: #0b1120; }
 .wc-btn-danger:hover { background: #b91c1c; }
 .wc-btn-danger:disabled, .wc-btn-cancel:disabled { opacity: 0.55; cursor: default; }
 
+/* ── 📹 영상 회의 개설 확인 모달 (실수 클릭 방지 · 인페이지 확인) ─────────── */
+.wc-call-confirm {
+  position: fixed; inset: 0; z-index: 97;   /* 수신 배너(96) 위 · 토스트(100) 아래 */
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  background: rgba(2, 6, 23, 0.62);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+}
+.wc-call-confirm[hidden] { display: none !important; }
+.wc-call-confirm *, .wc-call-confirm *::before, .wc-call-confirm *::after { box-sizing: border-box; }
+.wc-call-confirm-box {
+  width: min(360px, calc(100vw - 32px));
+  padding: 22px 20px 18px;
+  border-radius: 18px;
+  background: #ffffff; color: #0f172a;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.48);
+  text-align: center;
+  animation: wcCallConfirmIn 0.18s ease-out;
+}
+.wc-call-confirm-ico {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; margin-bottom: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border: 1px solid #bfdbfe;
+  font-size: 25px; line-height: 1;
+}
+.wc-call-confirm-title { margin: 0 0 8px; font-size: 17px; font-weight: 800; color: #0f172a; line-height: 1.35; letter-spacing: -0.01em; }
+.wc-call-confirm-msg { margin: 0 0 18px; font-size: 12.5px; font-weight: 600; color: #64748b; line-height: 1.55; word-break: keep-all; }
+.wc-call-confirm-actions { display: flex; gap: 8px; }
+.wc-call-confirm-actions .wc-btn-cancel,
+.wc-call-confirm-ok {
+  flex: 1 1 0; height: 46px; padding: 0 12px; border-radius: 12px;
+  font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1; cursor: pointer; white-space: nowrap;
+}
+.wc-call-confirm-ok {
+  border: 1px solid #1d4ed8; background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #ffffff;
+  box-shadow: 0 10px 22px rgba(29, 78, 216, 0.35);
+}
+.wc-call-confirm-ok:hover { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+.wc-call-confirm-ok:active, .wc-call-confirm-actions .wc-btn-cancel:active { transform: scale(0.98); }
+.wc-call-confirm-ok:focus-visible, .wc-call-confirm-actions .wc-btn-cancel:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+@keyframes wcCallConfirmIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 480px) {
+  .wc-call-confirm-box { padding: 20px 16px 16px; border-radius: 16px; }
+  .wc-call-confirm-actions .wc-btn-cancel, .wc-call-confirm-ok { height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .wc-call-confirm-box { animation: none; } }
+
 /* ══════════════════════════════════════════════════════════════════════════
    [WONIL CHAT ALERT] 상단 헤더 채팅 알림 버튼 + 알림음·음성 입력
    ══════════════════════════════════════════════════════════════════════════ */
@@ -492,6 +543,10 @@ html.dark-mode .wc-confirm-msg { color: #94a3b8; }
 html.dark-mode .wc-btn-cancel { background: #1e293b; border-color: #334155; color: #e2e8f0; }
 html.dark-mode .wc-btn-cancel:hover { background: #334155; }
 html.dark-mode .wc-btn-danger { border-color: #b91c1c; background: #dc2626; }
+html.dark-mode .wc-call-confirm-box { background: #131c31; border-color: #334155; }
+html.dark-mode .wc-call-confirm-ico { background: #1e293b; border-color: #334155; }
+html.dark-mode .wc-call-confirm-title { color: #f1f5f9; }
+html.dark-mode .wc-call-confirm-msg { color: #94a3b8; }
 
 /* ── 모바일 (1024px 미만): 전체 화면 채팅 ───────────────────────────────── */
 @media (max-width: 1023px) {
