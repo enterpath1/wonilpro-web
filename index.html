@@ -1932,6 +1932,21 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               <span>검토 대상:</span>
               <span id="headerCompanyBadge" class="text-[#0F172A]">—</span>
             </div>
+            <!-- [WONIL CHAT ALERT] 상단 채팅 알림 버튼 (미확인 배지 · 클릭 시 채팅 바로 열기) -->
+            <button
+              type="button"
+              id="wcTopBtnPortal"
+              class="wc-topbtn"
+              data-wc-topnotify
+              aria-label="공용 채팅 열기"
+              aria-controls="wcPanel"
+              aria-expanded="false"
+              title="공용 채팅"
+            >
+              <span class="wc-topbtn-ico" aria-hidden="true">💬</span>
+              <span class="wc-topbtn-label">채팅</span>
+              <span class="wc-topbtn-badge" hidden>0</span>
+            </button>
             <button
               type="button"
               onclick="toggleTheme()"
@@ -1948,6 +1963,20 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
           <!-- 모바일(lg 미만) 한 줄 헤더: 다크/라이트 토글 + ☰ 메뉴 -->
           <div class="wonil-mh-actions">
+            <button
+              type="button"
+              id="wcTopBtnMobile"
+              class="wc-topbtn wc-topbtn--mobile"
+              data-wc-topnotify
+              aria-label="공용 채팅 열기"
+              aria-controls="wcPanel"
+              aria-expanded="false"
+              title="공용 채팅"
+            >
+              <span class="wc-topbtn-ico" aria-hidden="true">💬</span>
+              <span class="wc-topbtn-label">채팅</span>
+              <span class="wc-topbtn-badge" hidden>0</span>
+            </button>
             <button
               type="button"
               onclick="toggleTheme()"
@@ -2494,6 +2523,21 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
             onclick="openAdminErpModal()"
             class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-500 text-white text-[14px] font-extrabold transition cursor-pointer"
           >ERP</button>
+          <!-- [WONIL CHAT ALERT] 어드민 헤더 채팅 알림 버튼 -->
+          <button
+            type="button"
+            id="wcTopBtnAdmin"
+            class="wc-topbtn wc-topbtn--admin"
+            data-wc-topnotify
+            aria-label="공용 채팅 열기"
+            aria-controls="wcPanel"
+            aria-expanded="false"
+            title="공용 채팅"
+          >
+            <span class="wc-topbtn-ico" aria-hidden="true">💬</span>
+            <span class="wc-topbtn-label">채팅</span>
+            <span class="wc-topbtn-badge" hidden>0</span>
+          </button>
           <button type="button" onclick="logoutAdmin()" class="px-4 py-2 rounded-lg bg-red-600/90 hover:bg-red-600 text-white text-[14px] font-extrabold transition cursor-pointer">
             어드민 로그아웃
           </button>
@@ -2908,7 +2952,10 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           </div>
           <div id="wcMembers" class="wc-members" aria-label="참여자 목록"></div>
         </div>
-        <button type="button" id="wcClose" class="wc-close" aria-label="채팅 닫기" title="채팅 닫기">✕</button>
+        <div class="wc-head-actions">
+          <button type="button" id="wcSoundBtn" class="wc-soundbtn" aria-label="알림음 끄기" aria-pressed="true" title="알림음 켜짐 — 눌러서 끄기">🔔</button>
+          <button type="button" id="wcClose" class="wc-close" aria-label="채팅 닫기" title="채팅 닫기">✕</button>
+        </div>
       </header>
       <div id="wcList" class="wc-list" role="log" aria-live="polite" aria-label="채팅 메시지"></div>
       <div id="wcAttachBar" class="wc-attachbar" hidden>
@@ -2919,6 +2966,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       <form id="wcForm" class="wc-form" autocomplete="off">
         <button type="button" id="wcAttachBtn" class="wc-icon-btn" aria-label="자료실 파일 첨부" aria-controls="wcPicker" aria-expanded="false" title="자료실 파일 첨부">📎</button>
         <textarea id="wcInput" class="wc-input" rows="1" maxlength="4000" placeholder="메시지를 입력하세요" aria-label="메시지 입력"></textarea>
+        <button type="button" id="wcMicBtn" class="wc-icon-btn wc-mic-btn" aria-label="음성으로 입력" aria-pressed="false" title="음성으로 입력 (한국어)">🎤</button>
         <button type="submit" id="wcSend" class="wc-send" disabled>전송</button>
       </form>
       <div id="wcPicker" class="wc-sheet" hidden>

@@ -19,6 +19,8 @@
   var TABLE = 'wonilpro_chat_messages';
   var CHANNEL = 'wonilpro-chat-general';
   var BASE_TITLE = document.title;
+  var SOUND_MUTED_KEY = 'wonilpro_chat_sound_muted';
+  var CHIME_COOLDOWN_MS = 1500;
 
   // ── 런타임 상태 ───────────────────────────────────────────────────────────
   var st = {
@@ -36,7 +38,13 @@
     pickerOpen: false,
     confirmId: null,
     busy: false,
-    channel: null
+    channel: null,
+    soundMuted: false,      // 알림음 OFF 여부 (localStorage — 기본 ON)
+    lastChimeAt: 0,         // 연속 메시지 폭주 대비 1.5초 쿨다운
+    listening: false,       // 음성 입력 듣는 중
+    rec: null,              // SpeechRecognition 인스턴스
+    micBase: '',
+    micFinal: ''
   };
 
   var el = {};
@@ -112,6 +120,10 @@
   // ── DOM 캐시 (스크립트는 </body> 직전이라 요소들이 이미 존재) ────────────────
   function cacheEls() {
     el.root = document.getElementById('wcRoot');
+    el.topBtns = Array.prototype.slice.call(document.querySelectorAll('[data-wc-topnotify]'));
+    el.soundBtn = document.getElementById('wcSoundBtn');
+    el.micBtn = document.getElementById('wcMicBtn');
+    el.demoAlert = document.getElementById('wcDemoAlert');
     el.fab = document.getElementById('wcFab');
     el.fabBadge = document.getElementById('wcFabBadge');
     el.panel = document.getElementById('wcPanel');
@@ -153,6 +165,22 @@
         el.fabBadge.textContent = '0';
       }
     }
+    // 상단 헤더(포털 PC · 포털 모바일 · 어드민) 알림 버튼 배지/펄스 연동
+    (el.topBtns || []).forEach(function (btn) {
+      var badge = btn.querySelector('.wc-topbtn-badge');
+      if (st.unread > 0) {
+        btn.classList.add('has-unread');
+        if (badge) { badge.hidden = false; badge.textContent = st.unread > 99 ? '99+' : String(st.unread); }
+        btn.setAttribute('title', '공용 채팅 — 새 메시지 ' + st.unread + '개');
+        btn.setAttribute('aria-label', '공용 채팅 — 새 메시지 ' + st.unread + '개');
+      } else {
+        btn.classList.remove('has-unread');
+        if (badge) { badge.hidden = true; badge.textContent = '0'; }
+        btn.setAttribute('title', '공용 채팅');
+        btn.setAttribute('aria-label', '공용 채팅 열기');
+      }
+      btn.setAttribute('aria-expanded', st.open ? 'true' : 'false');
+    });
   }
 
   // ── 패널/입력 UI 상태 ─────────────────────────────────────────────────────
@@ -333,6 +361,192 @@
     }
   }
 
+  // ── 알림음 (Web Audio API — 외부 mp3 없이 가볍게) ─────────────────────────
+  var audioCtx = null;
+  function loadSoundPref() {
+    try { st.soundMuted = window.localStorage.getItem(SOUND_MUTED_KEY) === '1'; }
+    catch (e) { st.soundMuted = false; }
+    updateSoundBtn();
+  }
+  function saveSoundPref() {
+    try { window.localStorage.setItem(SOUND_MUTED_KEY, st.soundMuted ? '1' : '0'); } catch (e) { /* noop */ }
+  }
+  function updateSoundBtn() {
+    if (!el.soundBtn) return;
+    el.soundBtn.textContent = st.soundMuted ? '🔕' : '🔔';
+    el.soundBtn.setAttribute('aria-pressed', st.soundMuted ? 'false' : 'true');
+    el.soundBtn.setAttribute('aria-label', st.soundMuted ? '알림음 켜기' : '알림음 끄기');
+    el.soundBtn.title = st.soundMuted ? '알림음 꺼짐 — 눌러서 켜기' : '알림음 켜짐 — 눌러서 끄기';
+    el.soundBtn.classList.toggle('is-muted', !!st.soundMuted);
+  }
+  function getAudioCtx() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) {
+      try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
+    }
+    return audioCtx;
+  }
+  function unlockAudio() {
+    // 브라우저 자동재생 정책 대응: 첫 클릭·터치·키 입력 때 AudioContext를 조용히 잠금 해제
+    try {
+      var ctx = getAudioCtx();
+      if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        var p = ctx.resume();
+        if (p && typeof p.catch === 'function') p.catch(function () { /* noop */ });
+      }
+    } catch (e) { /* noop */ }
+  }
+  function playChime(force) {
+    if (st.soundMuted && !force) return false;
+    var now = Date.now();
+    if (!force && now - st.lastChimeAt < CHIME_COOLDOWN_MS) return false;
+    st.lastChimeAt = now;
+    try {
+      var ctx = getAudioCtx();
+      if (!ctx) return false;
+      if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        try {
+          var rp = ctx.resume();
+          if (rp && typeof rp.catch === 'function') rp.catch(function () { /* noop */ });
+        } catch (e) { /* noop */ }
+      }
+      var t0 = ctx.currentTime + 0.02;
+      // 부드럽고 또렷한 2음 차임 "딩-동" (약 0.35초)
+      [{ f: 987.77, at: 0, dur: 0.16, vol: 0.16 }, { f: 783.99, at: 0.15, dur: 0.22, vol: 0.14 }].forEach(function (n) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.f, t0 + n.at);
+        gain.gain.setValueAtTime(0.0001, t0 + n.at);
+        gain.gain.exponentialRampToValueAtTime(n.vol, t0 + n.at + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.at + n.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0 + n.at);
+        osc.stop(t0 + n.at + n.dur + 0.03);
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // ── 음성 입력 (Web Speech API · ko-KR) ──────────────────────────────────
+  function getSpeechRecognition() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+  function updateMicUI() {
+    if (!el.micBtn) return;
+    el.micBtn.classList.toggle('is-listening', !!st.listening);
+    el.micBtn.setAttribute('aria-pressed', st.listening ? 'true' : 'false');
+    el.micBtn.setAttribute('aria-label', st.listening ? '음성 입력 중지' : '음성으로 입력');
+    el.micBtn.title = st.listening ? '듣는 중… 눌러서 중지' : '음성으로 입력 (한국어)';
+  }
+  function abortMic() {
+    if (st.rec) { try { if (st.rec.abort) st.rec.abort(); else st.rec.stop(); } catch (e) { /* noop */ } }
+    st.rec = null;
+    st.listening = false;
+    updateMicUI();
+  }
+  function startMic() {
+    if (st.listening) {
+      // 듣는 중 버튼을 다시 누르면 중지 (onend 에서 상태 정리)
+      try { if (st.rec && st.rec.stop) st.rec.stop(); } catch (e) { /* noop */ }
+      return;
+    }
+    var SR = getSpeechRecognition();
+    if (!SR) {
+      showToast('이 브라우저에서는 음성 입력을 지원하지 않습니다. Chrome·Edge·Safari 최신 버전에서 사용해 주세요.');
+      return;
+    }
+    var rec;
+    try { rec = new SR(); } catch (e) {
+      showToast('이 브라우저에서는 음성 입력을 지원하지 않습니다.');
+      return;
+    }
+    rec.lang = 'ko-KR';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    var base = el.input ? (el.input.value || '') : '';
+    if (base && !/\s$/.test(base)) base += ' ';
+    st.micBase = base;
+    st.micFinal = '';
+    st.rec = rec;
+    var failed = false;
+    rec.onstart = function () {
+      if (st.rec !== rec) return;
+      st.listening = true;
+      updateMicUI();
+    };
+    rec.onresult = function (ev) {
+      if (st.rec !== rec) return;
+      var finalTxt = '';
+      var interimTxt = '';
+      try {
+        for (var i = ev.resultIndex || 0; i < ev.results.length; i++) {
+          var res = ev.results[i];
+          var txt = (res && res[0] && res[0].transcript) ? res[0].transcript : '';
+          if (res && res.isFinal) finalTxt += txt; else interimTxt += txt;
+        }
+      } catch (e) { /* noop */ }
+      if (finalTxt) st.micFinal = (st.micFinal + finalTxt).replace(/^\s+/, '');
+      if (el.input) {
+        el.input.value = st.micBase + st.micFinal + interimTxt;
+        autosize();
+        updateSendState();
+      }
+    };
+    rec.onerror = function (ev) {
+      if (st.rec !== rec) return;
+      var code = (ev && ev.error) || '';
+      if (code === 'aborted') return;
+      failed = true;
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        showToast('마이크 권한을 허용해 주세요. 주소창 왼쪽의 마이크 아이콘에서 허용할 수 있습니다.');
+      } else if (code === 'no-speech') {
+        showToast('음성이 들리지 않았습니다. 다시 눌러서 말씀해 주세요.');
+      } else if (code === 'audio-capture') {
+        showToast('마이크를 찾을 수 없습니다. 마이크가 연결되어 있는지 확인해 주세요.');
+      } else if (code === 'network') {
+        showToast('음성 인식 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+      } else {
+        showToast('음성 입력을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      }
+    };
+    rec.onend = function () {
+      if (st.rec !== rec) return;   // 중단·교체된 이전 인식 세션은 무시
+      st.rec = null;
+      st.listening = false;
+      updateMicUI();
+      if (el.input) { autosize(); updateSendState(); }
+      // 자동 전송하지 않음 — 인식된 텍스트를 입력창에 담아 두고 확인 후 '전송'을 누르게 함
+      if (!failed && el.input) { try { el.input.focus(); } catch (e) { /* noop */ } }
+    };
+    try {
+      rec.start();
+      st.listening = true;   // onstart 전에도 즉시 빨간 펄스 상태로 반응
+      updateMicUI();
+    } catch (e) {
+      st.rec = null;
+      st.listening = false;
+      updateMicUI();
+      showToast('음성 입력을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    }
+  }
+
+  // ── 상단 알림 버튼 클릭 → 채팅 패널 열고 읽음 처리 ───────────────────────
+  function onTopNotifyClick() {
+    if (!st.started || !currentProfile) return;
+    if (!st.open) {
+      openPanel();
+    } else {
+      scrollToBottom();
+      if (!document.hidden) markVisibleRead();
+    }
+  }
+
   // ── 패널 열기/닫기 ───────────────────────────────────────────────────────
   function openPanel() {
     if (!st.started || !currentProfile || !el.panel) return;
@@ -350,6 +564,7 @@
     st.open = false;
     if (el.panel) el.panel.hidden = true;
     document.body.classList.remove('wc-scroll-lock');
+    abortMic();
     closePicker();
     cancelDelete();
     updatePanelUI();
@@ -527,6 +742,7 @@
     if (!mine && (!st.open || document.hidden)) {
       st.unread += 1;
       applyUnreadUI();
+      playChime(false);   // 채팅창이 닫혀 있거나 다른 탭을 보고 있을 때만 알림음
     } else if (!mine) {
       m.read_by = Array.from(new Set((m.read_by || []).concat(myId())));
       markReadLive([m.id]);
@@ -633,6 +849,7 @@
     if (!st.open || document.hidden) {
       st.unread += 1;
       applyUnreadUI();
+      playChime(false);
     } else {
       m.read_by = m.read_by.concat(myId());
       renderMessages();
@@ -676,6 +893,7 @@
     st.open = false; st.unread = 0; st.attachment = null; st.pickerOpen = false; st.confirmId = null;
     st.messages = []; st.members = []; st.online = new Set();
     st.loaded = false; st.loading = false; st.error = ''; st.busy = false;
+    abortMic();
     document.body.classList.remove('wc-scroll-lock');
     if (el.panel) el.panel.hidden = true;
     if (el.picker) el.picker.hidden = true;
@@ -733,6 +951,21 @@
     if (!el.root) return;
     if (el.fab) el.fab.addEventListener('click', togglePanel);
     if (el.close) el.close.addEventListener('click', closePanel);
+    // 상단 헤더 알림 버튼(포털 PC · 포털 모바일 · 어드민): 클릭하면 채팅 바로 열고 읽음 처리
+    (el.topBtns || []).forEach(function (btn) { btn.addEventListener('click', onTopNotifyClick); });
+    // 알림음 ON/OFF 토글
+    if (el.soundBtn) el.soundBtn.addEventListener('click', function () {
+      st.soundMuted = !st.soundMuted;
+      saveSoundPref();
+      updateSoundBtn();
+      if (!st.soundMuted) unlockAudio();
+    });
+    // 음성 입력 버튼
+    if (el.micBtn) el.micBtn.addEventListener('click', startMic);
+    // 브라우저 자동재생 정책: 첫 상호작용에 AudioContext 잠금 해제
+    ['pointerdown', 'touchstart', 'keydown'].forEach(function (evt) {
+      document.addEventListener(evt, unlockAudio, { passive: true });
+    });
     if (el.input) {
       el.input.addEventListener('input', function () { autosize(); updateSendState(); });
       el.input.addEventListener('keydown', function (ev) {
@@ -766,6 +999,19 @@
     if (el.confirm) el.confirm.addEventListener('click', function (ev) { if (ev.target === el.confirm) cancelDelete(); });
     if (el.demoIncoming) el.demoIncoming.addEventListener('click', function () { injectIncoming(); renderMessages(); scrollToBottom(); });
     if (el.demoRead) el.demoRead.addEventListener('click', simulateRead);
+    // 미리보기 전용: "새 메시지(닫힘+소리) 테스트" — 패널을 닫은 뒤 새 메시지 도착을 시뮬레이션(알림음 + 상단 배지 ↑)
+    if (el.demoAlert) el.demoAlert.addEventListener('click', function () {
+      if (!PREVIEW || !st.started) return;
+      if (st.open) closePanel();
+      setTimeout(function () {
+        injectIncoming();
+        renderMessages();
+        scrollToBottom();
+        if (!st.open && st.unread > 0) {
+          showToast('새 메시지 ' + st.unread + '건 — 상단 채팅 알림을 눌러 확인하세요. (알림음 ' + (st.soundMuted ? '꺼짐' : '켜짐') + ')');
+        }
+      }, 160);
+    });
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && st.open) markVisibleRead();
     });
@@ -780,9 +1026,11 @@
   function init() {
     cacheEls();
     bindEvents();
+    loadSoundPref();
     if (el.root) el.root.hidden = true;
     applyUnreadUI();
     updatePanelUI();
+    updateMicUI();
   }
 
   // 스크립트는 </body> 직전에 실행되므로 채팅 마크업은 이미 파싱되어 있다.
@@ -794,6 +1042,8 @@
     previewLogin: previewLogin,
     onViewChange: onViewChange,
     hardReset: hardReset,
-    _preview: { injectIncoming: injectIncoming, simulateRead: simulateRead, state: st }
+    openPanel: openPanel,
+    closePanel: closePanel,
+    _preview: { injectIncoming: injectIncoming, simulateRead: simulateRead, playChime: playChime, state: st }
   };
 })();
