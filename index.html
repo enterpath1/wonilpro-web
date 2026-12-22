@@ -1251,6 +1251,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
   <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
   <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
+  <link rel="stylesheet" href="chat_widget.css" />
 </head>
 <body>
 
@@ -2813,6 +2814,59 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
   </div>
 
   <!-- 토스트 알림 -->
+  <!-- [WONIL CHAT] 공용 한 방 실시간 채팅 (로그인 후에만 표시) -->
+  <div id="wcRoot" class="wc-root" hidden>
+    <button type="button" id="wcFab" class="wc-fab" aria-label="공용 채팅 열기" aria-controls="wcPanel" aria-expanded="false" title="공용 채팅">
+      <span class="wc-fab-ico" aria-hidden="true">💬</span>
+      <span id="wcFabBadge" class="wc-fab-badge" hidden>0</span>
+    </button>
+    <section id="wcPanel" class="wc-panel" role="dialog" aria-modal="false" aria-labelledby="wcTitle" hidden>
+      <header class="wc-head">
+        <div class="wc-head-main">
+          <div class="wc-title-row">
+            <h2 id="wcTitle" class="wc-title">공용 채팅</h2>
+            <span id="wcOnline" class="wc-online"><span class="wc-dot"></span> 접속 0명</span>
+          </div>
+          <div id="wcMembers" class="wc-members" aria-label="참여자 목록"></div>
+        </div>
+        <button type="button" id="wcClose" class="wc-close" aria-label="채팅 닫기" title="채팅 닫기">✕</button>
+      </header>
+      <div id="wcList" class="wc-list" role="log" aria-live="polite" aria-label="채팅 메시지"></div>
+      <div id="wcAttachBar" class="wc-attachbar" hidden>
+        <span class="wc-attachbar-ico" aria-hidden="true">📎</span>
+        <span id="wcAttachTitle" class="wc-attachbar-title"></span>
+        <button type="button" id="wcAttachRemove" class="wc-attachbar-x" aria-label="첨부 취소" title="첨부 취소">✕</button>
+      </div>
+      <form id="wcForm" class="wc-form" autocomplete="off">
+        <button type="button" id="wcAttachBtn" class="wc-icon-btn" aria-label="자료실 파일 첨부" aria-controls="wcPicker" aria-expanded="false" title="자료실 파일 첨부">📎</button>
+        <textarea id="wcInput" class="wc-input" rows="1" maxlength="4000" placeholder="메시지를 입력하세요" aria-label="메시지 입력"></textarea>
+        <button type="submit" id="wcSend" class="wc-send" disabled>전송</button>
+      </form>
+      <div id="wcPicker" class="wc-sheet" hidden>
+        <div class="wc-sheet-box" role="dialog" aria-modal="true" aria-labelledby="wcPickerTitle">
+          <div class="wc-sheet-head">
+            <div>
+              <h3 id="wcPickerTitle" class="wc-sheet-title">자료실에서 첨부</h3>
+              <p class="wc-sheet-sub">공식 자료실(wonilpro_documents)에 올라온 PDF·이미지를 메시지에 묶어 보냅니다.</p>
+            </div>
+            <button type="button" id="wcPickerClose" class="wc-close" aria-label="첨부 선택 닫기">✕</button>
+          </div>
+          <div id="wcPickerList" class="wc-sheet-list"></div>
+        </div>
+      </div>
+      <div id="wcConfirm" class="wc-confirm" hidden>
+        <div class="wc-confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="wcConfirmTitle" aria-describedby="wcConfirmMsg">
+          <h3 id="wcConfirmTitle" class="wc-confirm-title">메시지를 삭제할까요?</h3>
+          <p id="wcConfirmMsg" class="wc-confirm-msg">이 메시지는 모든 참여자의 화면에서 즉시 사라지며 복구할 수 없습니다.</p>
+          <div class="wc-confirm-actions">
+            <button type="button" id="wcConfirmCancel" class="wc-btn-cancel">취소</button>
+            <button type="button" id="wcConfirmOk" class="wc-btn-danger">삭제하기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <div id="toastBox" role="status" aria-live="polite"></div>
 
   <!-- A4 3장 완결형 인쇄 전용 컨테이너 (어드민 프린터 아이콘 및 모달 인쇄 버튼 연동) -->
@@ -3125,6 +3179,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       });
       const dvFrame = document.getElementById('docViewerFrame');
       if (dvFrame) dvFrame.src = 'about:blank';
+      if (window.WonilChat) WonilChat.onViewChange(view);
     }
 
     function resetClientState() {
@@ -3182,6 +3237,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       });
       document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== 'tab-companies'));
       document.querySelectorAll('.top-nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === 'companies'));
+      if (window.WonilChat) WonilChat.hardReset();
     }
 
     function togglePassword(inputId, btn) {
@@ -7696,5 +7752,6 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       bootAuth();
     });
   </script>
+  <script src="chat_widget.js"></script>
 </body>
 </html>

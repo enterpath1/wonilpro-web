@@ -1,0 +1,799 @@
+/* ============================================================================
+   WONIL PROJECT — 공용 한 방 실시간 채팅 위젯
+   ----------------------------------------------------------------------------
+   · 이 파일은 로컬 미리보기(downloads/wonilpro-chat-preview/)용 초안입니다.
+   · 실제 서버 모드(기본): Supabase Realtime(postgres_changes + Presence)로
+       - wonilpro_chat_messages  : 메시지 SELECT / INSERT / (admin) DELETE
+       - rpc wonilpro_chat_members()   : 활성 참여자 목록(이름·소속)
+       - rpc wonilpro_chat_mark_read() : 읽음 표시(read_by에 내 uid 추가)
+     를 사용합니다. chat_migration.sql 이 함께 적용되어야 동작합니다.
+   · 미리보기 모드(?chat_preview=1): chat_preview_mock.js 의 예시 데이터만
+     메모리에서 사용하며 실서버 Supabase에는 어떤 요청도 보내지 않습니다.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var params = new URLSearchParams(window.location.search);
+  var PREVIEW = false; // 실서버 배포본: 미리보기 목 파일(chat_preview_mock.js)은 올리지 않으므로 ?chat_preview=1 도 실서버 모드로 동작
+  var ROOM = 'general';
+  var TABLE = 'wonilpro_chat_messages';
+  var CHANNEL = 'wonilpro-chat-general';
+  var BASE_TITLE = document.title;
+
+  // ── 런타임 상태 ───────────────────────────────────────────────────────────
+  var st = {
+    started: false,
+    startedFor: null,
+    open: false,
+    loaded: false,
+    loading: false,
+    error: '',
+    messages: [],
+    members: [],
+    online: new Set(),
+    unread: 0,
+    attachment: null,
+    pickerOpen: false,
+    confirmId: null,
+    busy: false,
+    channel: null
+  };
+
+  var el = {};
+  var demoIncomingIdx = 0;
+  var DEMO_INCOMING_TEXTS = [
+    '태승님, 라리사 디지털뱅크 쪽에서 추가 질문서 회신이 왔습니다. 확인해 보실래요?',
+    '미팅 시간이 내일 2시 그대로 맞나요? 참석자 명단도 공유해 주세요.',
+    '자료실에 올라온 재무제표 3개년 추정치 다시 한번 확인했습니다.'
+  ];
+
+  // ── 공통 유틸 ─────────────────────────────────────────────────────────────
+  function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function myId() { return currentProfile ? currentProfile.userId : null; }
+  function isAdmin() { return !!(currentProfile && currentProfile.role === 'admin'); }
+  function roleOrg(role) { return role === 'admin' ? '총괄 관리자' : '검토자'; }
+  function isMobileViewport() {
+    try { return window.matchMedia('(max-width: 1023px)').matches; } catch (e) { return window.innerWidth < 1024; }
+  }
+  function fmtTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    try {
+      return d.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
+    } catch (e) { return d.toISOString().slice(11, 16); }
+  }
+  function dayKey(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    try {
+      return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+    } catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  function fmtDay(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    try {
+      return d.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long' });
+    } catch (e) { return dayKey(iso); }
+  }
+  function sortByTime(a, b) {
+    var ta = new Date(a.created_at).getTime() || 0, tb = new Date(b.created_at).getTime() || 0;
+    if (ta !== tb) return ta - tb;
+    return String(a.id).localeCompare(String(b.id));
+  }
+  function normalizeRow(r) {
+    r = r || {};
+    var att = (r.attachment && typeof r.attachment === 'object') ? r.attachment : null;
+    return {
+      id: r.id,
+      room: r.room || ROOM,
+      author_id: r.author_id,
+      author_name: r.author_name || '',
+      author_org: r.author_org || '',
+      body: r.body || '',
+      attachment: att,
+      attachment_doc_id: r.attachment_doc_id || (att && att.doc_id) || null,
+      read_by: Array.isArray(r.read_by) ? r.read_by.slice() : [],
+      created_at: r.created_at || new Date().toISOString()
+    };
+  }
+  function attachmentType(a) {
+    a = a || {};
+    var s = ((a.storage_path || '') + ' ' + (a.title || '')).toLowerCase();
+    if (/\.(png|jpe?g|webp|gif|bmp|svg)(\?|$|\s)/.test(s)) return { icon: '🖼️', label: '이미지' };
+    if (/\.pdf(\?|$|\s)/.test(s)) return { icon: '📄', label: 'PDF' };
+    return { icon: '📎', label: '파일' };
+  }
+
+  // ── DOM 캐시 (스크립트는 </body> 직전이라 요소들이 이미 존재) ────────────────
+  function cacheEls() {
+    el.root = document.getElementById('wcRoot');
+    el.fab = document.getElementById('wcFab');
+    el.fabBadge = document.getElementById('wcFabBadge');
+    el.panel = document.getElementById('wcPanel');
+    el.close = document.getElementById('wcClose');
+    el.online = document.getElementById('wcOnline');
+    el.members = document.getElementById('wcMembers');
+    el.demo = document.getElementById('wcDemo');
+    el.demoIncoming = document.getElementById('wcDemoIncoming');
+    el.demoRead = document.getElementById('wcDemoRead');
+    el.list = document.getElementById('wcList');
+    el.attachBar = document.getElementById('wcAttachBar');
+    el.attachTitle = document.getElementById('wcAttachTitle');
+    el.attachRemove = document.getElementById('wcAttachRemove');
+    el.form = document.getElementById('wcForm');
+    el.attachBtn = document.getElementById('wcAttachBtn');
+    el.input = document.getElementById('wcInput');
+    el.send = document.getElementById('wcSend');
+    el.picker = document.getElementById('wcPicker');
+    el.pickerList = document.getElementById('wcPickerList');
+    el.pickerClose = document.getElementById('wcPickerClose');
+    el.confirm = document.getElementById('wcConfirm');
+    el.confirmMsg = document.getElementById('wcConfirmMsg');
+    el.confirmCancel = document.getElementById('wcConfirmCancel');
+    el.confirmOk = document.getElementById('wcConfirmOk');
+  }
+
+  // ── 제목·버튼 배지 ────────────────────────────────────────────────────────
+  function setTitle(n) {
+    document.title = n > 0 ? '(' + n + ') ' + BASE_TITLE : BASE_TITLE;
+  }
+  function applyUnreadUI() {
+    setTitle(st.unread);
+    if (el.fabBadge) {
+      if (st.unread > 0) {
+        el.fabBadge.hidden = false;
+        el.fabBadge.textContent = st.unread > 99 ? '99+' : String(st.unread);
+      } else {
+        el.fabBadge.hidden = true;
+        el.fabBadge.textContent = '0';
+      }
+    }
+  }
+
+  // ── 패널/입력 UI 상태 ─────────────────────────────────────────────────────
+  function updateSendState() {
+    if (!el.send || !el.input) return;
+    var hasText = el.input.value.trim().length > 0;
+    el.send.disabled = !(st.started && !st.busy && !st.error && (hasText || !!st.attachment));
+  }
+  function updateAttachBar() {
+    if (!el.attachBar) return;
+    if (st.attachment) {
+      var t = attachmentType(st.attachment);
+      el.attachBar.hidden = false;
+      if (el.attachTitle) el.attachTitle.textContent = t.label + ' · ' + (st.attachment.title || '자료실 문서');
+    } else {
+      el.attachBar.hidden = true;
+      if (el.attachTitle) el.attachTitle.textContent = '';
+    }
+  }
+  function updatePanelUI() {
+    if (!el.panel) return;
+    if (el.demo) el.demo.hidden = !PREVIEW;
+    if (el.fab) {
+      el.fab.setAttribute('aria-expanded', st.open ? 'true' : 'false');
+      el.fab.setAttribute('aria-label', st.open ? '공용 채팅 닫기' : '공용 채팅 열기');
+    }
+    if (el.attachBtn) el.attachBtn.setAttribute('aria-expanded', st.pickerOpen ? 'true' : 'false');
+    updateAttachBar();
+    updateSendState();
+  }
+
+  // ── 참여자(이름 + 소속 + 접속 초록 점) ─────────────────────────────────────
+  function renderMembers() {
+    if (!el.members) return;
+    var list = st.members || [];
+    var onlineCount = list.filter(function (m) { return st.online.has(m.user_id); }).length;
+    if (el.online) {
+      el.online.innerHTML = '<span class="wc-dot' + (onlineCount > 0 ? ' on' : '') + '"></span> 접속 ' + onlineCount + '명';
+    }
+    if (!list.length) {
+      el.members.innerHTML = '<span class="wc-members-empty">참여자 불러오는 중...</span>';
+      return;
+    }
+    el.members.innerHTML = list.map(function (m) {
+      var on = st.online.has(m.user_id);
+      var me = m.user_id === myId();
+      return '<span class="wc-member' + (me ? ' is-me' : '') + '" title="' + (on ? '접속 중' : '오프라인') + '">' +
+        '<span class="wc-dot' + (on ? ' on' : '') + '"></span>' +
+        '<span>' + escHtml(m.name) + ' / ' + escHtml(m.org) + '</span>' +
+        (me ? '<span class="wc-member-tag">나</span>' : '') +
+        '</span>';
+    }).join('');
+  }
+  function updateOnlineFromPresence(ch) {
+    try {
+      var stateObj = (ch && typeof ch.presenceState === 'function') ? ch.presenceState() : {};
+      var ids = new Set();
+      Object.keys(stateObj || {}).forEach(function (k) {
+        var arr = stateObj[k] || [];
+        arr.forEach(function (p) { if (p && p.user_id) ids.add(p.user_id); });
+      });
+      st.online = ids;
+      renderMembers();
+    } catch (e) { /* noop */ }
+  }
+
+  // ── 메시지 렌더링 ─────────────────────────────────────────────────────────
+  function unreadCountFor(m) {
+    var me = myId();
+    var others = (st.members || []).filter(function (x) { return x.user_id !== me; });
+    if (!others.length) return 0;
+    var readSet = new Set(m.read_by || []);
+    return others.filter(function (x) { return !readSet.has(x.user_id); }).length;
+  }
+  function renderAttachmentCard(a) {
+    if (!a) return '';
+    var type = attachmentType(a);
+    var metaBits = [a.category, a.doc_source === 'public' ? '공개' : '자료 수집', a.doc_date, a.company_name].filter(Boolean);
+    return '<div class="wc-att">' +
+      '<span class="wc-att-ico" aria-hidden="true">' + type.icon + '</span>' +
+      '<div class="wc-att-body">' +
+        '<span class="wc-att-type">' + escHtml(type.label) + '</span>' +
+        '<span class="wc-att-title">' + escHtml(a.title || '자료실 문서') + '</span>' +
+        '<span class="wc-att-meta">' + escHtml(metaBits.join(' · ')) + '</span>' +
+        '<button type="button" class="wc-att-open" data-open-doc="' + escHtml(a.doc_id || '') + '">자료실에서 보기 →</button>' +
+      '</div>' +
+    '</div>';
+  }
+  function renderMessages() {
+    if (!el.list) return;
+    if (st.error) {
+      el.list.innerHTML = '<div class="wc-empty"><strong>채팅을 불러오지 못했습니다</strong>' + escHtml(st.error) + '</div>';
+      return;
+    }
+    if (!st.loaded) {
+      el.list.innerHTML = '<div class="wc-empty">메시지를 불러오는 중...</div>';
+      return;
+    }
+    if (!st.messages.length) {
+      el.list.innerHTML = '<div class="wc-empty"><strong>아직 메시지가 없습니다</strong>첫 메시지를 보내 보세요.</div>';
+      return;
+    }
+    var sorted = st.messages.slice().sort(sortByTime);
+    var me = myId();
+    var admin = isAdmin();
+    var html = '';
+    var lastDay = '';
+    sorted.forEach(function (m) {
+      var dk = dayKey(m.created_at);
+      if (dk && dk !== lastDay) {
+        lastDay = dk;
+        html += '<div class="wc-day">' + escHtml(fmtDay(m.created_at)) + '</div>';
+      }
+      var mine = m.author_id === me;
+      var initial = String(m.author_name || '?').trim().charAt(0) || '?';
+      var readHtml = '';
+      if (mine) {
+        var n = unreadCountFor(m);
+        readHtml = n > 0
+          ? '<span class="wc-read unread" aria-label="읽지 않은 사람 ' + n + '명">' + n + '</span>'
+          : '<span class="wc-read read">읽음</span>';
+      }
+      var delHtml = admin
+        ? '<button type="button" class="wc-del" data-del="' + escHtml(m.id) + '" title="관리자 삭제" aria-label="메시지 삭제">🗑 삭제</button>'
+        : '';
+      var meta = mine
+        ? '<span class="wc-time">' + escHtml(fmtTime(m.created_at)) + '</span>' + readHtml + delHtml
+        : '<span class="wc-meta-name">' + escHtml(m.author_name || '알 수 없음') + ' / ' + escHtml(m.author_org || '') + '</span>' +
+          '<span class="wc-time">' + escHtml(fmtTime(m.created_at)) + '</span>' + delHtml;
+      html += '<div class="wc-msg ' + (mine ? 'me' : 'other') + '" data-id="' + escHtml(m.id) + '">' +
+        '<span class="wc-avatar" aria-hidden="true">' + escHtml(initial) + '</span>' +
+        '<div class="wc-col">' +
+          '<div class="wc-meta">' + meta + '</div>' +
+          (m.body ? '<div class="wc-bubble">' + escHtml(m.body) + '</div>' : '') +
+          renderAttachmentCard(m.attachment) +
+        '</div>' +
+      '</div>';
+    });
+    el.list.innerHTML = html;
+  }
+  function scrollToBottom() {
+    if (!el.list) return;
+    el.list.scrollTop = el.list.scrollHeight;
+  }
+  function upsertMessage(m) {
+    if (!m || !m.id) return false;
+    var idx = -1;
+    for (var i = 0; i < st.messages.length; i++) { if (st.messages[i].id === m.id) { idx = i; break; } }
+    if (idx >= 0) st.messages[idx] = m; else st.messages.push(m);
+    st.messages.sort(sortByTime);
+    return true;
+  }
+
+  // ── 읽음 처리 ─────────────────────────────────────────────────────────────
+  function markReadLive(ids) {
+    if (PREVIEW || !sb || !ids || !ids.length) return;
+    try {
+      sb.rpc('wonilpro_chat_mark_read', { p_message_ids: ids }).then(function (res) {
+        if (res && res.error) console.warn('[wonilpro-chat] mark_read failed:', res.error.message || res.error);
+      }).catch(function (e) { console.warn('[wonilpro-chat] mark_read error:', e); });
+    } catch (e) { console.warn('[wonilpro-chat] mark_read error:', e); }
+  }
+  function markVisibleRead() {
+    if (st.unread > 0) { st.unread = 0; applyUnreadUI(); }
+    if (!st.open || document.hidden || !st.loaded) return;
+    var me = myId();
+    if (!me) return;
+    var ids = [];
+    st.messages.forEach(function (m) {
+      if (m.author_id !== me && (m.read_by || []).indexOf(me) === -1) {
+        m.read_by = (m.read_by || []).concat(me);
+        ids.push(m.id);
+      }
+    });
+    if (ids.length) {
+      renderMessages();
+      markReadLive(ids);
+    }
+  }
+
+  // ── 패널 열기/닫기 ───────────────────────────────────────────────────────
+  function openPanel() {
+    if (!st.started || !currentProfile || !el.panel) return;
+    st.open = true;
+    el.panel.hidden = false;
+    if (isMobileViewport()) document.body.classList.add('wc-scroll-lock');
+    renderMembers();
+    renderMessages();
+    scrollToBottom();
+    updatePanelUI();
+    if (!document.hidden) markVisibleRead();
+    setTimeout(function () { if (st.open && el.input) el.input.focus(); }, 30);
+  }
+  function closePanel() {
+    st.open = false;
+    if (el.panel) el.panel.hidden = true;
+    document.body.classList.remove('wc-scroll-lock');
+    closePicker();
+    cancelDelete();
+    updatePanelUI();
+    if (el.fab && el.fab.focus) { try { el.fab.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
+  }
+  function togglePanel() { if (st.open) closePanel(); else openPanel(); }
+
+  // ── 자료실 첨부 피커 ─────────────────────────────────────────────────────
+  function pickerDocs() {
+    var arr = (typeof dataRoom !== 'undefined' && Array.isArray(dataRoom)) ? dataRoom : [];
+    return arr.map(function (d) {
+      return {
+        dbId: d.dbId, title: d.title || '', category: d.category || '', docSource: d.docSource || 'collected',
+        date: d.date || '', companyId: d.companyId || '',
+        companyName: (typeof companies !== 'undefined' && companies && companies[d.companyId] && companies[d.companyId].name) || '',
+        storagePath: d.storagePath || ''
+      };
+    });
+  }
+  function renderPicker() {
+    if (!el.pickerList) return;
+    var docs = pickerDocs();
+    if (!docs.length) {
+      el.pickerList.innerHTML = '<div class="wc-sheet-empty">공식 자료실에 첨부할 수 있는 문서가 없습니다.<br>관리자 CMS에서 자료를 먼저 올려 주세요.</div>';
+      return;
+    }
+    el.pickerList.innerHTML = docs.map(function (d) {
+      var t = attachmentType({ storage_path: d.storagePath, title: d.title });
+      var meta = [d.companyName, d.category, d.docSource === 'public' ? '공개' : '자료 수집', d.date].filter(Boolean).join(' · ');
+      return '<button type="button" class="wc-doc-row" data-pick="' + escHtml(d.dbId) + '">' +
+        '<span class="wc-doc-ico" aria-hidden="true">' + t.icon + '</span>' +
+        '<span class="wc-doc-body">' +
+          '<span class="wc-doc-title">' + escHtml(d.title) + '</span>' +
+          '<span class="wc-doc-meta">' + escHtml(meta) + '</span>' +
+        '</span>' +
+        '<span class="wc-doc-pick">선택</span>' +
+      '</button>';
+    }).join('');
+  }
+  function openPicker() {
+    if (!st.started || !el.picker) return;
+    if (!st.attachable) { /* noop */ }
+    st.pickerOpen = true;
+    renderPicker();
+    el.picker.hidden = false;
+    updatePanelUI();
+  }
+  function closePicker() {
+    st.pickerOpen = false;
+    if (el.picker) el.picker.hidden = true;
+    if (el.attachBtn) el.attachBtn.setAttribute('aria-expanded', 'false');
+  }
+  function pickAttachment(docId) {
+    var d = pickerDocs().filter(function (x) { return x.dbId === docId; })[0];
+    if (!d) return;
+    st.attachment = {
+      doc_id: d.dbId, title: d.title, category: d.category, doc_source: d.docSource,
+      doc_date: d.date, company_id: d.companyId, company_name: d.companyName, storage_path: d.storagePath
+    };
+    closePicker();
+    updateAttachBar();
+    updateSendState();
+    if (el.input) el.input.focus();
+  }
+  function openAttachmentDoc(docId) {
+    var arr = (typeof dataRoom !== 'undefined' && Array.isArray(dataRoom)) ? dataRoom : [];
+    var idx = arr.findIndex(function (x) { return x && x.dbId === docId; });
+    if (PREVIEW) {
+      showToast('미리보기 모드에서는 문서 열람이 열리지 않습니다. (실서버에서는 서명 URL 뷰어로 연결)');
+      return;
+    }
+    if (idx < 0) { showToast('자료실에서 삭제되었거나 열 수 없는 문서입니다.'); return; }
+    if (typeof openDocViewer === 'function') openDocViewer(idx);
+  }
+
+  // ── 전송 ──────────────────────────────────────────────────────────────────
+  function autosize() {
+    if (!el.input) return;
+    el.input.style.height = 'auto';
+    var h = Math.min(el.input.scrollHeight, 96);
+    el.input.style.height = Math.max(38, h) + 'px';
+  }
+  function handleSubmit(ev) {
+    if (ev) ev.preventDefault();
+    if (!st.started || st.busy || st.error) return;
+    var text = (el.input.value || '').trim();
+    var att = st.attachment;
+    if (!text && !att) return;
+    sendMessage(text, att);
+  }
+  function sendMessage(text, att) {
+    st.busy = true;
+    updateSendState();
+    if (PREVIEW) {
+      var m = {
+        id: 'demo-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        room: ROOM, author_id: myId(), author_name: currentProfile.displayName, author_org: roleOrg(currentProfile.role),
+        body: text, attachment: att ? Object.assign({}, att) : null, attachment_doc_id: att ? att.doc_id : null,
+        read_by: [myId()], created_at: new Date().toISOString()
+      };
+      st.messages.push(m);
+      st.messages.sort(sortByTime);
+      el.input.value = '';
+      st.attachment = null;
+      autosize(); updateAttachBar(); updateSendState();
+      renderMessages(); scrollToBottom();
+      st.busy = false; updateSendState();
+      return;
+    }
+    var payload = { author_id: myId(), body: text, attachment_doc_id: att ? att.doc_id : null };
+    sb.from(TABLE).insert(payload).select().single().then(function (res) {
+      if (res.error) throw res.error;
+      upsertMessage(normalizeRow(res.data));
+      el.input.value = '';
+      st.attachment = null;
+      autosize(); updateAttachBar();
+      renderMessages(); scrollToBottom();
+    }).catch(function (err) {
+      console.warn('[wonilpro-chat] send failed:', err);
+      if (typeof isAuthError === 'function' && isAuthError(err)) {
+        return failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+      }
+      showToast('메시지를 보내지 못했습니다: ' + String((err && err.message) || '권한 또는 네트워크 오류'));
+    }).then(function () {
+      st.busy = false; updateSendState();
+    });
+  }
+
+  // ── 관리자 삭제 (재확인 다이얼로그) ────────────────────────────────────────
+  function askDelete(id) {
+    if (!isAdmin()) return;
+    var m = st.messages.filter(function (x) { return x.id === id; })[0];
+    if (!m) return;
+    st.confirmId = id;
+    if (el.confirm) el.confirm.hidden = false;
+    setTimeout(function () { if (el.confirmOk) el.confirmOk.focus(); }, 20);
+  }
+  function cancelDelete() {
+    st.confirmId = null;
+    if (el.confirm) el.confirm.hidden = true;
+  }
+  function confirmDelete() {
+    var id = st.confirmId;
+    if (!id) return;
+    cancelDelete();
+    if (PREVIEW) {
+      st.messages = st.messages.filter(function (x) { return x.id !== id; });
+      renderMessages();
+      showToast('메시지가 삭제되었습니다. (미리보기)');
+      return;
+    }
+    sb.from(TABLE).delete().eq('id', id).then(function (res) {
+      if (res.error) throw res.error;
+      st.messages = st.messages.filter(function (x) { return x.id !== id; });
+      renderMessages();
+      showToast('메시지가 삭제되었습니다.');
+    }).catch(function (err) {
+      console.warn('[wonilpro-chat] delete failed:', err);
+      if (typeof isAuthError === 'function' && isAuthError(err)) {
+        return failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+      }
+      showToast('삭제하지 못했습니다: ' + String((err && err.message) || '권한 또는 네트워크 오류'));
+    });
+  }
+
+  // ── 실시간(실서버) ────────────────────────────────────────────────────────
+  function onRealtimeInsert(row) {
+    if (!row) return;
+    var m = normalizeRow(row);
+    if (!m.id) return;
+    if (st.messages.some(function (x) { return x.id === m.id; })) return;
+    st.messages.push(m);
+    st.messages.sort(sortByTime);
+    var mine = m.author_id === myId();
+    if (!mine && (!st.open || document.hidden)) {
+      st.unread += 1;
+      applyUnreadUI();
+    } else if (!mine) {
+      m.read_by = Array.from(new Set((m.read_by || []).concat(myId())));
+      markReadLive([m.id]);
+      renderMessages();
+      scrollToBottom();
+    } else {
+      renderMessages();
+      scrollToBottom();
+    }
+  }
+  function onRealtimeUpdate(row) {
+    if (!row || !row.id) return;
+    var m = normalizeRow(row);
+    for (var i = 0; i < st.messages.length; i++) {
+      if (st.messages[i].id === m.id) { st.messages[i] = m; break; }
+    }
+    renderMessages();
+  }
+  function onRealtimeDelete(oldRow) {
+    if (!oldRow || !oldRow.id) return;
+    st.messages = st.messages.filter(function (x) { return x.id !== oldRow.id; });
+    renderMessages();
+  }
+  function teardownLive() {
+    if (st.channel && sb) {
+      try { st.channel.untrack(); } catch (e) { /* noop */ }
+      try { sb.removeChannel(st.channel); } catch (e) { /* noop */ }
+    }
+    st.channel = null;
+  }
+  function subscribeLive() {
+    if (PREVIEW || !sb || !currentProfile) return;
+    teardownLive();
+    var ch = sb.channel(CHANNEL, { config: { presence: { key: myId() } } });
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: TABLE }, function (payload) { onRealtimeInsert(payload && payload.new); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: TABLE }, function (payload) { onRealtimeUpdate(payload && payload.new); })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: TABLE }, function (payload) { onRealtimeDelete(payload && payload.old); })
+      .on('presence', { event: 'sync' }, function () { updateOnlineFromPresence(ch); })
+      .subscribe(function (status) {
+        if (status === 'SUBSCRIBED' && currentProfile) {
+          try {
+            ch.track({
+              user_id: myId(), name: currentProfile.displayName,
+              org: roleOrg(currentProfile.role), role: currentProfile.role
+            });
+          } catch (e) { /* noop */ }
+        }
+      });
+    st.channel = ch;
+  }
+  function loadLive() {
+    if (PREVIEW || !sb || !currentProfile) return;
+    st.loading = true; st.loaded = false; st.error = '';
+    renderMessages();
+    Promise.all([
+      sb.rpc('wonilpro_chat_members'),
+      sb.from(TABLE).select('*').eq('room', ROOM).order('created_at', { ascending: true }).limit(300)
+    ]).then(function (results) {
+      var mRes = results[0], rRes = results[1];
+      if (mRes.error) throw mRes.error;
+      if (rRes.error) throw rRes.error;
+      st.members = (Array.isArray(mRes.data) ? mRes.data : []).map(function (p) {
+        return {
+          user_id: p.user_id,
+          name: p.display_name || p.email || '이름 없음',
+          org: p.org || roleOrg(p.role),
+          role: p.role
+        };
+      });
+      st.messages = (rRes.data || []).map(normalizeRow).sort(sortByTime);
+      st.online = new Set(st.members.filter(function (m) { return m.user_id === myId(); }).map(function (m) { return m.user_id; }));
+      st.loaded = true; st.loading = false;
+      renderMembers();
+      renderMessages();
+      scrollToBottom();
+      subscribeLive();
+      if (st.open && !document.hidden) markVisibleRead();
+    }).catch(function (err) {
+      st.loading = false; st.loaded = true;
+      console.warn('[wonilpro-chat] load failed:', err);
+      if (typeof isAuthError === 'function' && isAuthError(err)) {
+        return failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+      }
+      st.error = '채팅 테이블이 아직 준비되지 않았거나 일시적인 오류입니다. 관리자에게 SQL 마이그레이션 적용을 확인해 주세요.';
+      renderMessages();
+    });
+  }
+
+  // ── 미리보기 전용 데모 동작 ────────────────────────────────────────────────
+  function injectIncoming(optionalText) {
+    if (!PREVIEW || !st.started) return null;
+    var other = (st.members || []).filter(function (x) { return x.user_id !== myId(); })[0] ||
+      { user_id: 'preview-kimminsu', name: '김민수', org: '투자 검토' };
+    var text = optionalText || DEMO_INCOMING_TEXTS[demoIncomingIdx % DEMO_INCOMING_TEXTS.length];
+    demoIncomingIdx += 1;
+    var m = {
+      id: 'demo-in-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      room: ROOM, author_id: other.user_id, author_name: other.name, author_org: other.org,
+      body: text, attachment: null, attachment_doc_id: null,
+      read_by: [other.user_id], created_at: new Date().toISOString()
+    };
+    st.messages.push(m);
+    st.messages.sort(sortByTime);
+    if (!st.open || document.hidden) {
+      st.unread += 1;
+      applyUnreadUI();
+    } else {
+      m.read_by = m.read_by.concat(myId());
+      renderMessages();
+      scrollToBottom();
+    }
+    return m;
+  }
+  function simulateRead() {
+    if (!PREVIEW) return;
+    var me = myId();
+    var others = (st.members || []).filter(function (x) { return x.user_id !== me; }).map(function (x) { return x.user_id; });
+    st.messages.forEach(function (m) {
+      if (m.author_id === me) {
+        m.read_by = Array.from(new Set((m.read_by || []).concat(others)));
+      }
+    });
+    renderMessages();
+  }
+
+  // ── 시작/종료/화면 전환 훅 ─────────────────────────────────────────────────
+  function start() {
+    if (!currentProfile || !el.root) return;
+    var uid = currentProfile.userId;
+    if (st.started && st.startedFor === uid) return;
+    teardownLive();
+    st.started = true; st.startedFor = uid;
+    st.open = false; st.unread = 0; st.attachment = null; st.pickerOpen = false; st.confirmId = null;
+    st.error = '';
+    if (!PREVIEW) { st.messages = []; st.members = []; st.online = new Set(); st.loaded = false; }
+    if (el.panel) el.panel.hidden = true;
+    document.body.classList.remove('wc-scroll-lock');
+    applyUnreadUI();
+    updatePanelUI();
+    renderMembers();
+    renderMessages();
+    if (!PREVIEW) loadLive();
+  }
+  function hardReset() {
+    teardownLive();
+    st.started = false; st.startedFor = null;
+    st.open = false; st.unread = 0; st.attachment = null; st.pickerOpen = false; st.confirmId = null;
+    st.messages = []; st.members = []; st.online = new Set();
+    st.loaded = false; st.loading = false; st.error = ''; st.busy = false;
+    document.body.classList.remove('wc-scroll-lock');
+    if (el.panel) el.panel.hidden = true;
+    if (el.picker) el.picker.hidden = true;
+    if (el.confirm) el.confirm.hidden = true;
+    if (el.list) el.list.innerHTML = '';
+    if (el.members) el.members.innerHTML = '';
+    if (el.input) el.input.value = '';
+    applyUnreadUI();
+    updatePanelUI();
+  }
+  function onViewChange(view) {
+    if (!el.root) return;
+    var loggedIn = !!currentProfile && (view === 'portal' || view === 'adminDashboard');
+    el.root.hidden = !loggedIn;
+    if (!loggedIn) {
+      if (st.started) hardReset();
+      return;
+    }
+    start();
+  }
+
+  // ── 미리보기 부팅 (실서버 Supabase 미호출) ─────────────────────────────────
+  function bootPreview() {
+    var D = window.WONIL_CHAT_PREVIEW_DATA;
+    if (!D) {
+      showLoginError('미리보기 데이터를 불러오지 못했습니다.');
+      showView('login');
+      return;
+    }
+    var t = D.tables;
+    buildState(t.wonilpro_companies, t.wonilpro_org_roles, t.wonilpro_risks, t.wonilpro_questions, t.wonilpro_documents);
+    selectedId = companyOrder[0] || null;
+    currentProfile = {
+      userId: D.me.user_id, email: D.me.email, role: D.me.role, displayName: D.me.name
+    };
+    st.members = (D.members || []).map(function (m) {
+      return { user_id: m.user_id, name: m.name, org: m.org, role: m.role };
+    });
+    st.messages = (D.messages || []).map(normalizeRow).sort(sortByTime);
+    st.online = new Set((D.members || []).filter(function (m) { return m.online; }).map(function (m) { return m.user_id; }));
+    st.loaded = true; st.loading = false; st.error = '';
+    st.started = false; st.startedFor = null;
+    showView('portal');
+    refreshMainSite();
+    try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
+  }
+  function previewLogin() {
+    if (!PREVIEW) return;
+    bootPreview();
+    showToast('미리보기 모드 · 예시 계정(태승 / 총괄 관리자)으로 로그인되었습니다.');
+  }
+
+  // ── 이벤트 바인딩 ─────────────────────────────────────────────────────────
+  function bindEvents() {
+    if (!el.root) return;
+    if (el.fab) el.fab.addEventListener('click', togglePanel);
+    if (el.close) el.close.addEventListener('click', closePanel);
+    if (el.input) {
+      el.input.addEventListener('input', function () { autosize(); updateSendState(); });
+      el.input.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
+          ev.preventDefault();
+          if (!el.send.disabled) handleSubmit();
+        }
+      });
+    }
+    if (el.form) el.form.addEventListener('submit', handleSubmit);
+    if (el.attachBtn) el.attachBtn.addEventListener('click', function () { if (st.pickerOpen) closePicker(); else openPicker(); });
+    if (el.attachRemove) el.attachRemove.addEventListener('click', function () {
+      st.attachment = null; updateAttachBar(); updateSendState();
+      if (el.pickerList) { /* noop */ }
+      if (el.input) el.input.focus();
+    });
+    if (el.pickerClose) el.pickerClose.addEventListener('click', closePicker);
+    if (el.picker) el.picker.addEventListener('click', function (ev) {
+      if (ev.target === el.picker) { closePicker(); return; }
+      var row = ev.target.closest ? ev.target.closest('[data-pick]') : null;
+      if (row) pickAttachment(row.getAttribute('data-pick'));
+    });
+    if (el.list) el.list.addEventListener('click', function (ev) {
+      var delBtn = ev.target.closest ? ev.target.closest('[data-del]') : null;
+      if (delBtn) { ev.preventDefault(); askDelete(delBtn.getAttribute('data-del')); return; }
+      var openBtn = ev.target.closest ? ev.target.closest('[data-open-doc]') : null;
+      if (openBtn) { ev.preventDefault(); openAttachmentDoc(openBtn.getAttribute('data-open-doc')); }
+    });
+    if (el.confirmCancel) el.confirmCancel.addEventListener('click', cancelDelete);
+    if (el.confirmOk) el.confirmOk.addEventListener('click', confirmDelete);
+    if (el.confirm) el.confirm.addEventListener('click', function (ev) { if (ev.target === el.confirm) cancelDelete(); });
+    if (el.demoIncoming) el.demoIncoming.addEventListener('click', function () { injectIncoming(); renderMessages(); scrollToBottom(); });
+    if (el.demoRead) el.demoRead.addEventListener('click', simulateRead);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && st.open) markVisibleRead();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      if (el.confirm && !el.confirm.hidden) { cancelDelete(); return; }
+      if (st.pickerOpen) { closePicker(); return; }
+      if (st.open) closePanel();
+    });
+  }
+
+  function init() {
+    cacheEls();
+    bindEvents();
+    if (el.root) el.root.hidden = true;
+    applyUnreadUI();
+    updatePanelUI();
+  }
+
+  // 스크립트는 </body> 직전에 실행되므로 채팅 마크업은 이미 파싱되어 있다.
+  init();
+
+  window.WonilChat = {
+    isPreviewMode: function () { return PREVIEW; },
+    bootPreview: bootPreview,
+    previewLogin: previewLogin,
+    onViewChange: onViewChange,
+    hardReset: hardReset,
+    _preview: { injectIncoming: injectIncoming, simulateRead: simulateRead, state: st }
+  };
+})();
