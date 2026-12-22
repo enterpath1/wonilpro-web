@@ -43,6 +43,7 @@
     lastChimeAt: 0,         // 연속 메시지 폭주 대비 1.5초 쿨다운
     listening: false,       // 음성 입력 듣는 중
     rec: null,              // SpeechRecognition 인스턴스
+    micSessionId: 0,        // getUserMedia 대기 중 닫힘·재시작 가드용 시퀀스
     micBase: '',
     micFinal: ''
   };
@@ -444,6 +445,7 @@
     el.micBtn.title = st.listening ? '듣는 중… 눌러서 중지' : '음성으로 입력 (한국어)';
   }
   function abortMic() {
+    st.micSessionId = (st.micSessionId || 0) + 1;   // 대기 중인 getUserMedia 콜백이 뒤늦게 rec.start() 하지 못하게
     if (st.rec) { try { if (st.rec.abort) st.rec.abort(); else st.rec.stop(); } catch (e) { /* noop */ } }
     st.rec = null;
     st.listening = false;
@@ -474,6 +476,8 @@
     st.micBase = base;
     st.micFinal = '';
     st.rec = rec;
+    var sessionId = (st.micSessionId || 0) + 1;
+    st.micSessionId = sessionId;
     var failed = false;
     rec.onstart = function () {
       if (st.rec !== rec) return;
@@ -503,16 +507,18 @@
       var code = (ev && ev.error) || '';
       if (code === 'aborted') return;
       failed = true;
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
-        showToast('마이크 권한을 허용해 주세요. 주소창 왼쪽의 마이크 아이콘에서 허용할 수 있습니다.');
+      if (code === 'not-allowed') {
+        showToast('마이크 권한이 차단되어 있습니다 (not-allowed). 주소창 왼쪽 아이콘 → 마이크 → 허용 후 새로고침해 주세요.');
+      } else if (code === 'service-not-allowed') {
+        showToast('이 브라우저의 음성 인식 서비스가 제한되어 있습니다 (service-not-allowed). Chrome 정식판으로 열거나 PC는 Win+H · 폰은 키보드 마이크를 이용해 주세요.');
+      } else if (code === 'audio-capture') {
+        showToast('연결된 마이크를 찾을 수 없습니다 (audio-capture). 마이크·이어셋 연결 상태를 확인해 주세요.');
       } else if (code === 'no-speech') {
         showToast('음성이 들리지 않았습니다. 다시 눌러서 말씀해 주세요.');
-      } else if (code === 'audio-capture') {
-        showToast('마이크를 찾을 수 없습니다. 마이크가 연결되어 있는지 확인해 주세요.');
       } else if (code === 'network') {
-        showToast('음성 인식 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+        showToast('음성 인식 연결에 실패했습니다 (network). 잠시 후 다시 시도해 주세요.');
       } else {
-        showToast('음성 입력을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        showToast('음성 입력을 시작하지 못했습니다 (' + (code || 'unknown') + '). 잠시 후 다시 시도해 주세요.');
       }
     };
     rec.onend = function () {
@@ -524,15 +530,56 @@
       // 자동 전송하지 않음 — 인식된 텍스트를 입력창에 담아 두고 확인 후 '전송'을 누르게 함
       if (!failed && el.input) { try { el.input.focus(); } catch (e) { /* noop */ } }
     };
-    try {
-      rec.start();
-      st.listening = true;   // onstart 전에도 즉시 빨간 펄스 상태로 반응
-      updateMicUI();
-    } catch (e) {
-      st.rec = null;
-      st.listening = false;
-      updateMicUI();
-      showToast('음성 입력을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    function beginRecognition() {
+      // getUserMedia 대기 중 패널이 닫히거나 세션이 바뀌었으면 rec.start() 하지 않음
+      if (st.micSessionId !== sessionId || st.rec !== rec) return;
+      try {
+        rec.start();
+        st.listening = true;   // onstart 전에도 즉시 빨간 펄스 상태로 반응
+        updateMicUI();
+      } catch (e) {
+        if (st.rec === rec) {
+          st.rec = null;
+          st.listening = false;
+          updateMicUI();
+        }
+        showToast('음성 입력을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      }
+    }
+    var md = navigator.mediaDevices;
+    if (md && typeof md.getUserMedia === 'function') {
+      // 브라우저 네이티브 마이크 허용 팝업을 먼저 띄운다 (이미 허용 상태면 팝업 없이 즉시 통과)
+      var gum;
+      try {
+        gum = md.getUserMedia({ audio: true });
+      } catch (e) {
+        gum = Promise.reject(e);
+      }
+      Promise.resolve(gum).then(function (stream) {
+        // 임시 스트림은 즉시 정리하고 SpeechRecognition을 시작
+        try {
+          if (stream && stream.getTracks) {
+            stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* noop */ } });
+          }
+        } catch (e) { /* noop */ }
+        beginRecognition();
+      }).catch(function (err) {
+        if (st.micSessionId !== sessionId || st.rec !== rec) return;
+        var name = (err && err.name) || '';
+        st.rec = null;
+        st.listening = false;
+        updateMicUI();
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          showToast('마이크 권한이 차단되어 있습니다 (not-allowed). 주소창 왼쪽 아이콘 → 마이크 → 허용 후 새로고침해 주세요.');
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          showToast('연결된 마이크를 찾을 수 없습니다 (audio-capture).');
+        } else {
+          showToast('마이크를 열지 못했습니다 (' + (name || 'unknown') + ').');
+        }
+      });
+    } else {
+      // getUserMedia 미지원 구형 환경: 기존처럼 바로 시작
+      beginRecognition();
     }
   }
 
