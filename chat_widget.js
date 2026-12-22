@@ -499,8 +499,18 @@
       }).catch(function (e) { console.warn('[wonilpro-chat] mark_read error:', e); });
     } catch (e) { console.warn('[wonilpro-chat] mark_read error:', e); }
   }
+  function clearAppBadgeSafe() {
+    // 홈 화면 아이콘 숫자 배지(PWA·삼성 Internet 등) 정리 — 미지원 브라우저에서는 조용히 무시
+    try {
+      if (navigator && typeof navigator.clearAppBadge === 'function') {
+        var p = navigator.clearAppBadge();
+        if (p && typeof p.catch === 'function') p.catch(function () { /* noop */ });
+      }
+    } catch (e) { /* noop */ }
+  }
   function markVisibleRead() {
     if (st.unread > 0) { st.unread = 0; applyUnreadUI(); }
+    clearAppBadgeSafe();   // 앱을 열어 확인하면 홈 화면 아이콘 배지 숫자가 사라지도록
     if (!st.open || document.hidden || !st.loaded) return;
     var me = myId();
     if (!me) return;
