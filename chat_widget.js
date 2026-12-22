@@ -235,6 +235,23 @@
         '</span>';
     }).join('');
   }
+  // ── 접속(ON/OFF) 상태 읽기 전용 노출 (어드민 좌측 '발급 아이디 내역' 카드가 재사용) ──
+  //   · getOnlineIds() : 현재 Presence에 접속 중인 user_id 배열(복사본)
+  //   · onPresenceChange(fn) : Presence 명단이 바뀔 때마다 fn(ids) 호출 · 해제 함수 반환
+  var presenceListeners = [];
+  function notifyPresenceChange() {
+    var ids = Array.from(st.online);
+    presenceListeners.slice().forEach(function (fn) { try { fn(ids); } catch (e) { /* noop */ } });
+  }
+  function getOnlineIds() { return Array.from(st.online); }
+  function onPresenceChange(fn) {
+    if (typeof fn !== 'function') return function () {};
+    presenceListeners.push(fn);
+    return function () {
+      var i = presenceListeners.indexOf(fn);
+      if (i >= 0) presenceListeners.splice(i, 1);
+    };
+  }
   function updateOnlineFromPresence(ch) {
     try {
       var stateObj = (ch && typeof ch.presenceState === 'function') ? ch.presenceState() : {};
@@ -245,6 +262,7 @@
       });
       st.online = ids;
       renderMembers();
+      notifyPresenceChange();
     } catch (e) { /* noop */ }
   }
 
@@ -863,6 +881,7 @@
       st.online = new Set(st.members.filter(function (m) { return m.user_id === myId(); }).map(function (m) { return m.user_id; }));
       st.loaded = true; st.loading = false;
       renderMembers();
+      notifyPresenceChange();
       renderMessages();
       scrollToBottom();
       subscribeLive();
@@ -925,7 +944,7 @@
     st.started = true; st.startedFor = uid;
     st.open = false; st.unread = 0; st.attachment = null; st.pickerOpen = false; st.confirmId = null;
     st.error = '';
-    if (!PREVIEW) { st.messages = []; st.members = []; st.online = new Set(); st.loaded = false; }
+    if (!PREVIEW) { st.messages = []; st.members = []; st.online = new Set(); st.loaded = false; notifyPresenceChange(); }
     if (el.panel) el.panel.hidden = true;
     document.body.classList.remove('wc-scroll-lock');
     applyUnreadUI();
@@ -940,6 +959,7 @@
     st.open = false; st.unread = 0; st.attachment = null; st.pickerOpen = false; st.confirmId = null;
     st.messages = []; st.members = []; st.online = new Set();
     st.loaded = false; st.loading = false; st.error = ''; st.busy = false;
+    notifyPresenceChange();
     abortMic();
     document.body.classList.remove('wc-scroll-lock');
     if (el.panel) el.panel.hidden = true;
@@ -1091,6 +1111,8 @@
     hardReset: hardReset,
     openPanel: openPanel,
     closePanel: closePanel,
+    getOnlineIds: getOnlineIds,
+    onPresenceChange: onPresenceChange,
     _preview: { injectIncoming: injectIncoming, simulateRead: simulateRead, playChime: playChime, state: st }
   };
 })();

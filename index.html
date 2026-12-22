@@ -763,6 +763,49 @@
     .admin-issued-badge.is-viewer { background-color: rgba(51, 65, 85, 0.6); border-color: #475569; color: #e2e8f0; }
     .admin-issued-badge.is-active { background-color: rgba(16, 185, 129, 0.15); border-color: rgba(52, 211, 153, 0.4); color: #6ee7b7; }
     .admin-issued-badge.is-suspended { background-color: rgba(239, 68, 68, 0.15); border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+    /* 실시간 접속(ON/OFF) — 채팅 위젯 Presence 재사용 · ON 초록(#22c55e) / OFF 회색(#64748b) */
+    .admin-issued-presence {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.5;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .admin-issued-presence.is-on { background-color: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.5); color: #22c55e; }
+    .admin-issued-presence.is-off { background-color: rgba(100, 116, 139, 0.16); border-color: rgba(100, 116, 139, 0.45); color: #64748b; }
+    .admin-issued-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      flex-shrink: 0;
+    }
+    .admin-issued-presence.is-on .admin-issued-dot { box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25); }
+    /* 행별 수정 버튼 (관리자 전용 · 수정 모달 열기) */
+    .admin-issued-edit {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 5px;
+      border: 1px solid #475569;
+      background-color: rgba(51, 65, 85, 0.75);
+      color: #e2e8f0;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.5;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .admin-issued-edit:hover { background-color: #2563eb; border-color: #60a5fa; color: #ffffff; }
   </style>
 
   <!-- ── 선택 기업 핵심 브리프 카드 (검토 기업 탭: 레이더 비교 바로 아래 · 공식 자료실 바로 위) ──
@@ -2583,7 +2626,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           <h3 class="flex-1 min-w-0 text-[17px] font-extrabold text-white tracking-tight leading-snug">발급 아이디 내역</h3>
           <span id="adminIssuedCount" class="shrink-0 px-2 py-0.5 rounded-full bg-blue-500/15 border border-blue-400/40 text-[#93C5FD] text-[11.5px] font-extrabold whitespace-nowrap">총 0명</span>
         </div>
-        <p class="mt-3 text-[12px] text-slate-400 leading-relaxed">발급한 <strong class="text-slate-200">아이디·이름·직급</strong>입니다.</p>
+        <p class="mt-3 text-[12px] text-slate-400 leading-relaxed">발급한 <strong class="text-slate-200">아이디·이름·직급</strong>과 실시간 접속(ON/OFF) 상태입니다.</p>
         <div id="adminIssuedTableWrap" class="mt-3 rounded-xl border border-slate-700 overflow-hidden">
           <div class="admin-issued-row admin-issued-head px-3 py-2 bg-slate-800/80 border-b border-slate-700">
             <span>아이디</span><span>이름</span><span>직급</span>
@@ -2738,6 +2781,55 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-950/70 flex items-center justify-end gap-2">
         <button id="adminAccountCloseBtn" type="button" onclick="closeAdminAccountModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[12.5px] font-bold cursor-pointer">닫기</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 발급 아이디 수정 모달 (관리자 전용 · 기존 wonilpro_profiles RLS 정책 사용 · 비밀번호 미표시) -->
+  <div id="issuedEditModal" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="issuedEditModalTitle">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-700">
+        <div class="min-w-0">
+          <h3 id="issuedEditModalTitle" class="text-[17px] font-extrabold text-white">발급 아이디 수정</h3>
+          <p class="text-[12.5px] text-slate-400 mt-0.5">관리자 전용 · 아이디(로그인 ID)는 바꿀 수 없습니다.</p>
+        </div>
+        <button type="button" onclick="closeIssuedEditModal()" class="text-slate-400 hover:text-white text-[20px] font-bold px-2 cursor-pointer" aria-label="발급 아이디 수정 모달 닫기">✕</button>
+      </div>
+      <form id="issuedEditForm" onsubmit="saveIssuedEdit(event)" novalidate class="p-5 space-y-4 overflow-y-auto">
+        <div>
+          <label for="ieLoginId" class="block text-[13px] font-bold text-slate-300 mb-1">아이디</label>
+          <input id="ieLoginId" type="text" readonly tabindex="-1" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800/60 border border-slate-700 text-slate-400 text-[14.5px] font-bold cursor-not-allowed" />
+        </div>
+        <div>
+          <label for="ieDisplayName" class="block text-[13px] font-bold text-slate-300 mb-1">이름/표시명</label>
+          <input id="ieDisplayName" type="text" required maxlength="80" placeholder="예: 홍길동 이사" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] placeholder:text-slate-500 focus:outline-none focus:border-blue-400" />
+        </div>
+        <div>
+          <label for="iePosition" class="block text-[13px] font-bold text-slate-300 mb-1">직급 <span class="text-slate-400 font-semibold">(선택)</span></label>
+          <input id="iePosition" type="text" maxlength="40" autocomplete="off" placeholder="예: 대표, 이사, 팀장, 검토위원" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] placeholder:text-slate-500 focus:outline-none focus:border-blue-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="ieRole" class="block text-[13px] font-bold text-slate-300 mb-1">권한</label>
+            <select id="ieRole" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] focus:outline-none focus:border-blue-400 disabled:opacity-60 disabled:cursor-not-allowed">
+              <option value="viewer">검토자 (열람 전용)</option>
+              <option value="admin">관리자 (편집 가능)</option>
+            </select>
+          </div>
+          <div>
+            <label for="ieStatus" class="block text-[13px] font-bold text-slate-300 mb-1">상태</label>
+            <select id="ieStatus" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] focus:outline-none focus:border-blue-400 disabled:opacity-60 disabled:cursor-not-allowed">
+              <option value="active">활성</option>
+              <option value="suspended">정지</option>
+            </select>
+          </div>
+        </div>
+        <p id="ieSelfNote" class="hidden text-[12px] font-bold text-amber-300 leading-relaxed">현재 로그인한 본인 계정은 권한·상태를 내릴 수 없습니다.</p>
+        <div id="issuedEditError" class="hidden p-3 rounded-lg bg-red-950/70 border border-red-500/50 text-red-200 text-[13px] font-bold"></div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="issuedEditCancelBtn" type="button" onclick="closeIssuedEditModal()" class="px-4 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-[14px] font-bold cursor-pointer">취소</button>
+          <button id="issuedEditSaveBtn" type="submit" class="px-5 py-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-[14px] font-extrabold cursor-pointer">저장</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -3313,7 +3405,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         if (!el) return;
         el.classList.toggle('hidden', k !== view);
       });
-      ['ssSummaryModal', 'meetingSheetModal', 'meetingLogModal', 'meetingLogDeleteModal', 'adminMemoModal', 'adminErpModal', 'adminAccountModal', 'docViewerModal'].forEach(id => {
+      ['ssSummaryModal', 'meetingSheetModal', 'meetingLogModal', 'meetingLogDeleteModal', 'adminMemoModal', 'adminErpModal', 'adminAccountModal', 'issuedEditModal', 'docViewerModal'].forEach(id => {
         const m = document.getElementById(id);
         if (m) m.classList.add('hidden');
       });
@@ -3684,6 +3776,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       if (countEl) countEl.textContent = `총 ${rows.length}명`;
       if (emptyEl) emptyEl.classList.toggle('hidden', rows.length > 0);
       if (tableWrap) tableWrap.classList.toggle('hidden', rows.length === 0);
+      const onlineSet = issuedOnlineSet();
       listEl.innerHTML = rows.map(u => {
         const email = String(u.email || '');
         const loginId = email.includes('@') ? email.split('@')[0] : email;
@@ -3691,6 +3784,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         const position = String(u.position || '').trim();
         const isAdmin = u.role === 'admin';
         const isActive = u.status === 'active';
+        const isOnline = onlineSet.has(u.user_id);
         return `
           <li class="px-3 py-2.5 bg-slate-950/40" data-user-id="${esc(u.user_id || '')}">
             <div class="admin-issued-row">
@@ -3699,12 +3793,126 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               <span class="admin-issued-pos${position ? '' : ' is-empty'}" title="직급: ${esc(position || '미입력')}">${esc(position || '-')}</span>
             </div>
             <div class="admin-issued-badges">
+              <span class="admin-issued-presence ${isOnline ? 'is-on' : 'is-off'}" data-presence="${isOnline ? 'on' : 'off'}" title="${isOnline ? '지금 wonilpro.com에 접속 중' : '지금 미접속'}"><span class="admin-issued-dot" aria-hidden="true"></span>${isOnline ? 'ON' : 'OFF'}</span>
               <span class="admin-issued-badge ${isAdmin ? 'is-admin' : 'is-viewer'}">${isAdmin ? '관리자' : '검토자'}</span>
               <span class="admin-issued-badge ${isActive ? 'is-active' : 'is-suspended'}">${isActive ? '활성' : '정지'}</span>
+              <button type="button" class="admin-issued-edit" onclick="openIssuedEditModal('${esc(u.user_id || '')}')" aria-label="${esc(name)} 아이디 수정">수정</button>
             </div>
           </li>`;
       }).join('');
     }
+
+    // ── 실시간 접속(ON/OFF) — 공용 채팅 위젯(Supabase Realtime Presence)의 접속 명단을 읽기 전용으로 재사용 ──
+    function issuedOnlineSet() {
+      try {
+        if (window.WonilChat && typeof WonilChat.getOnlineIds === 'function') {
+          return new Set(WonilChat.getOnlineIds() || []);
+        }
+      } catch (e) { /* noop */ }
+      return new Set();
+    }
+
+    // ── 발급 아이디 수정 모달 (관리자 전용 · 기존 wonilpro_profiles RLS 정책 사용 · 비밀번호 미표시) ──
+    let issuedEditTargetId = null;
+
+    function isIssuedEditModalOpen() {
+      const modal = document.getElementById('issuedEditModal');
+      return !!(modal && !modal.classList.contains('hidden'));
+    }
+
+    function openIssuedEditModal(uid) {
+      if (!currentProfile || currentProfile.role !== 'admin') return;
+      const target = (allProfiles || []).find(p => p.user_id === uid);
+      if (!target) return;
+      issuedEditTargetId = uid;
+      const isSelf = uid === currentProfile.userId;
+      const email = String(target.email || '');
+      const idEl = document.getElementById('ieLoginId');
+      const nameEl = document.getElementById('ieDisplayName');
+      const posEl = document.getElementById('iePosition');
+      const roleEl = document.getElementById('ieRole');
+      const statusEl = document.getElementById('ieStatus');
+      const note = document.getElementById('ieSelfNote');
+      const errBox = document.getElementById('issuedEditError');
+      if (idEl) idEl.value = email.includes('@') ? email.split('@')[0] : email;
+      if (nameEl) nameEl.value = target.display_name || '';
+      if (posEl) posEl.value = target.position || '';
+      if (roleEl) { roleEl.value = target.role === 'admin' ? 'admin' : 'viewer'; roleEl.disabled = isSelf; }
+      if (statusEl) { statusEl.value = target.status === 'suspended' ? 'suspended' : 'active'; statusEl.disabled = isSelf; }
+      if (note) note.classList.toggle('hidden', !isSelf);
+      if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+      document.getElementById('issuedEditModal')?.classList.remove('hidden');
+      if (nameEl) setTimeout(() => { try { nameEl.focus({ preventScroll: true }); } catch (e) { /* noop */ } }, 50);
+    }
+
+    function closeIssuedEditModal() {
+      issuedEditTargetId = null;
+      document.getElementById('issuedEditModal')?.classList.add('hidden');
+    }
+
+    async function saveIssuedEdit(e) {
+      if (e) e.preventDefault();
+      if (!currentProfile || currentProfile.role !== 'admin') return;
+      const uid = issuedEditTargetId;
+      const target = (allProfiles || []).find(p => p.user_id === uid);
+      if (!target) { closeIssuedEditModal(); return; }
+      const nameEl = document.getElementById('ieDisplayName');
+      const posEl = document.getElementById('iePosition');
+      const roleEl = document.getElementById('ieRole');
+      const statusEl = document.getElementById('ieStatus');
+      const errBox = document.getElementById('issuedEditError');
+      const btn = document.getElementById('issuedEditSaveBtn');
+      const showEditError = (msg) => {
+        if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
+        showToast(msg);
+      };
+      const displayName = String((nameEl && nameEl.value) || '').trim();
+      const position = String((posEl && posEl.value) || '').trim();
+      const role = (roleEl && roleEl.value) === 'admin' ? 'admin' : 'viewer';
+      const status = (statusEl && statusEl.value) === 'suspended' ? 'suspended' : 'active';
+      if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+      if (!displayName) { showEditError('이름/표시명을 입력해 주세요.'); return; }
+      if (position.length > 40) { showEditError('직급은 40자 이하로 입력해 주세요.'); return; }
+      // 자기 자신(현재 로그인한 관리자) 보호: 관리자 권한 강등·정지 불가
+      if (uid === currentProfile.userId) {
+        if (role !== 'admin') { showEditError('현재 로그인한 본인 계정은 관리자 권한을 내릴 수 없습니다.'); return; }
+        if (status !== 'active') { showEditError('현재 로그인한 본인 계정은 정지 상태로 바꿀 수 없습니다.'); return; }
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
+      try {
+        const ok = await runWrite('계정 정보 수정', async () => {
+          const { error } = await sb.from('wonilpro_profiles')
+            .update({
+              display_name: displayName,
+              position: position,
+              role: role,
+              status: status,
+              updated_at: new Date().toISOString()
+            })
+            .eq('user_id', uid);
+          if (error) throw error;
+        });
+        if (!ok) return;
+        if (uid === currentProfile.userId) currentProfile.displayName = displayName;
+        closeIssuedEditModal();
+        await loadProfiles();
+        renderAdminPanel();
+        showToast('계정 정보가 수정되었습니다.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '저장'; }
+      }
+    }
+
+    // 발급 아이디 수정 모달 — 바깥(배경) 클릭으로 닫기
+    document.addEventListener('click', (ev) => {
+      const modal = document.getElementById('issuedEditModal');
+      if (modal && !modal.classList.contains('hidden') && ev.target === modal) closeIssuedEditModal();
+    });
+
+    // 발급 아이디 수정 모달 — Escape 키로 닫기
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && isIssuedEditModalOpen()) closeIssuedEditModal();
+    });
 
     async function toggleCompanyBlind(id, checked) {
       const comp = companies[id];
@@ -7941,6 +8149,12 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       initTheme();
       renderSSCurrent();
       bootAuth();
+      // 실시간 접속(ON/OFF) — 공용 채팅 위젯 Presence가 바뀌면 어드민 좌측 '발급 아이디 내역' 카드에 즉시 반영
+      try {
+        if (window.WonilChat && typeof WonilChat.onPresenceChange === 'function') {
+          WonilChat.onPresenceChange(() => { if (currentView === 'adminDashboard') renderIssuedIdsPanel(); });
+        }
+      } catch (e) { /* noop */ }
     });
   </script>
   <script src="chat_widget.js"></script>
