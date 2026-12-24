@@ -1435,7 +1435,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
   <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
   <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
-  <link rel="stylesheet" href="chat_widget.css?v=commchat1" />
+  <link rel="stylesheet" href="chat_widget.css?v=commchat2" />
 </head>
 <body>
 
@@ -3222,6 +3222,11 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       </div>
       <div id="wcList" class="wc-list" role="log" aria-live="polite" aria-label="공용 채팅 메시지"></div>
       <div id="wcDmList" class="wc-list wc-dm-list" role="log" aria-live="polite" aria-label="지정 채팅 메시지" hidden></div>
+      <!-- [WONIL TYPING] 입력 중 표시 — 고정 높이 슬롯(레이아웃 흔들림 0) · Supabase Realtime Broadcast -->
+      <div id="wcTyping" class="wc-typing" role="status" aria-live="polite" aria-hidden="true" data-active="false">
+        <span id="wcTypingTxt" class="wc-typing-txt"></span>
+        <span class="wc-typing-dots" aria-hidden="true"><i>•</i><i>•</i><i>•</i></span>
+      </div>
       <form id="wcForm" class="wc-form" autocomplete="off">
         <button type="button" id="wcVideoBtn" class="wc-icon-btn wc-video-btn" aria-label="영상 회의 시작" title="영상 회의 시작 (전체 호출)">📹</button>
         <textarea id="wcInput" class="wc-input" rows="1" maxlength="4000" placeholder="메시지를 입력하세요" aria-label="메시지 입력"></textarea>
@@ -8477,6 +8482,6 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       } catch (e) { /* noop */ }
     });
   </script>
-  <script src="chat_widget.js?v=commchat1"></script>
+  <script src="chat_widget.js?v=commchat2"></script>
 </body>
 </html>

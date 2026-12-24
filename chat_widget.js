@@ -23,6 +23,17 @@
   //  · Realtime postgres_changes 도 구독자 RLS(SELECT 정책)를 통과한 행만 전달된다.
   var DM_TABLE = 'wonilpro_dm_messages';
   var DM_CHANNEL_PREFIX = 'wonilpro-dm-';
+  // ── ⌨️ 입력 중(typing) 표시 — Supabase Realtime Broadcast (DB 테이블·마이그레이션 0건) ──
+  //  · 공용 채팅 : 전용 채널 'wonilpro-typing-public' · room_key = ROOM('general')
+  //  · 지정 채팅 : 현재 선택한 상대와의 정렬된 room_key 채널 'wonilpro-typing-dm:<정렬 uid1>_<정렬 uid2>'
+  //  · payload 는 { room_key, user_id, name, ts, typing } 최소 정보만 — 메시지 본문 절대 미포함
+  var TYPING_EVENT = 'typing';
+  var TYPING_PUBLIC_CHANNEL = 'wonilpro-typing-public';
+  var TYPING_DM_CHANNEL_PREFIX = 'wonilpro-typing-dm:';
+  var TYPING_THROTTLE_MS = 1200;   // input 이벤트 → typing:true 최소 전송 간격 (1.2초에 1번)
+  var TYPING_IDLE_MS = 3000;       // 3초 동안 입력 없으면 typing:false 자동 전송
+  var TYPING_TTL_MS = 3800;        // 수신 측 자동 소멸 (3.8초 — 네트워크가 끊겨도 자동으로 사라짐)
+  var TYPING_TICK_MS = 500;        // 수신 맵 만료 검사 주기
   var BASE_TITLE = document.title;
   // ── 🚨 브라우저 탭 깜빡임 알림 (새 메시지 · 영상 회의 호출) ──────────────────
   //  · 탭 8개를 열어 두어도 wonilpro.com 탭만 제목+파비콘을 번갈아 점멸시켜 눈에 띄게
@@ -142,6 +153,19 @@
     confirmId: null,
     channel: null
   };
+
+  // ── ⌨️ 입력 중(typing) 런타임 상태 (Broadcast · DB 무변경) ──────────────────
+  //  · channels.public : 'wonilpro-typing-public' 구독 채널
+  //  · channels.dm     : 현재 선택 상대와의 'wonilpro-typing-dm:<uid1>_<uid2>' 구독 채널
+  //  · public / dm     : 상대 uid -> { name, expiresAt } (3.8초 뒤 자동 소멸)
+  var typing = {
+    channels: { public: null, dm: null, dmRoomKey: '' },
+    public: {},
+    dm: {},
+    tickTimer: null
+  };
+  // 내가 typing:true 를 알린 상태 — throttle(1.2초) · idle(3초) 타이머 관리
+  var selfTyping = { active: false, roomKey: '', lastSentAt: 0, idleTimer: null };
 
   // ── 📹 영상 회의 런타임 상태 (모달 열림 · 피어 연결 · 로컬 미디어) ─────────
   var call = {
@@ -293,6 +317,8 @@
     el.dmPartnerOrg = document.getElementById('wcDmPartnerOrg');
     el.dmPartnerDot = document.getElementById('wcDmPartnerDot');
     el.dmList = document.getElementById('wcDmList');
+    el.typing = document.getElementById('wcTyping');
+    el.typingTxt = document.getElementById('wcTypingTxt');
     el.demo = document.getElementById('wcDemo');
     el.demoIncoming = document.getElementById('wcDemoIncoming');
     el.demoRead = document.getElementById('wcDemoRead');
@@ -839,12 +865,14 @@
       var on = st.online.has(p.user_id);
       var unread = dm.unread[p.user_id] || 0;
       var active = dm.selectedId === p.user_id;
+      var peerTyping = dmPeerIsTypingNow(p.user_id);
       var initial = String(p.name || '?').trim().charAt(0) || '?';
-      return '<button type="button" class="wc-dm-peer' + (active ? ' is-active' : '') + '" role="option" aria-selected="' + (active ? 'true' : 'false') + '" data-dm-peer="' + escHtml(p.user_id) + '" title="' + escHtml(p.name + ' / ' + p.org + (on ? ' · 접속 중' : ' · 오프라인')) + '">' +
+      return '<button type="button" class="wc-dm-peer' + (active ? ' is-active' : '') + (peerTyping ? ' is-typing' : '') + '" role="option" aria-selected="' + (active ? 'true' : 'false') + '" data-dm-peer="' + escHtml(p.user_id) + '" title="' + escHtml(p.name + ' / ' + p.org + (on ? ' · 접속 중' : ' · 오프라인')) + '">' +
         '<span class="wc-dm-peer-ava" aria-hidden="true">' + escHtml(initial) + '<span class="wc-dm-peer-dot' + (on ? ' on' : '') + '"></span></span>' +
         '<span class="wc-dm-peer-txt">' +
           '<span class="wc-dm-peer-name">' + escHtml(p.name) + '</span>' +
-          '<span class="wc-dm-peer-org">' + escHtml(p.org || '') + '</span>' +
+          '<span class="wc-dm-peer-org"' + (peerTyping ? ' hidden' : '') + '>' + escHtml(p.org || '') + '</span>' +
+          '<span class="wc-dm-peer-typing"' + (peerTyping ? '' : ' hidden') + '>입력 중 <span class="wc-typing-dots" aria-hidden="true"><i>•</i><i>•</i><i>•</i></span></span>' +
         '</span>' +
         (unread > 0 ? '<span class="wc-dm-peer-unread" aria-label="안 읽은 메시지 ' + unread + '개">' + (unread > 99 ? '99+' : unread) + '</span>' : '') +
       '</button>';
@@ -921,8 +949,11 @@
   function selectDmPeer(peerId) {
     if (!peerId || peerId === myId() || !dmPeer(peerId)) return;
     var changed = dm.selectedId !== peerId;
+    if (changed) stopSelfTyping(true);   // ⌨️ 이전 상대에게 '입력 중'을 알렸다면 즉시 해제
     dm.selectedId = peerId;
+    if (changed) { typing.dm = {}; }
     renderDmPeers(); renderDmBar(); renderDmMessages(); scrollDmToBottom(); updateSendState();
+    if (st.open && st.tab === 'dm') { syncTypingDmChannel(); renderTyping(); }
     if (st.open && st.tab === 'dm' && !document.hidden) markDmRead(peerId);
     if (changed && el.input && st.open) { try { el.input.focus(); } catch (e) { /* noop */ } }
   }
@@ -998,6 +1029,7 @@
     });
   }
   function sendDmMessage(text) {
+    stopSelfTyping(true);   // ⌨️ 전송 즉시 '입력 중' 해제
     var peerId = dm.selectedId;
     var peer = peerId ? dmPeer(peerId) : null;
     if (!peer) return;
@@ -1036,6 +1068,7 @@
   }
   function setTab(tab) {
     var next = tab === 'dm' ? 'dm' : 'public';
+    stopSelfTyping(true);   // ⌨️ 탭 전환 시 이전 방에 '입력 중' 해제를 알린다
     if (st.tab !== next) {
       st.tab = next;
       if (el.input) { el.input.value = ''; autosize(); }
@@ -1055,6 +1088,7 @@
       scrollToBottom();
       if (st.open && !document.hidden) markVisibleRead();
     }
+    if (st.open) { syncTypingDmChannel(); renderTyping(); }
     updateSendState();
   }
 
@@ -1119,6 +1153,237 @@
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: DM_TABLE }, function (payload) { onDmRealtimeDelete(payload && payload.old); })
       .subscribe();
     dm.channel = ch;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  ⌨️ 입력 중(typing) 표시 — Supabase Realtime Broadcast (DB 변경 0건)
+  //   · 공용 채팅 : 채널 'wonilpro-typing-public' · room_key = ROOM('general')
+  //   · 지정 채팅 : 현재 선택한 상대와의 채널 'wonilpro-typing-dm:<정렬 uid1>_<정렬 uid2>'
+  //   · 보내기    : input 시 typing:true (1.2초 throttle) · 3초 idle / 전송 / 입력칸 비움 /
+  //                 패널 닫기 / 탭 전환 / 탭 숨김 → 즉시 typing:false
+  //   · 받기      : 본인 · 다른 DM 방 · 참여자 명단에 없는 uid 무시 · expiresAt = now + 3.8초
+  //   · payload   : { room_key, user_id, name, ts, typing } 만 — 메시지 본문은 절대 넣지 않는다
+  // ══════════════════════════════════════════════════════════════════════════
+  function typingDmKey(peerId) {
+    var me = myId();
+    if (!me || !peerId || peerId === me) return '';
+    return [me, peerId].sort().join(':');
+  }
+  function typingDmChannelNameFromKey(roomKey) {
+    return TYPING_DM_CHANNEL_PREFIX + String(roomKey || '').replace(':', '_');
+  }
+  function findMemberById(uid) {
+    var list = st.members || [];
+    for (var i = 0; i < list.length; i++) { if (list[i] && list[i].user_id === uid) return list[i]; }
+    return null;
+  }
+  function activePublicTypingNames() {
+    var now = Date.now(), names = [];
+    Object.keys(typing.public).forEach(function (uid) {
+      var e = typing.public[uid];
+      if (!e || e.expiresAt <= now) return;
+      if (uid === myId()) return;
+      var m = findMemberById(uid);
+      if (!m) return;   // 발급 계정(참여자 명단)에 없는 uid 는 표시하지 않음
+      names.push(m.name || e.name || '참가자');
+    });
+    return names;
+  }
+  function dmPeerIsTypingNow(peerId) {
+    if (!peerId || !dm.selectedId || peerId !== dm.selectedId) return false;
+    var key = typingDmKey(peerId);
+    if (!key || typing.channels.dmRoomKey !== key) return false;
+    var e = typing.dm[peerId];
+    return !!(e && e.expiresAt > Date.now());
+  }
+  function buildTypingLabel(names) {
+    if (!names || !names.length) return '';
+    if (names.length === 1) return names[0] + '님이 입력 중';
+    return names[0] + '님 외 ' + (names.length - 1) + '명이 입력 중';
+  }
+  function currentTypingLabel() {
+    if (!st.started || !st.open) return '';
+    if (st.tab === 'dm') {
+      var p = dm.selectedId ? dmPeer(dm.selectedId) : null;
+      if (p && dmPeerIsTypingNow(p.user_id)) return buildTypingLabel([p.name || '참가자']);
+      return '';
+    }
+    return buildTypingLabel(activePublicTypingNames());
+  }
+  function renderTyping() {
+    var text = currentTypingLabel();
+    if (el.typing) {
+      var on = !!text;
+      el.typing.classList.toggle('is-on', on);
+      el.typing.setAttribute('data-active', on ? 'true' : 'false');
+      el.typing.setAttribute('aria-hidden', on ? 'false' : 'true');
+      if (el.typingTxt) el.typingTxt.textContent = text;
+    }
+    if (el.dmPeers) {
+      var chips = el.dmPeers.querySelectorAll('[data-dm-peer]');
+      for (var i = 0; i < chips.length; i++) {
+        var chip = chips[i];
+        var isT = dmPeerIsTypingNow(chip.getAttribute('data-dm-peer'));
+        chip.classList.toggle('is-typing', isT);
+        var orgEl = chip.querySelector('.wc-dm-peer-org');
+        var typEl = chip.querySelector('.wc-dm-peer-typing');
+        if (orgEl) orgEl.hidden = isT;
+        if (typEl) typEl.hidden = !isT;
+      }
+    }
+  }
+  function stopTypingTicker() {
+    if (typing.tickTimer) { clearInterval(typing.tickTimer); typing.tickTimer = null; }
+  }
+  function ensureTypingTicker() {
+    if (typing.tickTimer) return;
+    typing.tickTimer = setInterval(function () {
+      var now = Date.now(), changed = false;
+      Object.keys(typing.public).forEach(function (k) {
+        if (!typing.public[k] || typing.public[k].expiresAt <= now) { delete typing.public[k]; changed = true; }
+      });
+      Object.keys(typing.dm).forEach(function (k) {
+        if (!typing.dm[k] || typing.dm[k].expiresAt <= now) { delete typing.dm[k]; changed = true; }
+      });
+      if (!Object.keys(typing.public).length && !Object.keys(typing.dm).length) stopTypingTicker();
+      if (changed) renderTyping();
+    }, TYPING_TICK_MS);
+  }
+  function teardownTypingPublic() {
+    if (typing.channels.public && sb) {
+      try { sb.removeChannel(typing.channels.public); } catch (e) { /* noop */ }
+    }
+    typing.channels.public = null;
+    typing.public = {};
+  }
+  function subscribeTypingPublic() {
+    if (PREVIEW || !sb || !currentProfile || !myId()) return;
+    teardownTypingPublic();
+    var ch = sb.channel(TYPING_PUBLIC_CHANNEL, { config: { broadcast: { self: false } } });
+    ch.on('broadcast', { event: TYPING_EVENT }, function (msg) { onTypingBroadcast('public', msg); })
+      .subscribe();
+    typing.channels.public = ch;
+  }
+  function teardownTypingDm(clearDisplay) {
+    if (typing.channels.dm && sb) {
+      try { sb.removeChannel(typing.channels.dm); } catch (e) { /* noop */ }
+    }
+    typing.channels.dm = null;
+    typing.channels.dmRoomKey = '';
+    typing.dm = {};
+    if (clearDisplay !== false) renderTyping();
+  }
+  function syncTypingDmChannel() {
+    if (PREVIEW || !sb || !currentProfile || !myId()) return;
+    var want = (st.started && st.open && st.tab === 'dm' && dm.selectedId) ? typingDmKey(dm.selectedId) : '';
+    if (!want) { teardownTypingDm(true); return; }
+    if (typing.channels.dm && typing.channels.dmRoomKey === want) return;
+    stopSelfTyping(true);
+    teardownTypingDm(false);
+    var ch = sb.channel(typingDmChannelNameFromKey(want), { config: { broadcast: { self: false } } });
+    ch.on('broadcast', { event: TYPING_EVENT }, function (msg) { onTypingBroadcast('dm', msg); })
+      .subscribe();
+    typing.channels.dm = ch;
+    typing.channels.dmRoomKey = want;
+    renderTyping();
+  }
+  function typingContext() {
+    if (PREVIEW || !sb || !st.started || !currentProfile || !myId()) return null;
+    if (st.tab === 'dm') {
+      if (!st.open || !dm.selectedId || !dm.loaded || dm.error) return null;
+      var key = typingDmKey(dm.selectedId);
+      if (!key || !typing.channels.dm || typing.channels.dmRoomKey !== key) return null;
+      return { roomKey: key, channel: typing.channels.dm };
+    }
+    if (!typing.channels.public) return null;
+    return { roomKey: ROOM, channel: typing.channels.public };
+  }
+  function sendTypingBroadcast(ctx, on) {
+    if (PREVIEW || !sb || !ctx || !ctx.channel || !currentProfile) return false;
+    // 최소 정보만 — body·메시지 내용은 어떤 경우에도 payload 에 넣지 않는다.
+    var payload = {
+      room_key: ctx.roomKey,
+      user_id: myId(),
+      name: String(currentProfile.displayName || ''),
+      ts: Date.now(),
+      typing: !!on
+    };
+    try {
+      var res = ctx.channel.send({ type: 'broadcast', event: TYPING_EVENT, payload: payload });
+      if (res && typeof res.catch === 'function') res.catch(function () { /* noop */ });
+      return true;
+    } catch (e) { return false; }
+  }
+  function stopSelfTyping(sendNow) {
+    if (selfTyping.idleTimer) { clearTimeout(selfTyping.idleTimer); selfTyping.idleTimer = null; }
+    var wasActive = selfTyping.active;
+    var prevRoom = selfTyping.roomKey;
+    selfTyping.active = false;
+    selfTyping.roomKey = '';
+    selfTyping.lastSentAt = 0;
+    if (!wasActive || sendNow === false || PREVIEW || !sb) return;
+    var ctx = null;
+    if (prevRoom === ROOM && typing.channels.public) {
+      ctx = { roomKey: prevRoom, channel: typing.channels.public };
+    } else if (typing.channels.dm && typing.channels.dmRoomKey === prevRoom) {
+      ctx = { roomKey: prevRoom, channel: typing.channels.dm };
+    }
+    if (ctx) sendTypingBroadcast(ctx, false);
+  }
+  function onTypingInput() {
+    if (PREVIEW || !st.started || !currentProfile || !el.input) return;
+    if (!el.input.value.trim()) { stopSelfTyping(true); return; }
+    var ctx = typingContext();
+    if (!ctx) return;
+    var now = Date.now();
+    if (selfTyping.active && selfTyping.roomKey !== ctx.roomKey) stopSelfTyping(true);
+    if (selfTyping.roomKey !== ctx.roomKey) { selfTyping.active = false; selfTyping.lastSentAt = 0; }
+    if (!selfTyping.active || (now - selfTyping.lastSentAt) >= TYPING_THROTTLE_MS) {
+      selfTyping.active = true;
+      selfTyping.roomKey = ctx.roomKey;
+      selfTyping.lastSentAt = now;
+      sendTypingBroadcast(ctx, true);
+    }
+    if (selfTyping.idleTimer) clearTimeout(selfTyping.idleTimer);
+    selfTyping.idleTimer = setTimeout(function () {
+      selfTyping.idleTimer = null;
+      stopSelfTyping(true);
+    }, TYPING_IDLE_MS);
+  }
+  function onTypingBroadcast(mode, msg) {
+    try {
+      var payload = (msg && msg.payload) ? msg.payload : msg;
+      if (!payload || typeof payload !== 'object') return;
+      var uid = (typeof payload.user_id === 'string') ? payload.user_id : '';
+      var me = myId();
+      if (!uid || !me || uid === me) return;                    // 본인 이벤트 무시
+      if (typeof payload.typing !== 'boolean') return;
+      var roomKey = String(payload.room_key || '');
+      if (mode === 'public') {
+        if (roomKey !== ROOM) return;
+        if (payload.typing) {
+          var m = findMemberById(uid);
+          if (!m) return;                                       // 발급 계정 명단에 없는 uid 무시
+          typing.public[uid] = { name: m.name || '참가자', expiresAt: Date.now() + TYPING_TTL_MS };
+          ensureTypingTicker();
+        } else {
+          delete typing.public[uid];
+        }
+        renderTyping();
+        return;
+      }
+      var want = typing.channels.dmRoomKey;
+      if (!want || roomKey !== want || !dm.selectedId) return;  // 다른 DM 방 이벤트 무시
+      if (uid !== dm.selectedId) return;                        // 현재 1:1 상대가 아니면 무시
+      if (payload.typing) {
+        var p = dmPeer(uid);
+        typing.dm[uid] = { name: (p && p.name) || '참가자', expiresAt: Date.now() + TYPING_TTL_MS };
+        ensureTypingTicker();
+      } else {
+        delete typing.dm[uid];
+      }
+      renderTyping();
+    } catch (e) { /* noop */ }
   }
 
   // ── 알림음 (Web Audio API — 외부 mp3 없이 가볍게) ─────────────────────────
@@ -2421,15 +2686,20 @@
       if (!document.hidden) markVisibleRead();
     }
     updatePanelUI();
+    syncTypingDmChannel();
+    renderTyping();
     setTimeout(function () { if (st.open && el.input) el.input.focus(); }, 30);
   }
   function closePanel() {
+    stopSelfTyping(true);   // ⌨️ 창 닫기 → 즉시 '입력 중' 해제
+    teardownTypingDm(true);
     st.open = false;
     if (el.panel) el.panel.hidden = true;
     if (!isCallOpen()) document.body.classList.remove('wc-scroll-lock');
     abortMic();
     cancelDelete();
     updatePanelUI();
+    renderTyping();
     if (el.fab && el.fab.focus) { try { el.fab.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
   }
   function togglePanel() { if (st.open) closePanel(); else openPanel(); }
@@ -2469,6 +2739,7 @@
     sendMessage(text);
   }
   function sendMessage(text) {
+    stopSelfTyping(true);   // ⌨️ 전송 즉시 '입력 중' 해제
     st.busy = true;
     updateSendState();
     if (PREVIEW) {
@@ -3471,6 +3742,7 @@
       scrollToBottom();
       subscribeLive();
       subscribeDmLive();
+      subscribeTypingPublic();   // ⌨️ 공용 채팅 입력 중 표시 (Broadcast · DB 무변경)
       refreshDmUnread();
       if (st.open && !document.hidden && st.tab === 'public') markVisibleRead();
     }).catch(function (err) {
@@ -3536,6 +3808,11 @@
     st.error = '';
     st.tab = 'public'; st.confirmMode = 'public';
     teardownDmLive();
+    // ⌨️ 입력 중 상태 초기화 (이전 사용자·세션의 채널·타이머 정리)
+    stopSelfTyping(false);
+    stopTypingTicker();
+    teardownTypingPublic();
+    teardownTypingDm(false);
     dm.peers = []; dm.unread = {}; dm.unreadTotal = 0; dm.selectedId = null;
     dm.messages = []; dm.loaded = false; dm.loading = false; dm.loadedFor = null; dm.error = ''; dm.busy = false; dm.confirmId = null;
     if (!PREVIEW) { st.messages = []; st.members = []; st.online = new Set(); st.loaded = false; notifyPresenceChange(); }
@@ -3550,6 +3827,7 @@
     renderDmPeers();
     renderDmBar();
     renderDmMessages();
+    renderTyping();
     updatePushUI();
     if (!PREVIEW) {
       loadLive();
@@ -3564,6 +3842,10 @@
   function hardReset() {
     teardownLive();
     teardownDmLive();
+    stopSelfTyping(false);
+    stopTypingTicker();
+    teardownTypingPublic();
+    teardownTypingDm(false);
     st.started = false; st.startedFor = null;
     st.open = false; st.unread = 0; st.lastCallAt = 0; st.confirmId = null;
     st.tab = 'public'; st.confirmMode = 'public';
@@ -3595,6 +3877,7 @@
     applyUnreadUI();
     updatePanelUI();
     renderTabs();
+    renderTyping();
   }
   function onViewChange(view) {
     if (!el.root) return;
@@ -3694,7 +3977,7 @@
       document.addEventListener(evt, unlockAudio, { passive: true });
     });
     if (el.input) {
-      el.input.addEventListener('input', function () { autosize(); updateSendState(); });
+      el.input.addEventListener('input', function () { autosize(); updateSendState(); onTypingInput(); });
       el.input.addEventListener('keydown', function (ev) {
         if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
           ev.preventDefault();
@@ -3736,7 +4019,7 @@
       }, 160);
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) return;
+      if (document.hidden) { stopSelfTyping(true); return; }   // ⌨️ 탭 숨김 → 즉시 '입력 중' 해제
       if (call.active) requestCallWakeLock();   // 화면이 다시 보일 때 통화 중이면 화면 꺼짐 방지 재요청 (숨김 시 브라우저가 자동 해제)
       if (incoming.active && isCallOpen()) stopIncomingCall();   // 통화 모임이 열려 있는데 벨이 남아 있으면 정지
       if (st.open) { if (st.tab === 'dm') markDmRead(dm.selectedId); else markVisibleRead(); }
@@ -3750,6 +4033,7 @@
     });
     // 페이지 이탈·새로고침·앱 전환 시 수신 벨·로고송·진동이 남아 울리지 않도록 정리
     window.addEventListener('pagehide', function () {
+      stopSelfTyping(true);   // ⌨️ 페이지 이탈 직전 '입력 중' 해제 시도
       var rid = call.active ? call.roomId : '';
       if (rid) { broadcastCallRingEnd(rid); postCallSync('wonil-call-ended', rid); }
       closeCallRingChannel();
@@ -3759,6 +4043,7 @@
       stopTabBlink();          // 탭 깜빡임 타이머 누수 없이 정리
     });
     window.addEventListener('beforeunload', function () {
+      stopSelfTyping(true);
       if (incoming.active) stopIncomingCall();
       stopTabBlink();
     });
@@ -3847,6 +4132,26 @@
     },
     getAppReleaseState: function () {
       return { row: appRelease.row, loading: !!appRelease.loading, downloading: !!appRelease.downloading };
+    },
+    getTypingState: function () {
+      var now = Date.now(), pub = {}, dmMap = {};
+      Object.keys(typing.public).forEach(function (k) {
+        if (typing.public[k] && typing.public[k].expiresAt > now) pub[k] = { name: typing.public[k].name, expiresAt: typing.public[k].expiresAt };
+      });
+      Object.keys(typing.dm).forEach(function (k) {
+        if (typing.dm[k] && typing.dm[k].expiresAt > now) dmMap[k] = { name: typing.dm[k].name, expiresAt: typing.dm[k].expiresAt };
+      });
+      return {
+        selfActive: !!selfTyping.active,
+        selfRoomKey: selfTyping.roomKey,
+        publicMap: pub,
+        dmMap: dmMap,
+        publicChannel: typing.channels.public ? TYPING_PUBLIC_CHANNEL : '',
+        dmChannel: typing.channels.dm ? typingDmChannelNameFromKey(typing.channels.dmRoomKey) : '',
+        dmRoomKey: typing.channels.dmRoomKey || '',
+        label: (el.typingTxt ? el.typingTxt.textContent : ''),
+        active: !!(el.typing && el.typing.classList.contains('is-on'))
+      };
     },
     loadAppRelease: loadAppRelease,
     downloadAppRelease: handleAppDownloadClick,
