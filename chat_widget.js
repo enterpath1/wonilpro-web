@@ -1,5 +1,5 @@
 /* ============================================================================
-   WONIL PROJECT — 공용 한 방 실시간 채팅 위젯
+   WONIL PROJECT — 커뮤니케이션 채팅 위젯 (💬 공용 채팅 · 🔒 지정 채팅 1:1 비공개)
    ----------------------------------------------------------------------------
    · 이 파일은 로컬 미리보기(downloads/wonilpro-chat-preview/)용 초안입니다.
    · 실제 서버 모드(기본): Supabase Realtime(postgres_changes + Presence)로
@@ -18,6 +18,11 @@
   var ROOM = 'general';
   var TABLE = 'wonilpro_chat_messages';
   var CHANNEL = 'wonilpro-chat-general';
+  // ── 🔒 지정 채팅 (1:1 비공개) — RLS 로 본인이 보낸/받은 메시지만 내려온다 ──────
+  //  · wonilpro_dm_messages: SELECT(auth.uid() = sender_id OR recipient_id) · INSERT(sender_id = auth.uid()) · DELETE(sender_id = auth.uid())
+  //  · Realtime postgres_changes 도 구독자 RLS(SELECT 정책)를 통과한 행만 전달된다.
+  var DM_TABLE = 'wonilpro_dm_messages';
+  var DM_CHANNEL_PREFIX = 'wonilpro-dm-';
   var BASE_TITLE = document.title;
   // ── 🚨 브라우저 탭 깜빡임 알림 (새 메시지 · 영상 회의 호출) ──────────────────
   //  · 탭 8개를 열어 두어도 wonilpro.com 탭만 제목+파비콘을 번갈아 점멸시켜 눈에 띄게
@@ -97,6 +102,8 @@
     started: false,
     startedFor: null,
     open: false,
+    tab: 'public',          // 커뮤니케이션 채팅 탭: 'public'(💬 공용 채팅) | 'dm'(🔒 지정 채팅 1:1)
+    confirmMode: 'public',  // 삭제 재확인 대상: 'public' | 'dm'
     loaded: false,
     loading: false,
     error: '',
@@ -115,6 +122,25 @@
     micSessionId: 0,        // getUserMedia 대기 중 닫힘·재시작 가드용 시퀀스
     micBase: '',
     micFinal: ''
+  };
+
+  // ── 🔒 지정 채팅(1:1 비공개) 런타임 상태 ──────────────────────────────────
+  //  · peers     : wonilpro_chat_members() 활성 계정 중 본인 제외 (접속 여부는 공용 채널 Presence 재사용)
+  //  · messages  : RLS 로 내가 보낸/받은 것만 내려오는 wonilpro_dm_messages 행 전체
+  //  · unread    : peer_id 별 안 읽은 개수 (수신자 = 나, read_by 에 내 uid 없음)
+  var dm = {
+    peers: [],
+    unread: {},
+    unreadTotal: 0,
+    selectedId: null,
+    messages: [],
+    loaded: false,
+    loading: false,
+    loadedFor: null,
+    error: '',
+    busy: false,
+    confirmId: null,
+    channel: null
   };
 
   // ── 📹 영상 회의 런타임 상태 (모달 열림 · 피어 연결 · 로컬 미디어) ─────────
@@ -256,6 +282,17 @@
     el.close = document.getElementById('wcClose');
     el.online = document.getElementById('wcOnline');
     el.members = document.getElementById('wcMembers');
+    el.tabPublic = document.getElementById('wcTabPublic');
+    el.tabDm = document.getElementById('wcTabDm');
+    el.tabDmBadge = document.getElementById('wcTabDmBadge');
+    el.dmPane = document.getElementById('wcDmPane');
+    el.dmPeers = document.getElementById('wcDmPeers');
+    el.dmPickCount = document.getElementById('wcDmPickCount');
+    el.dmBar = document.getElementById('wcDmBar');
+    el.dmPartner = document.getElementById('wcDmPartner');
+    el.dmPartnerOrg = document.getElementById('wcDmPartnerOrg');
+    el.dmPartnerDot = document.getElementById('wcDmPartnerDot');
+    el.dmList = document.getElementById('wcDmList');
     el.demo = document.getElementById('wcDemo');
     el.demoIncoming = document.getElementById('wcDemoIncoming');
     el.demoRead = document.getElementById('wcDemoRead');
@@ -265,6 +302,7 @@
     el.input = document.getElementById('wcInput');
     el.send = document.getElementById('wcSend');
     el.confirm = document.getElementById('wcConfirm');
+    el.confirmTitle = document.getElementById('wcConfirmTitle');
     el.confirmMsg = document.getElementById('wcConfirmMsg');
     el.confirmCancel = document.getElementById('wcConfirmCancel');
     el.confirmOk = document.getElementById('wcConfirmOk');
@@ -429,7 +467,8 @@
   function syncTabBlink() {
     // 우선순위: 영상 회의 호출 > 새 메시지(백그라운드이거나 채팅 패널이 닫혀 있을 때)
     if (incoming.active) { startTabBlink('call', 0); return; }
-    if (st.unread > 0 && (document.hidden || !st.open)) startTabBlink('message', st.unread);
+    var unreadTotal = totalUnread();
+    if (unreadTotal > 0 && (document.hidden || !st.open)) startTabBlink('message', unreadTotal);
     else stopTabBlink();
   }
   function getTabBlinkDebug() {
@@ -448,11 +487,12 @@
     document.title = n > 0 ? '(' + n + ') ' + BASE_TITLE : BASE_TITLE;
   }
   function applyUnreadUI() {
-    setTitle(st.unread);
+    var total = totalUnread();   // 공용 미확인 + 지정(1:1) 미확인
+    setTitle(total);
     if (el.fabBadge) {
-      if (st.unread > 0) {
+      if (total > 0) {
         el.fabBadge.hidden = false;
-        el.fabBadge.textContent = st.unread > 99 ? '99+' : String(st.unread);
+        el.fabBadge.textContent = total > 99 ? '99+' : String(total);
       } else {
         el.fabBadge.hidden = true;
         el.fabBadge.textContent = '0';
@@ -461,19 +501,20 @@
     // 상단 헤더(포털 PC · 포털 모바일 · 어드민) 알림 버튼 배지/펄스 연동
     (el.topBtns || []).forEach(function (btn) {
       var badge = btn.querySelector('.wc-topbtn-badge');
-      if (st.unread > 0) {
+      if (total > 0) {
         btn.classList.add('has-unread');
-        if (badge) { badge.hidden = false; badge.textContent = st.unread > 99 ? '99+' : String(st.unread); }
-        btn.setAttribute('title', '공용 채팅 — 새 메시지 ' + st.unread + '개');
-        btn.setAttribute('aria-label', '공용 채팅 — 새 메시지 ' + st.unread + '개');
+        if (badge) { badge.hidden = false; badge.textContent = total > 99 ? '99+' : String(total); }
+        btn.setAttribute('title', '커뮤니케이션 채팅 — 새 메시지 ' + total + '개');
+        btn.setAttribute('aria-label', '커뮤니케이션 채팅 — 새 메시지 ' + total + '개');
       } else {
         btn.classList.remove('has-unread');
         if (badge) { badge.hidden = true; badge.textContent = '0'; }
-        btn.setAttribute('title', '공용 채팅');
-        btn.setAttribute('aria-label', '공용 채팅 열기');
+        btn.setAttribute('title', '커뮤니케이션 채팅');
+        btn.setAttribute('aria-label', '커뮤니케이션 채팅 열기');
       }
       btn.setAttribute('aria-expanded', st.open ? 'true' : 'false');
     });
+    renderDmTabBadge();
     syncTabBlink();   // 미확인 메시지가 있고 백그라운드·패널 닫힘 상태면 탭 깜빡임 유지/갱신
   }
 
@@ -481,14 +522,22 @@
   function updateSendState() {
     if (!el.send || !el.input) return;
     var hasText = el.input.value.trim().length > 0;
+    if (st.tab === 'dm') {
+      var peer = dm.selectedId ? dmPeer(dm.selectedId) : null;
+      var ready = !!(st.started && !dm.busy && !dm.error && peer && dm.loaded && myId());
+      el.send.disabled = !(ready && hasText);
+      el.input.placeholder = peer ? (peer.name + '님에게 비공개 메시지') : '상대를 선택하세요';
+      return;
+    }
     el.send.disabled = !(st.started && !st.busy && !st.error && hasText);
+    el.input.placeholder = '메시지를 입력하세요';
   }
   function updatePanelUI() {
     if (!el.panel) return;
     if (el.demo) el.demo.hidden = !PREVIEW;
     if (el.fab) {
       el.fab.setAttribute('aria-expanded', st.open ? 'true' : 'false');
-      el.fab.setAttribute('aria-label', st.open ? '공용 채팅 닫기' : '공용 채팅 열기');
+      el.fab.setAttribute('aria-label', st.open ? '커뮤니케이션 채팅 닫기' : '커뮤니케이션 채팅 열기');
     }
     updateSendState();
   }
@@ -503,6 +552,8 @@
     }
     if (!list.length) {
       el.members.innerHTML = '<span class="wc-members-empty">참여자 불러오는 중...</span>';
+      syncDmPeersFromMembers();
+      if (st.tab === 'dm') { renderDmPeers(); renderDmBar(); renderDmMessages(); }
       return;
     }
     el.members.innerHTML = list.map(function (m) {
@@ -514,6 +565,8 @@
         (me ? '<span class="wc-member-tag">나</span>' : '') +
         '</span>';
     }).join('');
+    syncDmPeersFromMembers();   // 지정 채팅 상대 목록(본인 제외)도 같은 명단에서 파생
+    if (st.tab === 'dm') { renderDmPeers(); renderDmBar(); renderDmMessages(); }
   }
   // ── 접속(ON/OFF) 상태 읽기 전용 노출 (어드민 좌측 '발급 아이디 내역' 카드가 재사용) ──
   //   · getOnlineIds() : 현재 Presence에 접속 중인 user_id 배열(복사본)
@@ -674,7 +727,7 @@
   }
   function markVisibleRead() {
     if (st.unread > 0) { st.unread = 0; applyUnreadUI(); }
-    clearAppBadgeSafe();   // 앱을 열어 확인하면 홈 화면 아이콘 배지 숫자가 사라지도록
+    if (totalUnread() === 0) clearAppBadgeSafe();   // 공용·지정 모두 확인했을 때만 홈 화면 배지 정리
     if (!st.open || document.hidden || !st.loaded) return;
     var me = myId();
     if (!me) return;
@@ -689,6 +742,383 @@
       renderMessages();
       markReadLive(ids);
     }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  🔒 지정 채팅 (1:1 비공개) — 커뮤니케이션 채팅 두 번째 탭
+  //   · 데이터: wonilpro_dm_messages (RLS 로 본인이 보낸/받은 행만 SELECT)
+  //   · 상대 목록: wonilpro_chat_members() 활성 계정 − 본인 (접속 점은 공용 Presence 재사용)
+  //   · 안 읽음: 수신자=나 · read_by 에 내 uid 없음 (읽음은 RPC wonilpro_dm_mark_read)
+  // ══════════════════════════════════════════════════════════════════════════
+  function totalUnread() { return (st.unread || 0) + (dm.unreadTotal || 0); }
+  function dmPeer(userId) {
+    var list = dm.peers || [];
+    for (var i = 0; i < list.length; i++) { if (list[i].user_id === userId) return list[i]; }
+    return null;
+  }
+  function dmNormalizeRow(r) {
+    r = r || {};
+    return {
+      id: r.id,
+      room_key: r.room_key || '',
+      sender_id: r.sender_id,
+      recipient_id: r.recipient_id,
+      sender_name: r.sender_name || '',
+      sender_org: r.sender_org || '',
+      body: r.body || '',
+      read_by: Array.isArray(r.read_by) ? r.read_by.slice() : [],
+      created_at: r.created_at || new Date().toISOString()
+    };
+  }
+  function dmBetween(m, peerId) {
+    var me = myId();
+    return !!(m && peerId && me && ((m.sender_id === me && m.recipient_id === peerId) || (m.sender_id === peerId && m.recipient_id === me)));
+  }
+  function upsertDmMessage(m) {
+    if (!m || !m.id) return false;
+    var idx = -1;
+    for (var i = 0; i < dm.messages.length; i++) { if (dm.messages[i].id === m.id) { idx = i; break; } }
+    if (idx >= 0) dm.messages[idx] = m; else dm.messages.push(m);
+    dm.messages.sort(sortByTime);
+    return true;
+  }
+  function renderDmTabBadge() {
+    if (!el.tabDmBadge) return;
+    var n = dm.unreadTotal || 0;
+    if (n > 0) { el.tabDmBadge.hidden = false; el.tabDmBadge.textContent = n > 99 ? '99+' : String(n); }
+    else { el.tabDmBadge.hidden = true; el.tabDmBadge.textContent = '0'; }
+  }
+  function recomputeDmUnread() {
+    var me = myId();
+    var counts = {};
+    (dm.messages || []).forEach(function (m) {
+      if (me && m.recipient_id === me && m.sender_id !== me && (m.read_by || []).indexOf(me) === -1) {
+        counts[m.sender_id] = (counts[m.sender_id] || 0) + 1;
+      }
+    });
+    dm.unread = counts;
+    dm.unreadTotal = Object.keys(counts).reduce(function (sum, k) { return sum + counts[k]; }, 0);
+    renderDmTabBadge();
+  }
+  function syncDmPeersFromMembers() {
+    var me = myId();
+    var prev = dm.selectedId;
+    dm.peers = (st.members || []).filter(function (m) { return m && m.user_id && m.user_id !== me; }).map(function (m) {
+      return { user_id: m.user_id, name: m.name || '이름 없음', org: m.org || '', role: m.role || '' };
+    });
+    if (prev && !dmPeer(prev)) dm.selectedId = null;
+    if (!dm.selectedId && dm.peers.length) dm.selectedId = dm.peers[0].user_id;
+  }
+  function renderTabs() {
+    var isDm = st.tab === 'dm';
+    if (el.tabPublic) {
+      el.tabPublic.classList.toggle('is-active', !isDm);
+      el.tabPublic.setAttribute('aria-selected', !isDm ? 'true' : 'false');
+    }
+    if (el.tabDm) {
+      el.tabDm.classList.toggle('is-active', isDm);
+      el.tabDm.setAttribute('aria-selected', isDm ? 'true' : 'false');
+    }
+    if (el.list) el.list.hidden = isDm;
+    if (el.dmList) el.dmList.hidden = !isDm;
+    if (el.dmPane) el.dmPane.hidden = !isDm;
+    if (el.members) el.members.hidden = isDm;       // 참여자 칩은 공용 탭에서만 표시
+    if (el.videoBtn) el.videoBtn.hidden = isDm;     // 📹 영상 회의는 공용 전체 호출 전용
+    if (el.panel) el.panel.classList.toggle('wc-mode-dm', isDm);   // DM 탭에서는 알림·앱 안내줄 숨김(CSS)
+    renderDmTabBadge();
+  }
+  function renderDmPeers() {
+    if (!el.dmPeers) return;
+    var list = dm.peers || [];
+    if (el.dmPickCount) el.dmPickCount.textContent = list.length ? (list.length + '명') : '';
+    if (!list.length) {
+      el.dmPeers.innerHTML = '<span class="wc-members-empty">지정 채팅할 수 있는 계정을 불러오는 중...</span>';
+      return;
+    }
+    el.dmPeers.innerHTML = list.map(function (p) {
+      var on = st.online.has(p.user_id);
+      var unread = dm.unread[p.user_id] || 0;
+      var active = dm.selectedId === p.user_id;
+      var initial = String(p.name || '?').trim().charAt(0) || '?';
+      return '<button type="button" class="wc-dm-peer' + (active ? ' is-active' : '') + '" role="option" aria-selected="' + (active ? 'true' : 'false') + '" data-dm-peer="' + escHtml(p.user_id) + '" title="' + escHtml(p.name + ' / ' + p.org + (on ? ' · 접속 중' : ' · 오프라인')) + '">' +
+        '<span class="wc-dm-peer-ava" aria-hidden="true">' + escHtml(initial) + '<span class="wc-dm-peer-dot' + (on ? ' on' : '') + '"></span></span>' +
+        '<span class="wc-dm-peer-txt">' +
+          '<span class="wc-dm-peer-name">' + escHtml(p.name) + '</span>' +
+          '<span class="wc-dm-peer-org">' + escHtml(p.org || '') + '</span>' +
+        '</span>' +
+        (unread > 0 ? '<span class="wc-dm-peer-unread" aria-label="안 읽은 메시지 ' + unread + '개">' + (unread > 99 ? '99+' : unread) + '</span>' : '') +
+      '</button>';
+    }).join('');
+  }
+  function renderDmBar() {
+    if (!el.dmBar) return;
+    var p = dm.selectedId ? dmPeer(dm.selectedId) : null;
+    if (!p) { el.dmBar.hidden = true; return; }
+    el.dmBar.hidden = false;
+    if (el.dmPartner) el.dmPartner.textContent = p.name;
+    if (el.dmPartnerOrg) el.dmPartnerOrg.textContent = p.org ? (' · ' + p.org) : '';
+    if (el.dmPartnerDot) el.dmPartnerDot.classList.toggle('on', st.online.has(p.user_id));
+  }
+  function renderDmMessages() {
+    if (!el.dmList) return;
+    var p = dm.selectedId ? dmPeer(dm.selectedId) : null;
+    if (!p) {
+      el.dmList.innerHTML = '<div class="wc-empty"><strong>상대를 선택해 주세요</strong>지정 채팅은 나와 상대방만 볼 수 있는 비공개 1:1 대화입니다.</div>';
+      return;
+    }
+    if (dm.error) {
+      el.dmList.innerHTML = '<div class="wc-empty"><strong>비공개 대화를 불러오지 못했습니다</strong>' + escHtml(dm.error) + '</div>';
+      return;
+    }
+    if (!dm.loaded) {
+      el.dmList.innerHTML = '<div class="wc-empty">비공개 대화를 불러오는 중...</div>';
+      return;
+    }
+    var mine = dm.messages.filter(function (m) { return dmBetween(m, p.user_id); }).sort(sortByTime);
+    if (!mine.length) {
+      el.dmList.innerHTML = '<div class="wc-empty"><strong>' + escHtml(p.name) + '님과의 비공개 대화가 없습니다</strong>이 대화는 나와 ' + escHtml(p.name) + '님만 볼 수 있습니다. 첫 메시지를 보내 보세요.</div>';
+      return;
+    }
+    var me = myId();
+    var html = '';
+    var lastDay = '';
+    mine.forEach(function (m) {
+      var dk = dayKey(m.created_at);
+      if (dk && dk !== lastDay) {
+        lastDay = dk;
+        html += '<div class="wc-day">' + escHtml(fmtDay(m.created_at)) + '</div>';
+      }
+      var isMine = m.sender_id === me;
+      var initial = String(isMine ? ((currentProfile && currentProfile.displayName) || '나') : (m.sender_name || p.name || '?')).trim().charAt(0) || '?';
+      var readHtml = '';
+      if (isMine) {
+        var peerRead = (m.read_by || []).indexOf(p.user_id) !== -1;
+        readHtml = peerRead
+          ? '<span class="wc-read read">읽음</span>'
+          : '<span class="wc-read unread" aria-label="상대가 아직 읽지 않음">1</span>';
+      }
+      var delHtml = isMine
+        ? '<button type="button" class="wc-del" data-dm-del="' + escHtml(m.id) + '" title="내 메시지 삭제" aria-label="메시지 삭제">🗑 삭제</button>'
+        : '';
+      var meta = isMine
+        ? '<span class="wc-time">' + escHtml(fmtTime(m.created_at)) + '</span>' + readHtml + delHtml
+        : '<span class="wc-meta-name">' + escHtml(m.sender_name || p.name || '알 수 없음') + (m.sender_org ? ' / ' + escHtml(m.sender_org) : '') + '</span>' +
+          '<span class="wc-time">' + escHtml(fmtTime(m.created_at)) + '</span>';
+      html += '<div class="wc-msg ' + (isMine ? 'me' : 'other') + '" data-dm-id="' + escHtml(m.id) + '">' +
+        '<span class="wc-avatar" aria-hidden="true">' + escHtml(initial) + '</span>' +
+        '<div class="wc-col">' +
+          '<div class="wc-meta">' + meta + '</div>' +
+          (m.body ? '<div class="wc-bubble">' + escHtml(m.body) + '</div>' : '') +
+        '</div>' +
+      '</div>';
+    });
+    el.dmList.innerHTML = html;
+  }
+  function scrollDmToBottom() {
+    if (!el.dmList) return;
+    el.dmList.scrollTop = el.dmList.scrollHeight;
+  }
+  function selectDmPeer(peerId) {
+    if (!peerId || peerId === myId() || !dmPeer(peerId)) return;
+    var changed = dm.selectedId !== peerId;
+    dm.selectedId = peerId;
+    renderDmPeers(); renderDmBar(); renderDmMessages(); scrollDmToBottom(); updateSendState();
+    if (st.open && st.tab === 'dm' && !document.hidden) markDmRead(peerId);
+    if (changed && el.input && st.open) { try { el.input.focus(); } catch (e) { /* noop */ } }
+  }
+  function markDmRead(peerId) {
+    if (!peerId || !dm.loaded) return;
+    var me = myId();
+    if (!me) return;
+    var ids = [];
+    (dm.messages || []).forEach(function (m) {
+      if (m.sender_id === peerId && m.recipient_id === me && (m.read_by || []).indexOf(me) === -1) {
+        m.read_by = (m.read_by || []).concat(me);
+        ids.push(m.id);
+      }
+    });
+    recomputeDmUnread();
+    renderDmPeers(); renderDmBar(); renderDmMessages();
+    applyUnreadUI();
+    if (ids.length && !PREVIEW && sb) {
+      try {
+        sb.rpc('wonilpro_dm_mark_read', { p_peer_id: peerId }).then(function (res) {
+          if (res && res.error) console.warn('[wonilpro-chat] dm mark_read failed:', res.error.message || res.error);
+        }).catch(function (e) { console.warn('[wonilpro-chat] dm mark_read error:', e); });
+      } catch (e) { console.warn('[wonilpro-chat] dm mark_read error:', e); }
+    }
+  }
+  function refreshDmUnread() {
+    if (PREVIEW || !sb || !currentProfile || !myId()) return;
+    try {
+      sb.rpc('wonilpro_dm_unread').then(function (res) {
+        if (!res || res.error) {
+          if (res && res.error) console.warn('[wonilpro-chat] dm unread failed:', res.error.message || res.error);
+          return;
+        }
+        if (dm.loaded) return;   // 이미 전체 메시지에서 계산됨
+        var counts = {};
+        (Array.isArray(res.data) ? res.data : []).forEach(function (r) {
+          if (r && r.peer_id) counts[r.peer_id] = Number(r.unread) || 0;
+        });
+        dm.unread = counts;
+        dm.unreadTotal = Object.keys(counts).reduce(function (sum, k) { return sum + counts[k]; }, 0);
+        renderDmTabBadge();
+        renderDmPeers();
+        applyUnreadUI();
+      }).catch(function (e) { console.warn('[wonilpro-chat] dm unread error:', e); });
+    } catch (e) { console.warn('[wonilpro-chat] dm unread error:', e); }
+  }
+  function loadDmLive() {
+    if (PREVIEW || !sb || !currentProfile || !myId()) return;
+    if (dm.loading) return;
+    if (dm.loaded && dm.loadedFor === myId()) {
+      renderDmPeers(); renderDmBar(); renderDmMessages();
+      return;
+    }
+    dm.loading = true; dm.error = '';
+    renderDmMessages();
+    sb.from(DM_TABLE).select('*').order('created_at', { ascending: true }).limit(500).then(function (res) {
+      if (res && res.error) throw res.error;
+      dm.messages = (res.data || []).map(dmNormalizeRow).sort(sortByTime);
+      dm.loaded = true; dm.loading = false; dm.loadedFor = myId();
+      recomputeDmUnread();
+      renderDmPeers(); renderDmBar(); renderDmMessages(); scrollDmToBottom();
+      if (st.open && st.tab === 'dm' && !document.hidden) markDmRead(dm.selectedId);
+      updateSendState();
+      applyUnreadUI();
+    }).catch(function (err) {
+      dm.loading = false; dm.loaded = true; dm.loadedFor = myId();
+      console.warn('[wonilpro-chat] dm load failed:', err);
+      if (typeof isAuthError === 'function' && isAuthError(err)) {
+        return failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+      }
+      dm.error = '지정 채팅 테이블이 아직 준비되지 않았거나 일시적인 오류입니다. 관리자에게 SQL 마이그레이션 적용을 확인해 주세요.';
+      renderDmMessages();
+    });
+  }
+  function sendDmMessage(text) {
+    var peerId = dm.selectedId;
+    var peer = peerId ? dmPeer(peerId) : null;
+    if (!peer) return;
+    dm.busy = true;
+    updateSendState();
+    if (PREVIEW) {
+      var demo = dmNormalizeRow({
+        id: 'demo-dm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        sender_id: myId(), recipient_id: peerId,
+        sender_name: currentProfile.displayName, sender_org: roleOrg(currentProfile.role),
+        body: text, read_by: [myId()], created_at: new Date().toISOString()
+      });
+      upsertDmMessage(demo);
+      el.input.value = '';
+      autosize(); updateSendState();
+      renderDmMessages(); scrollDmToBottom();
+      dm.busy = false; updateSendState();
+      return;
+    }
+    var payload = { sender_id: myId(), recipient_id: peerId, body: text };
+    sb.from(DM_TABLE).insert(payload).select().single().then(function (res) {
+      if (res.error) throw res.error;
+      upsertDmMessage(dmNormalizeRow(res.data));
+      el.input.value = '';
+      autosize(); updateSendState();
+      renderDmMessages(); scrollDmToBottom();
+    }).catch(function (err) {
+      console.warn('[wonilpro-chat] dm send failed:', err);
+      if (typeof isAuthError === 'function' && isAuthError(err)) {
+        return failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+      }
+      showToast('메시지를 보내지 못했습니다: ' + String((err && err.message) || '권한 또는 네트워크 오류'));
+    }).then(function () {
+      dm.busy = false; updateSendState();
+    });
+  }
+  function setTab(tab) {
+    var next = tab === 'dm' ? 'dm' : 'public';
+    if (st.tab !== next) {
+      st.tab = next;
+      if (el.input) { el.input.value = ''; autosize(); }
+    }
+    renderTabs();
+    syncDmPeersFromMembers();
+    renderDmPeers();
+    renderDmBar();
+    renderDmMessages();
+    renderMembers();
+    if (next === 'dm') {
+      scrollDmToBottom();
+      if (!dm.loaded && !dm.loading) loadDmLive();
+      else if (st.open && !document.hidden) markDmRead(dm.selectedId);
+    } else {
+      renderMessages();
+      scrollToBottom();
+      if (st.open && !document.hidden) markVisibleRead();
+    }
+    updateSendState();
+  }
+
+  // ── 🔒 지정 채팅 실시간 (postgres_changes · 구독자 RLS 로 내 대화 행만 도착) ──
+  function onDmRealtimeInsert(row) {
+    if (!row || !row.id) return;
+    var me = myId();
+    if (!me || (row.sender_id !== me && row.recipient_id !== me)) return;   // RLS 로 차단되지만 2차 방어
+    var m = dmNormalizeRow(row);
+    if (dm.messages.some(function (x) { return x.id === m.id; })) return;
+    dm.messages.push(m); dm.messages.sort(sortByTime);
+    var incoming = m.sender_id !== me;
+    var viewing = incoming && st.open && st.tab === 'dm' && dm.selectedId === m.sender_id && !document.hidden;
+    if (viewing && dm.loaded) {
+      markDmRead(m.sender_id);
+    } else if (dm.loaded) {
+      recomputeDmUnread();
+      if (incoming) playChime(false);
+    } else if (incoming) {
+      dm.unread[m.sender_id] = (dm.unread[m.sender_id] || 0) + 1;
+      dm.unreadTotal = (dm.unreadTotal || 0) + 1;
+      renderDmTabBadge();
+      playChime(false);
+    }
+    renderDmPeers();
+    if (st.tab === 'dm') { renderDmBar(); renderDmMessages(); scrollDmToBottom(); }
+    applyUnreadUI();
+  }
+  function onDmRealtimeUpdate(row) {
+    if (!row || !row.id) return;
+    var m = dmNormalizeRow(row);
+    var found = false;
+    for (var i = 0; i < dm.messages.length; i++) {
+      if (dm.messages[i].id === m.id) { dm.messages[i] = m; found = true; break; }
+    }
+    if (!found) return;
+    if (dm.loaded) recomputeDmUnread();
+    renderDmPeers();
+    if (st.tab === 'dm') { renderDmBar(); renderDmMessages(); }
+    applyUnreadUI();
+  }
+  function onDmRealtimeDelete(oldRow) {
+    if (!oldRow || !oldRow.id) return;
+    dm.messages = dm.messages.filter(function (x) { return x.id !== oldRow.id; });
+    if (dm.loaded) recomputeDmUnread();
+    renderDmPeers();
+    if (st.tab === 'dm') { renderDmBar(); renderDmMessages(); }
+    applyUnreadUI();
+  }
+  function teardownDmLive() {
+    if (dm.channel && sb) {
+      try { sb.removeChannel(dm.channel); } catch (e) { /* noop */ }
+    }
+    dm.channel = null;
+  }
+  function subscribeDmLive() {
+    if (PREVIEW || !sb || !currentProfile || !myId()) return;
+    teardownDmLive();
+    var ch = sb.channel(DM_CHANNEL_PREFIX + myId());
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: DM_TABLE }, function (payload) { onDmRealtimeInsert(payload && payload.new); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: DM_TABLE }, function (payload) { onDmRealtimeUpdate(payload && payload.new); })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: DM_TABLE }, function (payload) { onDmRealtimeDelete(payload && payload.old); })
+      .subscribe();
+    dm.channel = ch;
   }
 
   // ── 알림음 (Web Audio API — 외부 mp3 없이 가볍게) ─────────────────────────
@@ -1961,6 +2391,9 @@
     if (!st.started || !currentProfile) return;
     if (!st.open) {
       openPanel();
+    } else if (st.tab === 'dm') {
+      scrollDmToBottom();
+      if (!document.hidden) markDmRead(dm.selectedId);
     } else {
       scrollToBottom();
       if (!document.hidden) markVisibleRead();
@@ -1974,10 +2407,20 @@
     el.panel.hidden = false;
     if (isMobileViewport()) document.body.classList.add('wc-scroll-lock');
     renderMembers();
+    renderTabs();
     renderMessages();
-    scrollToBottom();
+    renderDmPeers();
+    renderDmBar();
+    renderDmMessages();
+    if (st.tab === 'dm') {
+      scrollDmToBottom();
+      if (!dm.loaded && !dm.loading) loadDmLive();
+      else if (!document.hidden) markDmRead(dm.selectedId);
+    } else {
+      scrollToBottom();
+      if (!document.hidden) markVisibleRead();
+    }
     updatePanelUI();
-    if (!document.hidden) markVisibleRead();
     setTimeout(function () { if (st.open && el.input) el.input.focus(); }, 30);
   }
   function closePanel() {
@@ -2012,7 +2455,15 @@
   }
   function handleSubmit(ev) {
     if (ev) ev.preventDefault();
-    if (!st.started || st.busy || st.error) return;
+    if (!st.started) return;
+    if (st.tab === 'dm') {
+      if (dm.busy || dm.error || !dm.selectedId || !dm.loaded) return;
+      var dtext = (el.input.value || '').trim();
+      if (!dtext) return;
+      sendDmMessage(dtext);
+      return;
+    }
+    if (st.busy || st.error) return;
     var text = (el.input.value || '').trim();
     if (!text) return;
     sendMessage(text);
@@ -2116,7 +2567,7 @@
       '<div class="wc-call-confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="wcCallConfirmTitle" aria-describedby="wcCallConfirmMsg">' +
         '<div class="wc-call-confirm-ico" aria-hidden="true">📹</div>' +
         '<h3 id="wcCallConfirmTitle" class="wc-call-confirm-title">영상 회의를 개설하시겠습니까?</h3>' +
-        '<p id="wcCallConfirmMsg" class="wc-call-confirm-msg">개설하면 공용 채팅에 영상 회의 호출이 전송되고, 참여자들에게 수신 알림이 울립니다.</p>' +
+        '<p id="wcCallConfirmMsg" class="wc-call-confirm-msg">개설하면 공용 채팅 탭에 영상 회의 호출이 전송되고, 참여자들에게 수신 알림이 울립니다.</p>' +
         '<div class="wc-call-confirm-actions">' +
           '<button type="button" id="wcCallConfirmCancel" class="wc-btn-cancel">취소</button>' +
           '<button type="button" id="wcCallConfirmOk" class="wc-call-confirm-ok">개설</button>' +
@@ -2846,18 +3297,59 @@
     if (!isAdmin()) return;
     var m = st.messages.filter(function (x) { return x.id === id; })[0];
     if (!m) return;
+    st.confirmMode = 'public';
     st.confirmId = id;
+    dm.confirmId = null;
+    if (el.confirmTitle) el.confirmTitle.textContent = '메시지를 삭제할까요?';
+    if (el.confirmMsg) el.confirmMsg.textContent = '이 메시지는 모든 참여자의 화면에서 즉시 사라지며 복구할 수 없습니다.';
+    if (el.confirm) el.confirm.hidden = false;
+    setTimeout(function () { if (el.confirmOk) el.confirmOk.focus(); }, 20);
+  }
+  // 🔒 지정 채팅: 본인이 보낸 메시지만 삭제 가능 (RLS DELETE: sender_id = auth.uid())
+  function askDmDelete(id) {
+    var m = dm.messages.filter(function (x) { return x.id === id; })[0];
+    if (!m || m.sender_id !== myId()) return;
+    st.confirmMode = 'dm';
+    dm.confirmId = id;
+    st.confirmId = null;
+    if (el.confirmTitle) el.confirmTitle.textContent = '비공개 메시지를 삭제할까요?';
+    if (el.confirmMsg) el.confirmMsg.textContent = '이 메시지는 나와 상대방의 화면에서 즉시 사라지며 복구할 수 없습니다.';
     if (el.confirm) el.confirm.hidden = false;
     setTimeout(function () { if (el.confirmOk) el.confirmOk.focus(); }, 20);
   }
   function cancelDelete() {
     st.confirmId = null;
+    dm.confirmId = null;
     if (el.confirm) el.confirm.hidden = true;
   }
   function confirmDelete() {
-    var id = st.confirmId;
+    var isDm = st.confirmMode === 'dm';
+    var id = isDm ? dm.confirmId : st.confirmId;
     if (!id) return;
     cancelDelete();
+    if (isDm) {
+      if (PREVIEW) {
+        dm.messages = dm.messages.filter(function (x) { return x.id !== id; });
+        recomputeDmUnread();
+        renderDmMessages(); renderDmPeers(); applyUnreadUI();
+        showToast('메시지가 삭제되었습니다. (미리보기)');
+        return;
+      }
+      sb.from(DM_TABLE).delete().eq('id', id).then(function (res) {
+        if (res.error) throw res.error;
+        dm.messages = dm.messages.filter(function (x) { return x.id !== id; });
+        recomputeDmUnread();
+        renderDmMessages(); renderDmPeers(); applyUnreadUI();
+        showToast('메시지가 삭제되었습니다.');
+      }).catch(function (err) {
+        console.warn('[wonilpro-chat] dm delete failed:', err);
+        if (typeof isAuthError === 'function' && isAuthError(err)) {
+          return failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+        }
+        showToast('삭제하지 못했습니다: ' + String((err && err.message) || '권한 또는 네트워크 오류'));
+      });
+      return;
+    }
     if (PREVIEW) {
       st.messages = st.messages.filter(function (x) { return x.id !== id; });
       renderMessages();
@@ -2897,7 +3389,7 @@
       var sentByThisTab = mine && !!selfInitiatedCallRooms[callRoomId];
       if (!sentByThisTab) incomingRing = triggerIncomingCall(callRoomId, m.author_name || '참가자');
     }
-    if (!mine && (!st.open || document.hidden)) {
+    if (!mine && (!st.open || document.hidden || st.tab !== 'public')) {
       st.unread += 1;
       applyUnreadUI();
       if (!incomingRing) playChime(false);   // 영상 회의 수신 벨이 울릴 때는 채팅 단발 차임 생략
@@ -2978,7 +3470,9 @@
       renderMessages();
       scrollToBottom();
       subscribeLive();
-      if (st.open && !document.hidden) markVisibleRead();
+      subscribeDmLive();
+      refreshDmUnread();
+      if (st.open && !document.hidden && st.tab === 'public') markVisibleRead();
     }).catch(function (err) {
       st.loading = false; st.loaded = true;
       console.warn('[wonilpro-chat] load failed:', err);
@@ -3040,14 +3534,22 @@
     st.started = true; st.startedFor = uid;
     st.open = false; st.unread = 0; st.lastCallAt = 0; st.confirmId = null;
     st.error = '';
+    st.tab = 'public'; st.confirmMode = 'public';
+    teardownDmLive();
+    dm.peers = []; dm.unread = {}; dm.unreadTotal = 0; dm.selectedId = null;
+    dm.messages = []; dm.loaded = false; dm.loading = false; dm.loadedFor = null; dm.error = ''; dm.busy = false; dm.confirmId = null;
     if (!PREVIEW) { st.messages = []; st.members = []; st.online = new Set(); st.loaded = false; notifyPresenceChange(); }
     if (el.panel) el.panel.hidden = true;
     document.body.classList.remove('wc-scroll-lock');
     applyUnreadUI();
     updatePanelUI();
+    renderTabs();
     refreshNotifyHint();
     renderMembers();
     renderMessages();
+    renderDmPeers();
+    renderDmBar();
+    renderDmMessages();
     updatePushUI();
     if (!PREVIEW) {
       loadLive();
@@ -3061,10 +3563,14 @@
   }
   function hardReset() {
     teardownLive();
+    teardownDmLive();
     st.started = false; st.startedFor = null;
     st.open = false; st.unread = 0; st.lastCallAt = 0; st.confirmId = null;
+    st.tab = 'public'; st.confirmMode = 'public';
     st.messages = []; st.members = []; st.online = new Set();
     st.loaded = false; st.loading = false; st.error = ''; st.busy = false;
+    dm.peers = []; dm.unread = {}; dm.unreadTotal = 0; dm.selectedId = null;
+    dm.messages = []; dm.loaded = false; dm.loading = false; dm.loadedFor = null; dm.error = ''; dm.busy = false; dm.confirmId = null;
     notifyPresenceChange();
     abortMic();
     closeCallModal();
@@ -3081,10 +3587,14 @@
     if (el.panel) el.panel.hidden = true;
     if (el.confirm) el.confirm.hidden = true;
     if (el.list) el.list.innerHTML = '';
+    if (el.dmList) el.dmList.innerHTML = '';
+    if (el.dmPeers) el.dmPeers.innerHTML = '';
+    if (el.dmBar) el.dmBar.hidden = true;
     if (el.members) el.members.innerHTML = '';
     if (el.input) el.input.value = '';
     applyUnreadUI();
     updatePanelUI();
+    renderTabs();
   }
   function onViewChange(view) {
     if (!el.root) return;
@@ -3133,6 +3643,17 @@
     if (!el.root) return;
     if (el.fab) el.fab.addEventListener('click', togglePanel);
     if (el.close) el.close.addEventListener('click', closePanel);
+    // [WONIL COMM CHAT] 2탭 전환 — 💬 공용 채팅 / 🔒 지정 채팅(1:1 비공개)
+    if (el.tabPublic) el.tabPublic.addEventListener('click', function () { setTab('public'); });
+    if (el.tabDm) el.tabDm.addEventListener('click', function () { setTab('dm'); });
+    if (el.dmPeers) el.dmPeers.addEventListener('click', function (ev) {
+      var pb = ev.target.closest ? ev.target.closest('[data-dm-peer]') : null;
+      if (pb) { ev.preventDefault(); selectDmPeer(pb.getAttribute('data-dm-peer')); }
+    });
+    if (el.dmList) el.dmList.addEventListener('click', function (ev) {
+      var db = ev.target.closest ? ev.target.closest('[data-dm-del]') : null;
+      if (db) { ev.preventDefault(); askDmDelete(db.getAttribute('data-dm-del')); }
+    });
     // 상단 헤더 알림 버튼(포털 PC · 포털 모바일 · 어드민): 클릭하면 채팅 바로 열고 읽음 처리
     (el.topBtns || []).forEach(function (btn) { btn.addEventListener('click', onTopNotifyClick); });
     // 알림음 ON/OFF 토글
@@ -3218,7 +3739,7 @@
       if (document.hidden) return;
       if (call.active) requestCallWakeLock();   // 화면이 다시 보일 때 통화 중이면 화면 꺼짐 방지 재요청 (숨김 시 브라우저가 자동 해제)
       if (incoming.active && isCallOpen()) stopIncomingCall();   // 통화 모임이 열려 있는데 벨이 남아 있으면 정지
-      if (st.open) markVisibleRead();
+      if (st.open) { if (st.tab === 'dm') markDmRead(dm.selectedId); else markVisibleRead(); }
       syncTabBlink();   // 채팅이 열려 읽음 처리됐으면 즉시 종료 · 아니면 상태에 맞게 유지 (통화 호출 중이면 계속 점멸)
       try { push.permission = getNotifyPermission(); } catch (e) { /* noop */ }
       updatePushUI();
@@ -3281,6 +3802,23 @@
     hardReset: hardReset,
     openPanel: openPanel,
     closePanel: closePanel,
+    setTab: setTab,
+    selectDmPeer: selectDmPeer,
+    getDmState: function () {
+      return {
+        tab: st.tab,
+        selectedId: dm.selectedId,
+        peers: dm.peers.slice(),
+        unread: Object.assign({}, dm.unread),
+        unreadTotal: dm.unreadTotal,
+        loaded: !!dm.loaded,
+        loading: !!dm.loading,
+        error: dm.error,
+        messages: dm.messages.map(function (m) {
+          return { id: m.id, room_key: m.room_key, sender_id: m.sender_id, recipient_id: m.recipient_id, sender_name: m.sender_name, sender_org: m.sender_org, body: m.body, read_by: m.read_by.slice(), created_at: m.created_at };
+        })
+      };
+    },
     openCallModal: openCallModal,
     closeCallModal: closeCallModal,
     openCallConfirm: openCallConfirm,

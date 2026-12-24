@@ -1000,3 +1000,212 @@ html.dark-mode .wonil-mh-app-note { color: #94a3b8; }
 .wc-app-row .wc-app-btn:hover { background: #dcfce7; border-color: #4ade80; }
 html.dark-mode .wc-app-row .wc-app-btn { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
 html.dark-mode .wc-app-row .wc-app-btn:hover { background: #166534; border-color: #4ade80; color: #ffffff; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   [WONIL COMM CHAT] 커뮤니케이션 채팅 — 2탭(💬 공용 채팅 · 🔒 지정 채팅 1:1 비공개)
+   ══════════════════════════════════════════════════════════════════════════ */
+.wc-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 7px 10px;
+  background: #ffffff;
+  border-bottom: 1px solid #dbe4f0;
+}
+.wc-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 34px; padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid #dbe4f0;
+  background: #f8fafc;
+  color: #64748b;
+  font-family: inherit; font-size: 11.5px; font-weight: 800; letter-spacing: -0.01em; line-height: 1;
+  white-space: nowrap; cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.wc-tab:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+.wc-tab:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.wc-tab.is-active {
+  background: #eff6ff;
+  border-color: #60a5fa;
+  color: #1d4ed8;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+.wc-tab-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 9999px;
+  background: #ef4444; color: #ffffff;
+  font-size: 10px; font-weight: 800; line-height: 17px;
+}
+.wc-tab-badge[hidden] { display: none !important; }
+
+/* ── 지정 채팅 상단: 상대 선택 목록 + 현재 상대 · 🔒 비공개 배지 ────────── */
+.wc-dm-pane {
+  flex: 0 0 auto;
+  min-width: 0;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.wc-dm-pane[hidden] { display: none !important; }
+.wc-dm-picker { padding: 8px 10px 6px; }
+.wc-dm-picker-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 5px;
+}
+.wc-dm-picker-title { font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em; color: #64748b; }
+.wc-dm-pick-count { font-size: 10px; font-weight: 700; color: #94a3b8; }
+.wc-dm-peers {
+  display: flex; align-items: stretch; gap: 6px;
+  overflow-x: auto; overflow-y: hidden;
+  padding: 1px 1px 4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.wc-dm-peers::-webkit-scrollbar { height: 5px; }
+.wc-dm-peers::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+.wc-dm-peer {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  max-width: 172px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 12px;
+  border: 1px solid #dbe4f0;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit; text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.wc-dm-peer:hover { background: #f5f9ff; border-color: #93c5fd; }
+.wc-dm-peer:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.wc-dm-peer.is-active {
+  background: #eff6ff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+.wc-dm-peer-ava {
+  position: relative;
+  flex: 0 0 auto;
+  width: 30px; height: 30px; border-radius: 9999px;
+  background: linear-gradient(160deg, #dbeafe 0%, #bfdbfe 100%);
+  border: 1px solid #93c5fd; color: #1d4ed8;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; line-height: 1; user-select: none;
+}
+.wc-dm-peer.is-active .wc-dm-peer-ava { background: linear-gradient(160deg, #2563eb 0%, #1d4ed8 100%); border-color: #1d4ed8; color: #ffffff; }
+.wc-dm-peer-dot {
+  position: absolute; right: -1px; bottom: -1px;
+  width: 7px; height: 7px; border-radius: 9999px;
+  background: #94a3b8; border: 2px solid #ffffff;
+  box-sizing: content-box;
+}
+.wc-dm-peer-dot.on { background: #10b981; }
+.wc-dm-peer-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wc-dm-peer-name { font-size: 11.5px; font-weight: 800; color: #0f172a; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wc-dm-peer-org { font-size: 9.5px; font-weight: 700; color: #64748b; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wc-dm-peer.is-active .wc-dm-peer-name { color: #1d4ed8; }
+.wc-dm-peer-unread {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9999px;
+  background: #ef4444; color: #ffffff;
+  font-size: 10px; font-weight: 800; line-height: 18px;
+}
+.wc-dm-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
+  padding: 6px 10px 8px;
+  border-top: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+}
+.wc-dm-bar[hidden] { display: none !important; }
+.wc-dm-lock-badge {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 8px; border-radius: 9999px;
+  background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857;
+  font-size: 10.5px; font-weight: 800; line-height: 1.35; white-space: nowrap;
+}
+.wc-dm-partner-wrap {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-width: 0; font-size: 11.5px; font-weight: 800; color: #0f172a;
+}
+.wc-dm-partner { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wc-dm-partner-org { font-size: 10.5px; font-weight: 700; color: #64748b; white-space: nowrap; }
+
+/* ── 다크 모드 ─────────────────────────────────────────────────────────── */
+html.dark-mode .wc-tabs { background: #131c31; border-bottom-color: #334155; }
+html.dark-mode .wc-tab { background: #1e293b; border-color: #334155; color: #94a3b8; }
+html.dark-mode .wc-tab:hover { background: #334155; border-color: #60a5fa; color: #e2e8f0; }
+html.dark-mode .wc-tab:focus-visible { outline-color: #93c5fd; }
+html.dark-mode .wc-tab.is-active {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: #60a5fa;
+  color: #93c5fd;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.18);
+}
+html.dark-mode .wc-tab-badge { border: 1px solid rgba(11, 17, 32, 0.65); }
+html.dark-mode .wc-dm-pane { background: #16223c; border-bottom-color: #334155; }
+html.dark-mode .wc-dm-picker-title { color: #94a3b8; }
+html.dark-mode .wc-dm-pick-count { color: #64748b; }
+html.dark-mode .wc-dm-peers::-webkit-scrollbar-thumb { background: #334155; }
+html.dark-mode .wc-dm-peer { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+html.dark-mode .wc-dm-peer:hover { background: #334155; border-color: #60a5fa; }
+html.dark-mode .wc-dm-peer:focus-visible { outline-color: #93c5fd; }
+html.dark-mode .wc-dm-peer.is-active {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.16);
+}
+html.dark-mode .wc-dm-peer-ava {
+  background: linear-gradient(160deg, #1e3a8a 0%, #1d4ed8 100%);
+  border-color: #3b82f6; color: #dbeafe;
+}
+html.dark-mode .wc-dm-peer.is-active .wc-dm-peer-ava {
+  background: linear-gradient(160deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: #60a5fa; color: #ffffff;
+}
+html.dark-mode .wc-dm-peer-dot { border-color: #1e293b; }
+html.dark-mode .wc-dm-peer-name { color: #f1f5f9; }
+html.dark-mode .wc-dm-peer-org { color: #94a3b8; }
+html.dark-mode .wc-dm-peer.is-active .wc-dm-peer-name { color: #bfdbfe; }
+html.dark-mode .wc-dm-bar {
+  background: linear-gradient(180deg, #16223c 0%, #131c31 100%);
+  border-top-color: #334155;
+}
+html.dark-mode .wc-dm-lock-badge {
+  background: rgba(6, 78, 59, 0.45);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+html.dark-mode .wc-dm-partner-wrap { color: #f1f5f9; }
+html.dark-mode .wc-dm-partner-org { color: #94a3b8; }
+
+/* ── 모바일 (1024px 미만): 전체 화면 채팅 — 탭·상대 선택을 터치하기 편하게 ── */
+@media (max-width: 1023px) {
+  .wc-tabs { padding: 8px 12px; gap: 8px; }
+  .wc-tab { height: 42px; padding: 0 10px; font-size: 13px; border-radius: 12px; }
+  .wc-tab-badge { min-width: 20px; height: 20px; font-size: 11px; line-height: 20px; }
+  .wc-dm-picker { padding: 10px 14px 8px; }
+  .wc-dm-picker-title { font-size: 12px; }
+  .wc-dm-pick-count { font-size: 11px; }
+  .wc-dm-peers { gap: 8px; padding-bottom: 6px; }
+  .wc-dm-peer { max-width: 200px; gap: 8px; padding: 5px 10px 5px 5px; border-radius: 14px; }
+  .wc-dm-peer-ava { width: 36px; height: 36px; font-size: 14px; }
+  .wc-dm-peer-name { font-size: 13px; }
+  .wc-dm-peer-org { font-size: 10.5px; }
+  .wc-dm-peer-unread { min-width: 20px; height: 20px; font-size: 11px; line-height: 20px; }
+  .wc-dm-bar { padding: 8px 14px 10px; gap: 5px 8px; }
+  .wc-dm-lock-badge { font-size: 11.5px; padding: 3px 9px; }
+  .wc-dm-partner-wrap { font-size: 13px; }
+  .wc-dm-partner-org { font-size: 11px; }
+}
+
+/* 지정 채팅 탭에서는 알림·앱 안내줄을 잠시 숨겨 1:1 대화 영역을 넓게 (공용 탭에서는 그대로 표시) */
+.wc-panel.wc-mode-dm .wc-push-row,
+.wc-panel.wc-mode-dm .wc-notify-hint { display: none !important; }
