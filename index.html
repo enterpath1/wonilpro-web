@@ -1370,6 +1370,69 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 }
   </style>
 
+
+  <!-- ===================================================================== -->
+  <!-- [WONIL SLOGAN v2] WONIL PROJECT 로고 아래 슬로건 (2026-12-24) -->
+  <!--   Everyday Day One. · 매일 새로운 첫날처럼. -->
+  <!-- ===================================================================== -->
+  <style id="wonil-slogan-css">
+    .wonil-slogan {
+      display: flex; align-items: center; gap: 7px;
+      flex-wrap: nowrap; white-space: nowrap;
+      margin-top: 3px; line-height: 1.25;
+    }
+    .wonil-slogan-en {
+      font-size: 12.5px; font-weight: 800; letter-spacing: 0.085em;
+      color: #1d4ed8; line-height: 1.25;
+    }
+    .wonil-slogan-sep {
+      display: inline-block; width: 3px; height: 3px; border-radius: 9999px;
+      background: #60a5fa; flex: none;
+    }
+    .wonil-slogan-kr {
+      font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em;
+      color: #64748b; line-height: 1.25;
+    }
+    /* 로그인 게이트 좌측 네이비 패널 — 항상 다크 팔레트 (영문 부제 유지) */
+    #loginGate .auth-navy-panel .wonil-lg-title { line-height: 1.2; }
+    #loginGate .auth-navy-panel .wonil-slogan { flex-wrap: wrap; row-gap: 1px; margin-top: 3px; line-height: 1.3; }
+    #loginGate .auth-navy-panel .wonil-slogan-en { font-size: 13px; color: #93c5fd; line-height: 1.3; }
+    #loginGate .auth-navy-panel .wonil-slogan-kr { font-size: 13px; color: #cbd5e1; line-height: 1.3; }
+    #loginGate .auth-navy-panel .wonil-slogan-sep { background: #60a5fa; }
+    #loginGate .auth-navy-panel .wonil-lg-sub { line-height: 1.4; margin-top: 3px; }
+    /* 로그인 게이트 모바일: 슬로건을 영문/국문 두 줄로 정갈하게 (가운뎃점 줄바꿈 방지) · 로고는 타이틀 줄에 고정 */
+    @media (max-width: 480px) {
+      #loginGate .auth-navy-panel .ml-logo-reload { align-items: flex-start; }
+      #loginGate .auth-navy-panel .ml-logo-reload > div:first-child { padding-top: 5px; }
+      #loginGate .auth-navy-panel .wonil-slogan { flex-direction: column; align-items: flex-start; gap: 0; }
+      #loginGate .auth-navy-panel .wonil-slogan-sep { display: none; }
+    }
+    /* 포털 헤더: 부제 제거 후 'WONIL PROJECT + 슬로건' 두 줄을 왼쪽 로고 블록(47.5px)과 같은 높이로 맞춤 */
+    #mainPortal header .wonil-mh-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    #mainPortal header .wonil-mh-title { line-height: 1.2; }
+    #mainPortal header .wonil-slogan { margin-top: 3px; }
+    /* 포털 헤더 다크 모드 */
+    html.dark-mode #mainPortal header .wonil-slogan-en { color: #93c5fd; }
+    html.dark-mode #mainPortal header .wonil-slogan-kr { color: #94a3b8; }
+    html.dark-mode #mainPortal header .wonil-slogan-sep { background: #60a5fa; }
+    /* 1024~1151px: 데스크톱 헤더 한 줄 유지(우측 버튼 줄바꿈 방지) — 슬로건만 살짝 축소 */
+    @media (min-width: 1024px) and (max-width: 1151.98px) {
+      #mainPortal header .wonil-slogan-en { font-size: 11px; letter-spacing: 0.05em; }
+      #mainPortal header .wonil-slogan-kr { font-size: 11px; }
+    }
+    /* 모바일 포털 헤더(한 줄 56px) — 타이틀 + 두 줄 슬로건을 로고 블록에 수직 중앙 정렬 */
+    @media (max-width: 1023.98px) {
+      #mainPortal header .wonil-mh-title { line-height: 1.15; }
+      #mainPortal header .wonil-slogan {
+        flex-direction: column; align-items: flex-start; gap: 0;
+        margin-top: 2px; white-space: nowrap;
+      }
+      #mainPortal header .wonil-slogan-sep { display: none; }
+      #mainPortal header .wonil-slogan-en { font-size: 9px; letter-spacing: 0.06em; line-height: 1.2; }
+      #mainPortal header .wonil-slogan-kr { font-size: 9.5px; line-height: 1.2; }
+    }
+  </style>
+
   <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
   <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
   <link rel="stylesheet" href="chat_widget.css?v=tabblink1" />
@@ -1623,8 +1686,13 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           <span class="text-[11px] font-extrabold tracking-[0.22em] text-[#60A5FA] mt-1 pl-[0.14em]">WONIL</span>
         </div>
         <div>
-          <div class="text-[24px] sm:text-[26px] font-extrabold tracking-tight text-white leading-tight">WONIL PROJECT</div>
-          <div class="text-[12px] sm:text-[13px] font-semibold tracking-[0.02em] text-slate-400 mt-0.5">Investment Review &amp; Due Diligence Information</div>
+          <div class="wonil-lg-title text-[24px] sm:text-[26px] font-extrabold tracking-tight text-white leading-tight">WONIL PROJECT</div>
+          <div class="wonil-slogan" aria-label="Everyday Day One. · 매일 새로운 첫날처럼.">
+            <span class="wonil-slogan-en">Everyday Day One.</span>
+            <span class="wonil-slogan-sep" aria-hidden="true"></span>
+            <span class="wonil-slogan-kr">매일 새로운 첫날처럼.</span>
+          </div>
+          <div class="wonil-lg-sub text-[12px] sm:text-[13px] font-semibold tracking-[0.02em] text-slate-400 mt-0.5">Investment Review &amp; Due Diligence Information</div>
         </div>
       </div>
 
@@ -1984,9 +2052,13 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
               </svg>
               <span class="text-[10.5px] font-extrabold tracking-[0.22em] text-[#1d4ed8] mt-1 pl-[0.14em]">WONIL</span>
             </div>
-            <div>
+            <div class="wonil-mh-text">
               <h1 class="wonil-mh-title text-[22px] sm:text-[24px] font-extrabold tracking-tight text-[#1d4ed8] leading-tight">WONIL PROJECT</h1>
-              <p class="wonil-mh-sub text-[12px] sm:text-[13px] font-bold tracking-[0.03em] text-[#334155] mt-0.5">투자 검토 및 실사 분석 정보</p>
+              <div class="wonil-slogan" aria-label="Everyday Day One. · 매일 새로운 첫날처럼.">
+                <span class="wonil-slogan-en">Everyday Day One.</span>
+                <span class="wonil-slogan-sep" aria-hidden="true"></span>
+                <span class="wonil-slogan-kr">매일 새로운 첫날처럼.</span>
+              </div>
             </div>
           </div>
 
