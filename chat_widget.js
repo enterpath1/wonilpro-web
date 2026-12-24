@@ -241,7 +241,8 @@
   function isAdmin() { return !!(currentProfile && currentProfile.role === 'admin'); }
   function roleOrg(role) { return role === 'admin' ? '총괄 관리자' : '검토자'; }
   function isMobileViewport() {
-    try { return window.matchMedia('(max-width: 1023px)').matches; } catch (e) { return window.innerWidth < 1024; }
+    // [WONIL CHAT WIN] 채팅 전체 화면(모바일) 기준은 768px — 769px 이상은 PC 창 모드(이동·최소화·최대화)
+    try { return window.matchMedia('(max-width: 768px)').matches; } catch (e) { return window.innerWidth <= 768; }
   }
   function fmtTime(iso) {
     var d = new Date(iso);
@@ -303,6 +304,13 @@
     el.fab = document.getElementById('wcFab');
     el.fabBadge = document.getElementById('wcFabBadge');
     el.panel = document.getElementById('wcPanel');
+    el.panelHead = el.panel ? el.panel.querySelector('.wc-head') : null;
+    el.dragBtn = document.getElementById('wcDragBtn');
+    el.minBtn = document.getElementById('wcMinBtn');
+    el.maxBtn = document.getElementById('wcMaxBtn');
+    el.dock = document.getElementById('wcDock');
+    el.dockBadge = document.getElementById('wcDockBadge');
+    el.dockOnline = document.getElementById('wcDockOnline');
     el.close = document.getElementById('wcClose');
     el.online = document.getElementById('wcOnline');
     el.members = document.getElementById('wcMembers');
@@ -524,6 +532,7 @@
         el.fabBadge.textContent = '0';
       }
     }
+    applyDockUI();   // 최소화 도크 바 안 읽은 배지(실시간)
     // 상단 헤더(포털 PC · 포털 모바일 · 어드민) 알림 버튼 배지/펄스 연동
     (el.topBtns || []).forEach(function (btn) {
       var badge = btn.querySelector('.wc-topbtn-badge');
@@ -576,6 +585,8 @@
     if (el.online) {
       el.online.innerHTML = '<span class="wc-dot' + (onlineCount > 0 ? ' on' : '') + '"></span> 접속 ' + onlineCount + '명';
     }
+    updateDockOnline();   // 최소화 도크 바 접속 인원
+
     if (!list.length) {
       el.members.innerHTML = '<span class="wc-members-empty">참여자 불러오는 중...</span>';
       syncDmPeersFromMembers();
@@ -647,10 +658,76 @@
       '</div>' +
     '</div>';
   }
+  // ── 🔗 메시지 안 URL 자동 링크화 (공용 채팅·🔒 지정 채팅 공통) ──────────────
+  //  · 인식: https://… · http://… · www.… · 일반 도메인(예: wonilpro.com/larissa, redmaai.com, larissa-bank.com)
+  //  · 뒤따르는 마침표·쉼표·닫는 괄호 등은 링크에서 분리
+  //  · href 는 http/https 만 허용 (www.·맨도메인은 https:// 자동) — javascript:·data:·vbscript: 등 위험 스킴 차단
+  //  · 모든 링크: target="_blank" rel="noopener noreferrer" · 표시 텍스트·href 모두 escHtml 로 이스케이프
+  var URL_LINK_RE = (function () {
+    var tail = '[A-Za-z0-9\\-._~%!$&()*+=:@\\/?#;,\\[\\]]';
+    var src = '(?:(?:https?:\\/\\/)' + tail + '+'
+      + '|(?:www\\.)' + tail + '+'
+      + '|(?:(?<![A-Za-z0-9@._%+\\-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:[a-z]{2,12})(?::\\d{1,5})?(?:[\\/?#]' + tail + '*)?))';
+    try { return new RegExp(src, 'gi'); }
+    catch (e) { return /https?:\/\/[A-Za-z0-9\-._~%!$&()*+=:@\/?#;,\[\]]+|www\.[A-Za-z0-9\-._~%!$&()*+=:@\/?#;,\[\]]+/gi; }
+  })();
+  function trimLinkTail(raw) {
+    var u = String(raw || '');
+    var pair = { ')': '(', ']': '[', '}': '{' };
+    for (;;) {
+      var ch = u.charAt(u.length - 1);
+      if (!ch) break;
+      if ('.,;:!?\'"`…。、·》〉」』»”’'.indexOf(ch) !== -1) { u = u.slice(0, -1); continue; }
+      if (pair[ch]) {
+        var o = u.split(pair[ch]).length - 1, c = u.split(ch).length - 1;
+        if (c > o) { u = u.slice(0, -1); continue; }
+      }
+      break;
+    }
+    return u;
+  }
+  function precededByDangerScheme(s, start) {
+    var pre = s.slice(Math.max(0, start - 16), start).toLowerCase();
+    return /(?:javascript|vbscript|data|file):[\/\s]*$/.test(pre);
+  }
+  function toSafeLinkHref(raw) {
+    var u = String(raw || '').trim();
+    if (!u) return '';
+    if (!/^[a-z][a-z0-9+.\-]*:/i.test(u)) u = 'https://' + u;   // www.·맨도메인은 https:// 자동 부여
+    if (!/^https?:\/\//i.test(u)) return '';                    // http/https 외 스킴은 전부 차단
+    if (/[\u0000-\u001f\u007f\s]/.test(u)) return '';
+    try {
+      var parsed = new URL(u);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+      if (!parsed.hostname || (parsed.hostname.indexOf('.') === -1 && parsed.hostname !== 'localhost')) return '';
+      return parsed.href;
+    } catch (e) { return ''; }
+  }
+  function linkifyEscaped(text) {
+    var s = String(text == null ? '' : text);
+    var out = '', last = 0, m;
+    URL_LINK_RE.lastIndex = 0;
+    while ((m = URL_LINK_RE.exec(s))) {
+      var rawWhole = m[0];
+      if (!rawWhole) { URL_LINK_RE.lastIndex++; continue; }
+      var start = m.index;
+      if (precededByDangerScheme(s, start)) continue;
+      var cleaned = trimLinkTail(rawWhole);
+      var href = cleaned ? toSafeLinkHref(cleaned) : '';
+      if (!href) continue;
+      var end = start + rawWhole.length;
+      var tailTxt = rawWhole.slice(cleaned.length);
+      out += escHtml(s.slice(last, start));
+      out += '<a class="wc-link" href="' + escHtml(href) + '" target="_blank" rel="noopener noreferrer" title="' + escHtml(cleaned) + '">' + escHtml(cleaned) + '</a>' + escHtml(tailTxt);
+      last = end;
+    }
+    out += escHtml(s.slice(last));
+    return out;
+  }
   function renderBubbleBody(body) {
     // 본문 안의 #call:WonilRoom-... 내부 마커만 엄격한 화이트리스트로 검증해
     // '📹 영상 회의 참여하기' 버튼(외부 링크 아님 · data 속성만)으로 바꾼다.
-    // 그 밖의 링크·스킴·과거 외부 회의 URL 은 전부 일반 텍스트(escHtml)로만 표시한다.
+    // 나머지 일반 텍스트는 escHtml 로 이스케이프한 뒤 URL 부분만 안전한 <a> 로 링크화한다.
     var s = String(body == null ? '' : body);
     var out = '', last = 0, m;
     CALL_MARKER_FIND_RE.lastIndex = 0;
@@ -661,12 +738,12 @@
       var nextCh = end < s.length ? s.charAt(end) : '';
       var boundary = (!prevCh || /\s/.test(prevCh)) && (!nextCh || /\s/.test(nextCh));
       if (CALL_ROOM_RE.test(roomId) && boundary) {
-        out += escHtml(s.slice(last, start)) +
+        out += linkifyEscaped(s.slice(last, start)) +
           '<button type="button" class="wc-call-btn" data-call-room="' + escHtml(roomId) + '">📹 영상 회의 참여하기</button>';
         last = end;
       }
     }
-    return out + escHtml(s.slice(last));
+    return out + linkifyEscaped(s.slice(last));
   }
   function renderMessages() {
     if (!el.list) return;
@@ -936,7 +1013,7 @@
         '<span class="wc-avatar" aria-hidden="true">' + escHtml(initial) + '</span>' +
         '<div class="wc-col">' +
           '<div class="wc-meta">' + meta + '</div>' +
-          (m.body ? '<div class="wc-bubble">' + escHtml(m.body) + '</div>' : '') +
+          (m.body ? '<div class="wc-bubble">' + linkifyEscaped(m.body) + '</div>' : '') +
         '</div>' +
       '</div>';
     });
@@ -2669,7 +2746,12 @@
   function openPanel() {
     if (!st.started || !currentProfile || !el.panel) return;
     st.open = true;
+    win.minimized = false;
+    if (el.dock) el.dock.hidden = true;
+    if (el.root) el.root.classList.remove('is-minimized');
     el.panel.hidden = false;
+    if (isWinViewport()) applyWinPos();   // 마지막 드래그 위치 복원(화면 안으로 clamp)
+    else clearWinInlinePos();            // 모바일(<=768px)은 전체 화면 CSS가 이기도록 인라인 좌표 제거
     if (isMobileViewport()) document.body.classList.add('wc-scroll-lock');
     renderMembers();
     renderTabs();
@@ -2695,6 +2777,7 @@
     teardownTypingDm(true);
     st.open = false;
     if (el.panel) el.panel.hidden = true;
+    resetWinView();   // 최소화 도크 숨김 · 최대화 해제(저장된 드래그 위치는 유지)
     if (!isCallOpen()) document.body.classList.remove('wc-scroll-lock');
     abortMic();
     cancelDelete();
@@ -2703,6 +2786,190 @@
     if (el.fab && el.fab.focus) { try { el.fab.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
   }
   function togglePanel() { if (st.open) closePanel(); else openPanel(); }
+
+  // ── 🪟 [WONIL CHAT WIN] PC 창 컨트롤 (이동 · 최소화 · 최대화 · 닫기) ───────
+  //  · PC(>=769px) 전용 — 모바일(<=768px)은 기존 전체 화면 채팅 그대로
+  //  · 드래그 위치는 localStorage('wonilpro_chat_win_pos')에 좌표 2개만 저장 · 리사이즈 시 화면 안으로 clamp
+  var WIN_POS_KEY = 'wonilpro_chat_win_pos';
+  var WIN_MIN_WIDTH = 769;
+  var WIN_MARGIN = 8;
+  var win = { minimized: false, maximized: false, pos: null, drag: null };
+  function isWinViewport() {
+    try { return window.matchMedia('(min-width: ' + WIN_MIN_WIDTH + 'px)').matches; }
+    catch (e) { return window.innerWidth >= WIN_MIN_WIDTH; }
+  }
+  function loadWinPos() {
+    try {
+      var raw = window.localStorage.getItem(WIN_POS_KEY);
+      if (!raw) return null;
+      var p = JSON.parse(raw);
+      if (!p || typeof p.left !== 'number' || typeof p.top !== 'number' || !isFinite(p.left) || !isFinite(p.top)) return null;
+      return { left: Math.round(p.left), top: Math.round(p.top) };
+    } catch (e) { return null; }
+  }
+  function saveWinPos(p) {
+    try { window.localStorage.setItem(WIN_POS_KEY, JSON.stringify({ left: Math.round(p.left), top: Math.round(p.top) })); } catch (e) { /* noop */ }
+  }
+  function clampWinPos(left, top) {
+    if (!el.panel) return { left: left, top: top };
+    var w = el.panel.offsetWidth || 340, h = el.panel.offsetHeight || 360;
+    var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    var maxL = Math.max(WIN_MARGIN, vw - w - WIN_MARGIN);
+    var maxT = Math.max(WIN_MARGIN, vh - h - WIN_MARGIN);
+    return {
+      left: Math.round(Math.min(Math.max(WIN_MARGIN, left), maxL)),
+      top: Math.round(Math.min(Math.max(WIN_MARGIN, top), maxT))
+    };
+  }
+  function clearWinInlinePos() {
+    if (!el.panel) return;
+    el.panel.style.left = ''; el.panel.style.top = '';
+    el.panel.style.right = ''; el.panel.style.bottom = '';
+  }
+  function applyWinPos() {
+    if (!el.panel || !isWinViewport() || win.maximized || win.minimized || !win.pos) return;
+    var before = win.pos;
+    var p = clampWinPos(win.pos.left, win.pos.top);
+    win.pos = p;
+    el.panel.style.left = p.left + 'px';
+    el.panel.style.top = p.top + 'px';
+    el.panel.style.right = 'auto';
+    el.panel.style.bottom = 'auto';
+    if (p.left !== before.left || p.top !== before.top) saveWinPos(p);
+  }
+  function updateWinButtons() {
+    if (el.maxBtn) {
+      el.maxBtn.textContent = win.maximized ? '❐' : '□';
+      el.maxBtn.setAttribute('title', win.maximized ? '이전 크기로 복원' : '최대화');
+      el.maxBtn.setAttribute('aria-label', win.maximized ? '이전 크기로 복원' : '최대화');
+      el.maxBtn.setAttribute('aria-pressed', win.maximized ? 'true' : 'false');
+    }
+    if (el.dragBtn) el.dragBtn.setAttribute('aria-disabled', win.maximized ? 'true' : 'false');
+    if (el.panel) el.panel.classList.toggle('is-max', !!win.maximized);
+  }
+  function setMaximized(on) {
+    if (!isWinViewport()) on = false;
+    win.maximized = !!on;
+    if (win.maximized && win.drag) {
+      win.drag = null;
+      if (el.panel) el.panel.classList.remove('is-dragging');
+    }
+    updateWinButtons();
+    if (!win.maximized) applyWinPos();
+  }
+  function toggleMaximize() {
+    if (!isWinViewport() || !st.open) return;
+    setMaximized(!win.maximized);
+  }
+  function applyDockUI() {
+    var total = totalUnread();
+    if (el.dockBadge) {
+      if (total > 0) { el.dockBadge.hidden = false; el.dockBadge.textContent = total > 99 ? '99+' : String(total); }
+      else { el.dockBadge.hidden = true; el.dockBadge.textContent = '0'; }
+    }
+    if (el.dock) {
+      el.dock.setAttribute('aria-label', total > 0 ? ('커뮤니케이션 채팅 복원 — 안 읽은 메시지 ' + total + '개') : '커뮤니케이션 채팅 복원');
+      el.dock.setAttribute('title', total > 0 ? ('커뮤니케이션 채팅 복원 — 안 읽은 메시지 ' + total + '개') : '커뮤니케이션 채팅 복원');
+    }
+  }
+  function updateDockOnline() {
+    if (!el.dockOnline) return;
+    var list = st.members || [];
+    var n = list.filter(function (m) { return st.online.has(m.user_id); }).length;
+    el.dockOnline.innerHTML = '<span class="wc-dot' + (n > 0 ? ' on' : '') + '"></span> 접속 ' + n + '명';
+  }
+  function minimizePanel() {
+    if (!st.started || !currentProfile || !el.panel || !st.open) return;
+    if (!isWinViewport()) return;   // 모바일(<=768px)은 전체 화면 유지 — 최소화 없음
+    stopSelfTyping(true);           // ⌨️ 최소화 → 즉시 '입력 중' 해제
+    teardownTypingDm(true);
+    st.open = false;                // 닫힘 상태와 동일하게 처리 → 최소화 중에도 새 메시지 배지가 실시간으로 쌓인다
+    win.minimized = true;
+    if (win.drag) { win.drag = null; if (el.panel) el.panel.classList.remove('is-dragging'); }
+    el.panel.hidden = true;
+    if (el.root) el.root.classList.add('is-minimized');   // 플로팅 💬 버튼 숨김
+    if (el.dock) { el.dock.hidden = false; applyDockUI(); updateDockOnline(); }
+    if (!isCallOpen()) document.body.classList.remove('wc-scroll-lock');
+    abortMic();
+    cancelDelete();
+    updatePanelUI();
+    renderTyping();
+  }
+  function restoreFromMinimize() {
+    if (!win.minimized) return;
+    win.minimized = false;
+    if (el.dock) el.dock.hidden = true;
+    if (el.root) el.root.classList.remove('is-minimized');
+    openPanel();   // 원래 위치(인라인 좌표)·크기 그대로 복원 · 읽음 처리
+  }
+  function resetWinView() {
+    win.minimized = false;
+    win.maximized = false;
+    win.drag = null;
+    if (el.dock) el.dock.hidden = true;
+    if (el.root) el.root.classList.remove('is-minimized');
+    if (el.panel) el.panel.classList.remove('is-dragging', 'is-max');
+    updateWinButtons();
+  }
+  function onWinPointerDown(ev) {
+    if (!el.panel || !el.panelHead) return;
+    if (!st.open || win.minimized || win.maximized || !isWinViewport()) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    var t = ev.target;
+    var isHandle = !!(t && t.closest && t.closest('#wcDragBtn'));
+    var isBtn = !!(t && t.closest && t.closest('button, a, input, textarea, select, label, [role="button"]'));
+    if (isBtn && !isHandle) return;   // 버튼·배지 클릭은 드래그로 처리하지 않음
+    var rect = el.panel.getBoundingClientRect();
+    win.drag = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, left: rect.left, top: rect.top, moved: false, handle: isHandle };
+    el.panel.style.left = Math.round(rect.left) + 'px';
+    el.panel.style.top = Math.round(rect.top) + 'px';
+    el.panel.style.right = 'auto';
+    el.panel.style.bottom = 'auto';
+    el.panel.classList.add('is-dragging');
+    try { el.panelHead.setPointerCapture(ev.pointerId); } catch (e) { /* noop */ }
+    if (ev.preventDefault) ev.preventDefault();
+  }
+  function onWinPointerMove(ev) {
+    var d = win.drag;
+    if (!d || ev.pointerId !== d.id || !el.panel) return;
+    var dx = ev.clientX - d.sx, dy = ev.clientY - d.sy;
+    if (!d.moved && (Math.abs(dx) > 2 || Math.abs(dy) > 2)) d.moved = true;
+    if (!d.moved) return;
+    var p = clampWinPos(d.left + dx, d.top + dy);
+    el.panel.style.left = p.left + 'px';
+    el.panel.style.top = p.top + 'px';
+    if (ev.preventDefault) ev.preventDefault();
+  }
+  function endWinDrag(ev) {
+    var d = win.drag;
+    if (!d || (ev && ev.pointerId !== undefined && ev.pointerId !== d.id)) return;
+    win.drag = null;
+    if (el.panel) el.panel.classList.remove('is-dragging');
+    if (el.panelHead && ev && ev.pointerId !== undefined) { try { el.panelHead.releasePointerCapture(ev.pointerId); } catch (e) { /* noop */ } }
+    if (d.moved && el.panel) {
+      var r = el.panel.getBoundingClientRect();
+      win.pos = clampWinPos(Math.round(r.left), Math.round(r.top));
+      saveWinPos(win.pos);
+    }
+  }
+  function onWinResize() {
+    if (!el.panel) return;
+    if (!isWinViewport()) {
+      // PC → 모바일 폭(<=768px): 최소화·최대화 해제하고 기존 전체 화면 채팅으로 복귀
+      if (win.maximized) setMaximized(false);
+      clearWinInlinePos();
+      if (win.minimized) {
+        win.minimized = false;
+        if (el.dock) el.dock.hidden = true;
+        if (el.root) el.root.classList.remove('is-minimized');
+        openPanel();
+      }
+      return;
+    }
+    if (win.maximized || win.minimized || el.panel.hidden) return;
+    applyWinPos();   // 리사이즈 시 화면 안으로 자동 보정
+  }
 
   // ── (과거 메시지 호환) 자료실 첨부 카드의 문서 열기만 유지 — 새 첨부 경로는 없음 ──
   function openAttachmentDoc(docId) {
@@ -3817,6 +4084,7 @@
     dm.messages = []; dm.loaded = false; dm.loading = false; dm.loadedFor = null; dm.error = ''; dm.busy = false; dm.confirmId = null;
     if (!PREVIEW) { st.messages = []; st.members = []; st.online = new Set(); st.loaded = false; notifyPresenceChange(); }
     if (el.panel) el.panel.hidden = true;
+    resetWinView();
     document.body.classList.remove('wc-scroll-lock');
     applyUnreadUI();
     updatePanelUI();
@@ -3867,6 +4135,7 @@
     updateAppDownloadUI();
     document.body.classList.remove('wc-scroll-lock');
     if (el.panel) el.panel.hidden = true;
+    resetWinView();
     if (el.confirm) el.confirm.hidden = true;
     if (el.list) el.list.innerHTML = '';
     if (el.dmList) el.dmList.innerHTML = '';
@@ -3926,6 +4195,17 @@
     if (!el.root) return;
     if (el.fab) el.fab.addEventListener('click', togglePanel);
     if (el.close) el.close.addEventListener('click', closePanel);
+    // [WONIL CHAT WIN] PC 창 컨트롤 — 최소화 · 최대화/복원 · 도크 복원 · 헤더 드래그 이동
+    if (el.minBtn) el.minBtn.addEventListener('click', function (ev) { ev.preventDefault(); minimizePanel(); });
+    if (el.maxBtn) el.maxBtn.addEventListener('click', function (ev) { ev.preventDefault(); toggleMaximize(); });
+    if (el.dock) el.dock.addEventListener('click', restoreFromMinimize);
+    if (el.panelHead) {
+      el.panelHead.addEventListener('pointerdown', onWinPointerDown);
+      el.panelHead.addEventListener('pointermove', onWinPointerMove);
+      el.panelHead.addEventListener('pointerup', endWinDrag);
+      el.panelHead.addEventListener('pointercancel', endWinDrag);
+    }
+    window.addEventListener('resize', onWinResize);
     // [WONIL COMM CHAT] 2탭 전환 — 💬 공용 채팅 / 🔒 지정 채팅(1:1 비공개)
     if (el.tabPublic) el.tabPublic.addEventListener('click', function () { setTab('public'); });
     if (el.tabDm) el.tabDm.addEventListener('click', function () { setTab('dm'); });
@@ -4058,6 +4338,7 @@
 
   function init() {
     cacheEls();
+    win.pos = loadWinPos();   // [WONIL CHAT WIN] 마지막 드래그 위치(좌표만 저장)
     captureOriginalIcons();   // 탭 깜빡임을 위해 원래 파비콘 href 저장
     bindEvents();
     getCallSyncChannel();
@@ -4151,6 +4432,22 @@
         dmRoomKey: typing.channels.dmRoomKey || '',
         label: (el.typingTxt ? el.typingTxt.textContent : ''),
         active: !!(el.typing && el.typing.classList.contains('is-on'))
+      };
+    },
+    getWindowState: function () {
+      var p = el.panel ? el.panel.getBoundingClientRect() : null;
+      return {
+        supported: isWinViewport(),
+        minimized: !!win.minimized,
+        maximized: !!win.maximized,
+        dragging: !!win.drag,
+        dockHidden: el.dock ? !!el.dock.hidden : null,
+        dockText: el.dock ? el.dock.textContent.replace(/\s+/g, ' ').trim() : '',
+        dockBadge: (el.dockBadge && !el.dockBadge.hidden) ? el.dockBadge.textContent : '',
+        pos: win.pos ? { left: win.pos.left, top: win.pos.top } : null,
+        rect: p ? { x: Math.round(p.x), y: Math.round(p.y), w: Math.round(p.width), h: Math.round(p.height), right: Math.round(p.right), bottom: Math.round(p.bottom) } : null,
+        maxBtnTitle: el.maxBtn ? el.maxBtn.getAttribute('title') : '',
+        maxBtnText: el.maxBtn ? el.maxBtn.textContent : ''
       };
     },
     loadAppRelease: loadAppRelease,

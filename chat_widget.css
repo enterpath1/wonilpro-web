@@ -1262,3 +1262,164 @@ html.dark-mode .wc-dm-peer-typing { color: #93c5fd; }
   .wc-typing { transition: none; }
   .wc-typing-dots i { animation: none; opacity: 0.85; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   [WONIL CHAT WIN] PC 창 컨트롤 — 이동(드래그) · 최소화(작업표시줄 도크) · 최대화/복원
+   · PC(>=769px) 전용 · 모바일(<=768px)은 기존 전체 화면 채팅 그대로(컨트롤 숨김)
+   ══════════════════════════════════════════════════════════════════════════ */
+.wc-winbtn {
+  flex: 0 0 auto;
+  width: 30px; height: 30px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-size: 15px; font-weight: 800; line-height: 1;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.wc-winbtn:hover { background: #e2e8f0; color: #0f172a; }
+.wc-winbtn:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.wc-dragbtn { cursor: grab; touch-action: none; }
+.wc-dragbtn:active { cursor: grabbing; }
+.wc-dragbtn svg { display: block; pointer-events: none; }
+html.dark-mode .wc-winbtn { color: #cbd5e1; }
+html.dark-mode .wc-winbtn:hover { background: #334155; color: #f8fafc; }
+
+/* 상단 헤더 빈 공간을 잡고 끌어도 이동 (버튼·배지는 기존 클릭 동작 유지) */
+@media (min-width: 769px) {
+  .wc-panel:not(.is-max) .wc-head { cursor: grab; }
+  .wc-panel:not(.is-max) .wc-head button { cursor: pointer; }
+  .wc-panel:not(.is-max) .wc-head .wc-dragbtn { cursor: grab; }
+}
+.wc-panel.is-dragging { user-select: none; -webkit-user-select: none; }
+.wc-panel.is-dragging .wc-head,
+.wc-panel.is-dragging .wc-dragbtn { cursor: grabbing; }
+.wc-panel.is-max .wc-head,
+.wc-panel.is-max .wc-dragbtn { cursor: default; }
+.wc-panel.is-max .wc-dragbtn { opacity: 0.4; }
+
+/* 최대화 — 뷰포트 안쪽 16px 여백 (인라인 좌표는 지우지 않아 복원 시 그대로 돌아감) */
+.wc-panel.is-max {
+  left: 16px !important; top: 16px !important;
+  right: 16px !important; bottom: 16px !important;
+  width: auto !important; height: auto !important;
+  max-width: none !important; max-height: none !important; min-height: 0 !important;
+  border-radius: 16px;
+}
+.wc-panel.is-max .wc-head { padding: 12px 12px 10px 18px; align-items: flex-start; }
+.wc-panel.is-max .wc-list { padding: 16px 20px 12px; gap: 12px; }
+.wc-panel.is-max .wc-typing { height: 26px; padding: 0 20px; font-size: 12.5px; }
+.wc-panel.is-max .wc-form { padding: 10px 14px 12px; }
+.wc-panel.is-max .wc-bubble { font-size: 14px; }
+.wc-panel.is-max .wc-col { max-width: min(720px, calc(100% - 40px)); }
+
+/* 최소화 — 하단 우측(작업표시줄 영역) 슬림 도크 바 · 클릭하면 원래 위치·크기로 복원 */
+.wc-root.is-minimized .wc-fab { display: none !important; }
+.wc-dock {
+  pointer-events: auto;
+  position: fixed;
+  right: 22px; bottom: 22px;
+  height: 48px;
+  max-width: calc(100vw - 44px);
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 0 10px 0 12px;
+  border-radius: 13px;
+  border: 1px solid #334155;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  color: #f8fafc;
+  font-family: inherit;
+  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.38), 0 3px 10px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.wc-dock[hidden] { display: none !important; }
+.wc-dock:hover { transform: translateY(-2px); border-color: #60a5fa; box-shadow: 0 18px 38px rgba(15, 23, 42, 0.45), 0 3px 10px rgba(15, 23, 42, 0.25); }
+.wc-dock:focus-visible { outline: 3px solid rgba(96, 165, 250, 0.65); outline-offset: 2px; }
+.wc-dock-ico { flex: 0 0 auto; font-size: 18px; line-height: 1; }
+.wc-dock-title { flex: 0 0 auto; font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; color: #f8fafc; white-space: nowrap; }
+.wc-dock-online {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 9999px;
+  background: rgba(6, 78, 59, 0.6); border: 1px solid rgba(52, 211, 153, 0.5); color: #6ee7b7;
+  font-size: 10.5px; font-weight: 800; white-space: nowrap;
+}
+.wc-dock-badge {
+  flex: 0 0 auto;
+  min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 9999px;
+  background: #ef4444; color: #ffffff;
+  font-size: 11px; font-weight: 800; line-height: 20px; text-align: center;
+  border: 1.5px solid #0f172a;
+}
+.wc-dock-badge[hidden] { display: none !important; }
+.wc-dock-restore {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; height: 28px; padding: 0 10px;
+  border-radius: 8px;
+  background: #2563eb; border: 1px solid #60a5fa; color: #ffffff;
+  font-size: 11.5px; font-weight: 800; line-height: 1; white-space: nowrap;
+}
+html.dark-mode .wc-dock { background: linear-gradient(180deg, #1e293b 0%, #131c31 100%); border-color: #475569; box-shadow: 0 16px 36px rgba(2, 6, 23, 0.72), 0 0 0 1px rgba(37, 99, 235, 0.25); }
+html.dark-mode .wc-dock-badge { border-color: #131c31; }
+
+/* 모바일(<=768px): 기존 전체 화면 UI 그대로 — 창 컨트롤·도크 숨김 */
+@media (max-width: 768px) {
+  .wc-winbtn { display: none !important; }
+  .wc-dock { display: none !important; }
+  .wc-head { cursor: default; }
+}
+
+/* 태블릿 폭(769~1023px)에서도 PC와 같은 창 모드 유지 (<=768px 만 전체 화면) */
+@media (min-width: 769px) and (max-width: 1023px) {
+  .wc-panel {
+    inset: auto;
+    right: 22px; bottom: 90px;
+    width: 340px;
+    height: 70vh;
+    height: 70dvh;
+    max-height: calc(100vh - 112px);
+    min-height: 360px;
+    border-radius: 18px;
+    border: 1px solid #cbd5e1;
+  }
+  html.dark-mode .wc-panel { border-color: #334155; }
+  .wc-head { padding: 10px 10px 8px 14px; align-items: flex-start; }
+  .wc-title { font-size: 15.5px; }
+  .wc-head-actions { gap: 2px; }
+  .wc-soundbtn { width: 32px; height: 32px; font-size: 15px; }
+  .wc-winbtn { width: 30px; height: 30px; font-size: 14px; }
+  .wc-close { width: 30px; height: 30px; font-size: 16px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   [WONIL CHAT LINK] 메시지 안 URL 자동 링크 — 상대 말풍선(파랑) · 내 말풍선(고대비)
+   ══════════════════════════════════════════════════════════════════════════ */
+.wc-bubble { overflow-wrap: anywhere; }
+.wc-link {
+  color: #2563eb;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.wc-link:hover { color: #1d4ed8; text-decoration-thickness: 2px; }
+.wc-link:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+html.dark-mode .wc-link { color: #60a5fa; }
+html.dark-mode .wc-link:hover { color: #93c5fd; }
+html.dark-mode .wc-link:focus-visible { outline-color: #93c5fd; }
+/* 내 말풍선(파란 배경) 위 — 밝은 하늘색 + 선명한 밑줄 */
+.wc-msg.me .wc-link {
+  color: #e0f2fe;
+  text-decoration-color: rgba(224, 242, 254, 0.95);
+}
+.wc-msg.me .wc-link:hover { color: #ffffff; text-decoration-color: #ffffff; }
+html.dark-mode .wc-msg.me .wc-link { color: #dbeafe; }
+html.dark-mode .wc-msg.me .wc-link:hover { color: #ffffff; }

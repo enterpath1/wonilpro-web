@@ -1435,7 +1435,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
   <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
   <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
-  <link rel="stylesheet" href="chat_widget.css?v=commchat2" />
+  <link rel="stylesheet" href="chat_widget.css?v=commchat3" />
 </head>
 <body>
 
@@ -3178,7 +3178,11 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         </div>
         <div class="wc-head-actions">
           <button type="button" id="wcSoundBtn" class="wc-soundbtn" aria-label="알림음 끄기" aria-pressed="true" title="알림음 켜짐 — 눌러서 끄기">🔔</button>
-          <button type="button" id="wcClose" class="wc-close" aria-label="채팅 닫기" title="채팅 닫기">✕</button>
+          <!-- [WONIL CHAT WIN] PC 창 컨트롤 — 이동(드래그) · 최소화(작업표시줄) · 최대화/복원 · 닫기 (모바일 <=768px 숨김) -->
+          <button type="button" id="wcDragBtn" class="wc-winbtn wc-dragbtn" aria-label="드래그하여 이동" title="드래그하여 이동"><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="2.5" cy="2.5" r="1.5"/><circle cx="9.5" cy="2.5" r="1.5"/><circle cx="2.5" cy="7" r="1.5"/><circle cx="9.5" cy="7" r="1.5"/><circle cx="2.5" cy="11.5" r="1.5"/><circle cx="9.5" cy="11.5" r="1.5"/></svg></button>
+          <button type="button" id="wcMinBtn" class="wc-winbtn wc-minbtn" aria-label="최소화" title="최소화">—</button>
+          <button type="button" id="wcMaxBtn" class="wc-winbtn wc-maxbtn" aria-label="최대화" aria-pressed="false" title="최대화">□</button>
+          <button type="button" id="wcClose" class="wc-close" aria-label="채팅 닫기" title="닫기">✕</button>
         </div>
       </header>
       <!-- [WONIL COMM CHAT] 2탭 — 공용 채팅(기존 전체 방 그대로) · 지정 채팅(🔒 1:1 비공개) -->
@@ -3244,6 +3248,14 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
         </div>
       </div>
     </section>
+    <!-- [WONIL CHAT WIN] 최소화(작업표시줄) 도크 바 — 하단 우측 · 클릭하면 원래 위치·크기 그대로 복원 -->
+    <button type="button" id="wcDock" class="wc-dock" hidden aria-label="커뮤니케이션 채팅 복원" title="커뮤니케이션 채팅 복원">
+      <span class="wc-dock-ico" aria-hidden="true">💬</span>
+      <span class="wc-dock-title">커뮤니케이션 채팅</span>
+      <span id="wcDockOnline" class="wc-dock-online"><span class="wc-dot"></span> 접속 0명</span>
+      <span id="wcDockBadge" class="wc-dock-badge" hidden>0</span>
+      <span class="wc-dock-restore">복원</span>
+    </button>
   </div>
 
   <!-- [WONIL CHAT] 페이지 안 영상 회의 모달 (wonilpro.com 자체 무로그인 WebRTC · Supabase Realtime 시그널링) -->
@@ -8482,6 +8494,6 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       } catch (e) { /* noop */ }
     });
   </script>
-  <script src="chat_widget.js?v=commchat2"></script>
+  <script src="chat_widget.js?v=commchat3"></script>
 </body>
 </html>
