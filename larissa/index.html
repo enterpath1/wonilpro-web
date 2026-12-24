@@ -1346,6 +1346,15 @@
       word-break: keep-all;
       white-space: pre-line;
     }
+    /* ---------- CMS 반영: 재무·투자 / 실사 로드맵 ---------- */
+    .kpi-value.has-value { color: var(--text); }
+    .kv-v .kv-text { white-space: pre-line; }
+    .rm-meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; font-weight: 600; color: var(--faint); word-break: keep-all; }
+    .rm-meta[hidden], .rm-memo[hidden] { display: none; }
+    .rm-memo { margin-top: 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); font-size: 12.5px; line-height: 1.65; color: var(--muted); word-break: keep-all; white-space: pre-line; }
+    .q-list li .q-body { min-width: 0; flex: 1 1 auto; }
+    .q-list li .q-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .q-list li .q-answer { margin: 7px 0 0; font-size: 12.5px; line-height: 1.65; color: var(--muted); word-break: keep-all; }
   </style>
 </head>
 <body>
@@ -1739,45 +1748,46 @@
         <div class="sec-head reveal">
           <p class="sec-kicker"><span class="num">04</span><span class="rule"></span>REVENUE MODEL · FINANCIALS · INVESTMENT</p>
           <h2 class="sec-title" id="financeTitle">수익 모델 · 재무 · 투자 검토 현황</h2>
-          <p class="sec-desc">공개 홈페이지에는 <b>재무·이용자 수·수수료율·투자 조건 관련 수치가 게시되어 있지 않습니다.</b> 확인되지 않은 수치는 추정으로 채우지 않고 <b>자료 없음 · 미정</b>으로 표시합니다.</p>
+          <p class="sec-desc" id="financeDesc">공개 홈페이지에는 <b>재무·이용자 수·수수료율·투자 조건 관련 수치가 게시되어 있지 않습니다.</b> 확인되지 않은 수치는 추정으로 채우지 않고 <b>자료 없음 · 미정</b>으로 표시합니다.</p>
         </div>
 
         <div class="kpi-grid">
-          <div class="kpi reveal">
+          <div class="kpi reveal" data-fin-kpi="bep">
             <div class="kpi-label">예상 손익분기(BEP) 시점</div>
-            <div class="kpi-value">자료 없음</div>
-            <div class="kpi-bottom"><span class="pill none">미확인</span></div>
-            <div class="kpi-sub">공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영</div>
+            <div class="kpi-value" data-fin-value>자료 없음</div>
+            <div class="kpi-bottom"><span class="pill none" data-fin-status>자료 없음</span></div>
+            <div class="kpi-sub" data-fin-note>공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영</div>
           </div>
-          <div class="kpi reveal">
+          <div class="kpi reveal" data-fin-kpi="runway">
             <div class="kpi-label">런웨이 (Runway)</div>
-            <div class="kpi-value">자료 없음</div>
-            <div class="kpi-bottom"><span class="pill none">미확인</span></div>
-            <div class="kpi-sub">공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영</div>
+            <div class="kpi-value" data-fin-value>자료 없음</div>
+            <div class="kpi-bottom"><span class="pill none" data-fin-status>자료 없음</span></div>
+            <div class="kpi-sub" data-fin-note>공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영</div>
           </div>
-          <div class="kpi reveal">
+          <div class="kpi reveal" data-fin-kpi="opmargin">
             <div class="kpi-label">목표 영업이익률</div>
-            <div class="kpi-value">자료 없음</div>
-            <div class="kpi-bottom"><span class="pill none">미확인</span></div>
-            <div class="kpi-sub">공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영</div>
+            <div class="kpi-value" data-fin-value>자료 없음</div>
+            <div class="kpi-bottom"><span class="pill none" data-fin-status>자료 없음</span></div>
+            <div class="kpi-sub" data-fin-note>공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영</div>
           </div>
-          <div class="kpi reveal">
+          <div class="kpi reveal" data-fin-kpi="usefunds">
             <div class="kpi-label">투자금 사용처 (총액)</div>
-            <div class="kpi-value">자료 없음</div>
-            <div class="kpi-bottom"><span class="pill none">미확인</span></div>
-            <div class="kpi-sub">공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영</div>
+            <div class="kpi-value" data-fin-value>자료 없음</div>
+            <div class="kpi-bottom"><span class="pill none" data-fin-status>자료 없음</span></div>
+            <div class="kpi-sub" data-fin-note>공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영</div>
           </div>
         </div>
 
         <h3 class="sub-title">재무 · 투자 검토 현황 <span class="hint">확인된 사실과 미확인 항목 구분</span></h3>
         <div class="kv reveal">
-          <div class="kv-row"><div class="kv-k">수익 구조</div><div class="kv-v"><span class="pill none">자료 없음</span>&nbsp; 수수료·환전·인터체인지 등 수익원과 요율이 공개되어 있지 않습니다. <span class="muted">(홈페이지 안내: 결제·전환·인출 조건과 한도는 고객 포털·발급사 최신 안내 확인)</span></div></div>
-          <div class="kv-row"><div class="kv-k">매출 · 이용자 · 거래 지표</div><div class="kv-v"><span class="pill none">자료 없음</span>&nbsp; 매출, 이용자 수, 거래대금, 발급 카드 수 등 공개 수치 없음.</div></div>
-          <div class="kv-row"><div class="kv-k">비용 구조 · 손익</div><div class="kv-v"><span class="pill none">자료 없음</span>&nbsp; 비용 항목, 손익계산, 추정 재무제표 공개 없음.</div></div>
-          <div class="kv-row"><div class="kv-k">런웨이 · 손익분기(BEP)</div><div class="kv-v"><span class="pill none">자료 없음</span>&nbsp; 현금 보유·소진 속도·BEP 시점 공개 없음.</div></div>
-          <div class="kv-row"><div class="kv-k">자금 조달 · 지분 구조</div><div class="kv-v"><span class="pill todo">미정</span>&nbsp; 주주·지분·조달 이력에 대한 공개 자료 없음. 실사 자료 수령 후 반영.</div></div>
-          <div class="kv-row"><div class="kv-k">투자 유치 규모 · 조건</div><div class="kv-v"><span class="pill todo">미정</span>&nbsp; 희망 투자 규모, 기업가치, 투자 조건은 협의·실사 전으로 미정.</div></div>
-          <div class="kv-row"><div class="kv-k">IR · 재무 자료</div><div class="kv-v"><span class="pill none">자료 없음</span>&nbsp; 공개 홈페이지에 IR·사업계획안·재무 자료가 게시되어 있지 않습니다.</div></div>
+          <div class="kv-row" data-fin-row="revenue"><div class="kv-k">수익 구조 · 수수료율</div><div class="kv-v"><span class="pill none" data-fin-status>자료 없음</span>&nbsp; <span class="kv-text">수수료·환전·인터체인지 등 수익원과 요율이 공개되어 있지 않습니다. (홈페이지 안내: 결제·전환·인출 조건과 한도는 고객 포털·발급사 최신 안내 확인)</span></div></div>
+          <div class="kv-row" data-fin-row="metrics"><div class="kv-k">매출 · 이용자 · 거래대금</div><div class="kv-v"><span class="pill none" data-fin-status>자료 없음</span>&nbsp; <span class="kv-text">매출, 이용자 수, 거래대금, 발급 카드 수 등 공개 수치 없음.</span></div></div>
+          <div class="kv-row" data-fin-row="cost"><div class="kv-k">비용 · 손익</div><div class="kv-v"><span class="pill none" data-fin-status>자료 없음</span>&nbsp; <span class="kv-text">비용 항목, 손익계산, 추정 재무제표 공개 없음.</span></div></div>
+          <div class="kv-row" data-fin-row="ir"><div class="kv-k">IR · 사업계획안 · 재무 자료</div><div class="kv-v"><span class="pill none" data-fin-status>자료 없음</span>&nbsp; <span class="kv-text">공개 홈페이지에 IR·사업계획안·재무 자료가 게시되어 있지 않습니다.</span></div></div>
+          <div class="kv-row" data-fin-row="deposit"><div class="kv-k">예치 · 이자 · 수익형 상품</div><div class="kv-v"><span class="pill none" data-fin-status>자료 없음</span>&nbsp; <span class="kv-text">예치·이자 지급·수익형 상품 구조에 대한 공개 자료 없음. 실사 자료 수령 후 반영.</span></div></div>
+          <div class="kv-row" data-fin-row="license"><div class="kv-k">사업자등록 · 인허가</div><div class="kv-v"><span class="pill none" data-fin-status>자료 없음</span>&nbsp; <span class="kv-text">법인 등기·사업자등록, 카드 발급·결제 관련 인허가·라이선스 공개 자료 없음.</span></div></div>
+          <div class="kv-row" data-fin-row="equity"><div class="kv-k">자금 조달 · 지분 구조</div><div class="kv-v"><span class="pill todo" data-fin-status>미정</span>&nbsp; <span class="kv-text">주주·지분·조달 이력에 대한 공개 자료 없음. 실사 자료 수령 후 반영.</span></div></div>
+          <div class="kv-row" data-fin-row="investment"><div class="kv-k">투자 유치 규모 · 조건</div><div class="kv-v"><span class="pill todo" data-fin-status>미정</span>&nbsp; <span class="kv-text">희망 투자 규모, 기업가치, 투자 조건은 협의·실사 전으로 미정.</span></div></div>
           <div class="kv-note">※ 본 섹션은 비어 있는 항목을 솔직히 표시하기 위한 것으로, 수치가 확보되면 실사 결과에 따라 업데이트합니다.</div>
         </div>
 
@@ -1794,53 +1804,63 @@
         <div class="sec-head reveal">
           <p class="sec-kicker"><span class="num">05</span><span class="rule"></span>DUE DILIGENCE ROADMAP</p>
           <h2 class="sec-title" id="roadmapTitle">향후 확인 · 실사 필요 항목 로드맵</h2>
-          <p class="sec-desc">공개 정보 정리 이후 단계별로 확인해야 할 항목입니다. 현재 완료된 단계는 <b>01 공개 정보 정리</b>뿐이며, 나머지는 확인 필요 · 자료 없음 상태입니다.</p>
+          <p class="sec-desc" id="roadmapDesc">공개 정보 정리 이후 단계별로 확인해야 할 항목입니다. 현재 완료된 단계는 <b>01 공개 정보 정리</b>뿐이며, 나머지는 대기 상태입니다.</p>
         </div>
 
         <div class="roadmap">
-          <div class="rm-step now reveal">
+          <div class="rm-step now reveal" data-rm-step="0">
             <div class="rm-no">01</div>
             <div class="rm-body">
               <h4>공개 정보 정리</h4>
-              <p>larissa-bank.com 홈·브랜드·FAQ·팀 공개 정보를 확인된 사실만으로 요약하고, 미공개 항목을 자료 없음·확인 필요로 분리.</p>
+              <p class="rm-desc">larissa-bank.com 홈·브랜드·FAQ·팀 공개 정보를 확인된 사실만으로 요약하고, 미공개 항목을 자료 없음·확인 필요로 분리.</p>
+              <div class="rm-meta" data-rm-meta hidden></div>
+              <div class="rm-memo" data-rm-memo hidden></div>
             </div>
-            <div class="rm-status"><span class="pill ok">완료 · 2026.12.24</span></div>
+            <div class="rm-status"><span class="pill ok" data-rm-status>완료 · 2026.12.24</span></div>
           </div>
 
-          <div class="rm-step reveal">
+          <div class="rm-step reveal" data-rm-step="1">
             <div class="rm-no">02</div>
             <div class="rm-body">
               <h4>법인 · 실체 확인</h4>
-              <p>법인 형태·등기 정보·실제 소재지(푸터 싱가포르 주소 표기), 대표·주주 구조, 주요 인물의 경력·배경 확인.</p>
+              <p class="rm-desc">법인 형태·등기 정보·실제 소재지(푸터 싱가포르 주소 표기), 대표·주주 구조, 주요 인물의 경력·배경 확인.</p>
+              <div class="rm-meta" data-rm-meta hidden></div>
+              <div class="rm-memo" data-rm-memo hidden></div>
             </div>
-            <div class="rm-status"><span class="pill warn">확인 필요</span></div>
+            <div class="rm-status"><span class="pill none" data-rm-status>대기</span></div>
           </div>
 
-          <div class="rm-step reveal">
+          <div class="rm-step reveal" data-rm-step="2">
             <div class="rm-no">03</div>
             <div class="rm-body">
               <h4>라이선스 · 제휴 실사</h4>
-              <p>카드 발급사, 결제망·ATM 네트워크 제휴, 보유 라이선스 종류와 규제 관할 확인.</p>
+              <p class="rm-desc">카드 발급사, 결제망·ATM 네트워크 제휴, 보유 라이선스 종류와 규제 관할 확인.</p>
+              <div class="rm-meta" data-rm-meta hidden></div>
+              <div class="rm-memo" data-rm-memo hidden></div>
             </div>
-            <div class="rm-status"><span class="pill warn">확인 필요</span></div>
+            <div class="rm-status"><span class="pill none" data-rm-status>대기</span></div>
           </div>
 
-          <div class="rm-step reveal">
+          <div class="rm-step reveal" data-rm-step="3">
             <div class="rm-no">04</div>
             <div class="rm-body">
               <h4>기술 · 보안 · 컴플라이언스</h4>
-              <p>지원 자산·전환 구조, 자산 보관·키 관리, 본인확인(KYC)·자금세탁방지(AML), 사고 대응, 개인정보 처리 방침 확인.</p>
+              <p class="rm-desc">지원 자산·전환 구조, 자산 보관·키 관리, 본인확인(KYC)·자금세탁방지(AML), 사고 대응, 개인정보 처리 방침 확인.</p>
+              <div class="rm-meta" data-rm-meta hidden></div>
+              <div class="rm-memo" data-rm-memo hidden></div>
             </div>
-            <div class="rm-status"><span class="pill warn">확인 필요</span></div>
+            <div class="rm-status"><span class="pill none" data-rm-status>대기</span></div>
           </div>
 
-          <div class="rm-step reveal">
+          <div class="rm-step reveal" data-rm-step="4">
             <div class="rm-no">05</div>
             <div class="rm-body">
               <h4>재무 · IR · 투자 조건 검토</h4>
-              <p>재무제표, 수익 구조·수수료율, 이용자·거래 지표, 런웨이·BEP, 투자 유치 규모·조건 확인 후 검토 결과 반영.</p>
+              <p class="rm-desc">재무제표, 수익 구조·수수료율, 이용자·거래 지표, 런웨이·BEP, 투자 유치 규모·조건 확인 후 검토 결과 반영.</p>
+              <div class="rm-meta" data-rm-meta hidden></div>
+              <div class="rm-memo" data-rm-memo hidden></div>
             </div>
-            <div class="rm-status"><span class="pill none">자료 없음 · 미정</span></div>
+            <div class="rm-status"><span class="pill none" data-rm-status>대기</span></div>
           </div>
         </div>
 
@@ -1853,14 +1873,14 @@
           <h4>실사 시 확인할 질문</h4>
           <p class="q-sub">공개 정보만으로 답할 수 없는 핵심 질문 목록입니다.</p>
           <ol class="q-list">
-            <li>카드 발급사는 어디이며, 어떤 라이선스·규제 관할 아래 운영되는가?</li>
-            <li>지원하는 디지털 자산·통화와 전환·정산 구조는 무엇인가?</li>
-            <li>LARISSA BLACK의 실제 발급 사양은 디자인 시각화와 어떻게 다른가?</li>
-            <li>계정 개설·본인확인(KYC) 및 자금세탁방지(AML) 절차는 무엇인가?</li>
-            <li>수수료율·이용 한도·환전 스프레드는 어떻게 책정되는가?</li>
-            <li>이용자 수·거래대금·매출 등 실제 실적 지표는 무엇인가?</li>
-            <li>법인 구조·주주 구성과 투자 유치 규모·조건은 무엇인가?</li>
-            <li>보안 체계, 자산 보관 주체, 개인정보 처리 방침은 무엇인가?</li>
+            <li data-rm-q="q1">카드 발급사는 어디이며, 어떤 라이선스·규제 관할 아래 운영되는가?</li>
+            <li data-rm-q="q2">지원하는 디지털 자산·통화와 전환·정산 구조는 무엇인가?</li>
+            <li data-rm-q="q3">LARISSA BLACK의 실제 발급 사양은 디자인 시각화와 어떻게 다른가?</li>
+            <li data-rm-q="q4">계정 개설·본인확인(KYC) 및 자금세탁방지(AML) 절차는 무엇인가?</li>
+            <li data-rm-q="q5">수수료율·이용 한도·환전 스프레드는 어떻게 책정되는가?</li>
+            <li data-rm-q="q6">이용자 수·거래대금·매출 등 실제 실적 지표는 무엇인가?</li>
+            <li data-rm-q="q7">법인 구조·주주 구성과 투자 유치 규모·조건은 무엇인가?</li>
+            <li data-rm-q="q8">보안 체계, 자산 보관 주체, 개인정보 처리 방침은 무엇인가?</li>
           </ol>
         </div>
       </div>
@@ -1906,8 +1926,10 @@
       var STORAGE_KEY = 'larissa_plan_cms_v1';
       var CMS_TABLE = 'larissa_plan_content';
       // 실서버 배포 시 anon(publishable) 키를 채운다. 비밀 키(service_role)는 절대 넣지 않는다.
-      var CMS_SUPABASE_URL = 'https://xittyrsqdfuafomavxry.supabase.co';
-      var CMS_SUPABASE_KEY = 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
+      // 로컬 미리보기(localhost / 127.0.0.1 / file:)에서는 실서버 Supabase에 접근하지 않는다 (localStorage만 사용)
+      var IS_LOCAL_PREVIEW = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(location.hostname);
+      var CMS_SUPABASE_URL = IS_LOCAL_PREVIEW ? '' : 'https://xittyrsqdfuafomavxry.supabase.co';
+      var CMS_SUPABASE_KEY = IS_LOCAL_PREVIEW ? '' : 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
 
       var DEFAULT_DATA = {
   "version": 1,
@@ -2012,7 +2034,188 @@
       "stateType": "warn"
     }
   ],
-  "memo": ""
+  "memo": "",
+  "finance": {
+    "kpis": [
+      {
+        "key": "bep",
+        "label": "예상 손익분기(BEP) 시점",
+        "value": "",
+        "note": "공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영",
+        "status": "none"
+      },
+      {
+        "key": "runway",
+        "label": "런웨이 (Runway)",
+        "value": "",
+        "note": "공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영",
+        "status": "none"
+      },
+      {
+        "key": "opmargin",
+        "label": "목표 영업이익률",
+        "value": "",
+        "note": "공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영",
+        "status": "none"
+      },
+      {
+        "key": "usefunds",
+        "label": "투자금 사용처 (총액)",
+        "value": "",
+        "note": "공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영",
+        "status": "none"
+      }
+    ],
+    "rows": [
+      {
+        "key": "revenue",
+        "label": "수익 구조 · 수수료율",
+        "status": "none",
+        "content": "수수료·환전·인터체인지 등 수익원과 요율이 공개되어 있지 않습니다. (홈페이지 안내: 결제·전환·인출 조건과 한도는 고객 포털·발급사 최신 안내 확인)"
+      },
+      {
+        "key": "metrics",
+        "label": "매출 · 이용자 · 거래대금",
+        "status": "none",
+        "content": "매출, 이용자 수, 거래대금, 발급 카드 수 등 공개 수치 없음."
+      },
+      {
+        "key": "cost",
+        "label": "비용 · 손익",
+        "status": "none",
+        "content": "비용 항목, 손익계산, 추정 재무제표 공개 없음."
+      },
+      {
+        "key": "ir",
+        "label": "IR · 사업계획안 · 재무 자료",
+        "status": "none",
+        "content": "공개 홈페이지에 IR·사업계획안·재무 자료가 게시되어 있지 않습니다."
+      },
+      {
+        "key": "deposit",
+        "label": "예치 · 이자 · 수익형 상품",
+        "status": "none",
+        "content": "예치·이자 지급·수익형 상품 구조에 대한 공개 자료 없음. 실사 자료 수령 후 반영."
+      },
+      {
+        "key": "license",
+        "label": "사업자등록 · 인허가",
+        "status": "none",
+        "content": "법인 등기·사업자등록, 카드 발급·결제 관련 인허가·라이선스 공개 자료 없음."
+      },
+      {
+        "key": "equity",
+        "label": "자금 조달 · 지분 구조",
+        "status": "tbd",
+        "content": "주주·지분·조달 이력에 대한 공개 자료 없음. 실사 자료 수령 후 반영."
+      },
+      {
+        "key": "investment",
+        "label": "투자 유치 규모 · 조건",
+        "status": "tbd",
+        "content": "희망 투자 규모, 기업가치, 투자 조건은 협의·실사 전으로 미정."
+      }
+    ]
+  },
+  "roadmap": {
+    "steps": [
+      {
+        "key": "s1",
+        "no": "01",
+        "title": "공개 정보 정리",
+        "status": "done",
+        "schedule": "2026.12.24",
+        "owner": "",
+        "memo": ""
+      },
+      {
+        "key": "s2",
+        "no": "02",
+        "title": "법인 · 실체 확인",
+        "status": "wait",
+        "schedule": "",
+        "owner": "",
+        "memo": ""
+      },
+      {
+        "key": "s3",
+        "no": "03",
+        "title": "라이선스 · 제휴 실사",
+        "status": "wait",
+        "schedule": "",
+        "owner": "",
+        "memo": ""
+      },
+      {
+        "key": "s4",
+        "no": "04",
+        "title": "기술 · 보안 · 컴플라이언스",
+        "status": "wait",
+        "schedule": "",
+        "owner": "",
+        "memo": ""
+      },
+      {
+        "key": "s5",
+        "no": "05",
+        "title": "재무 · IR · 투자 조건 검토",
+        "status": "wait",
+        "schedule": "",
+        "owner": "",
+        "memo": ""
+      }
+    ],
+    "questions": [
+      {
+        "key": "q1",
+        "question": "카드 발급사는 어디이며, 어떤 라이선스·규제 관할 아래 운영되는가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q2",
+        "question": "지원하는 디지털 자산·통화와 전환·정산 구조는 무엇인가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q3",
+        "question": "LARISSA BLACK의 실제 발급 사양은 디자인 시각화와 어떻게 다른가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q4",
+        "question": "계정 개설·본인확인(KYC) 및 자금세탁방지(AML) 절차는 무엇인가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q5",
+        "question": "수수료율·이용 한도·환전 스프레드는 어떻게 책정되는가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q6",
+        "question": "이용자 수·거래대금·매출 등 실제 실적 지표는 무엇인가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q7",
+        "question": "법인 구조·주주 구성과 투자 유치 규모·조건은 무엇인가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q8",
+        "question": "보안 체계, 자산 보관 주체, 개인정보 처리 방침은 무엇인가?",
+        "status": "unchecked",
+        "answer": ""
+      }
+    ]
+  }
 };
 
       function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -2063,6 +2266,43 @@
           }
         }
         if (typeof raw.memo === 'string') d.memo = raw.memo;
+        var FIN_KEYS = { none: 1, need: 1, tbd: 1, done: 1 };
+        var STEP_KEYS = { wait: 1, active: 1, done: 1 };
+        var Q_KEYS = { unchecked: 1, requested: 1, confirmed: 1 };
+        var fin = raw.finance && typeof raw.finance === 'object' ? raw.finance : {};
+        if (Array.isArray(fin.kpis)) {
+          for (var a = 0; a < d.finance.kpis.length; a++) {
+            var kk = fin.kpis[a];
+            if (!kk || typeof kk !== 'object') continue;
+            ['value', 'note'].forEach(function (key) { if (typeof kk[key] === 'string') d.finance.kpis[a][key] = kk[key]; });
+            if (FIN_KEYS[kk.status]) d.finance.kpis[a].status = kk.status;
+          }
+        }
+        if (Array.isArray(fin.rows)) {
+          for (var b = 0; b < d.finance.rows.length; b++) {
+            var rr = fin.rows[b];
+            if (!rr || typeof rr !== 'object') continue;
+            if (typeof rr.content === 'string') d.finance.rows[b].content = rr.content;
+            if (FIN_KEYS[rr.status]) d.finance.rows[b].status = rr.status;
+          }
+        }
+        var rm = raw.roadmap && typeof raw.roadmap === 'object' ? raw.roadmap : {};
+        if (Array.isArray(rm.steps)) {
+          for (var c = 0; c < d.roadmap.steps.length; c++) {
+            var ss = rm.steps[c];
+            if (!ss || typeof ss !== 'object') continue;
+            ['title', 'schedule', 'owner', 'memo'].forEach(function (key) { if (typeof ss[key] === 'string') d.roadmap.steps[c][key] = ss[key]; });
+            if (STEP_KEYS[ss.status]) d.roadmap.steps[c].status = ss.status;
+          }
+        }
+        if (Array.isArray(rm.questions)) {
+          for (var e = 0; e < d.roadmap.questions.length; e++) {
+            var qq = rm.questions[e];
+            if (!qq || typeof qq !== 'object') continue;
+            ['question', 'answer'].forEach(function (key) { if (typeof qq[key] === 'string') d.roadmap.questions[e][key] = qq[key]; });
+            if (Q_KEYS[qq.status]) d.roadmap.questions[e].status = qq.status;
+          }
+        }
         return d;
       }
 
@@ -2194,6 +2434,121 @@
         else { txt.textContent = ''; panel.hidden = true; }
       }
 
+
+      /* ---------- 재무·투자 / 실사 로드맵 렌더 (어드민 저장값 반영) ---------- */
+      var FIN_STATUS = {
+        none: { label: '자료 없음', cls: 'none' },
+        need: { label: '확인 필요', cls: 'warn' },
+        tbd: { label: '미정', cls: 'todo' },
+        done: { label: '확인 완료', cls: 'ok' }
+      };
+      var STEP_STATUS = {
+        wait: { label: '대기', cls: 'none' },
+        active: { label: '진행 중', cls: 'info' },
+        done: { label: '완료', cls: 'ok' }
+      };
+      var Q_STATUS = {
+        unchecked: { label: '미확인', cls: 'none' },
+        requested: { label: '요청됨', cls: 'warn' },
+        confirmed: { label: '확인 완료', cls: 'ok' }
+      };
+
+      function setPill(el, label, cls) {
+        if (!el) return;
+        el.className = 'pill ' + cls;
+        el.textContent = label;
+      }
+
+      function renderFinance(fin) {
+        if (!fin) return;
+        var anyValue = false;
+        var cards = document.querySelectorAll('#finance [data-fin-kpi]');
+        (fin.kpis || []).forEach(function (k, i) {
+          var card = cards[i]; if (!card) return;
+          var def = DEFAULT_DATA.finance.kpis[i];
+          var val = (k.value || '').trim();
+          var note = (k.note || '').trim();
+          var vEl = card.querySelector('[data-fin-value]');
+          var nEl = card.querySelector('[data-fin-note]');
+          var sEl = card.querySelector('[data-fin-status]');
+          if (val) anyValue = true;
+          if (vEl) { vEl.textContent = val || '자료 없음'; vEl.classList.toggle('has-value', !!val); }
+          if (nEl) nEl.textContent = note || def.note;
+          var st = FIN_STATUS[k.status] ? k.status : 'none';
+          setPill(sEl, FIN_STATUS[st].label, FIN_STATUS[st].cls);
+        });
+        var rows = document.querySelectorAll('#finance [data-fin-row]');
+        (fin.rows || []).forEach(function (r, i) {
+          var row = rows[i]; if (!row) return;
+          var def = DEFAULT_DATA.finance.rows[i];
+          var body = (r.content || '').trim();
+          if (body && body !== def.content) anyValue = true;
+          var st = FIN_STATUS[r.status] ? r.status : 'none';
+          setPill(row.querySelector('[data-fin-status]'), FIN_STATUS[st].label, FIN_STATUS[st].cls);
+          var tEl = row.querySelector('.kv-text');
+          if (tEl) tEl.textContent = body || def.content;
+        });
+        var desc = document.getElementById('financeDesc');
+        if (desc) {
+          desc.innerHTML = anyValue
+            ? '어드민에서 입력·확인된 항목은 근거와 함께 반영하며, 확인되지 않은 항목은 추정으로 채우지 않고 <b>자료 없음 · 미정</b>으로 표시합니다.'
+            : '공개 홈페이지에는 <b>재무·이용자 수·수수료율·투자 조건 관련 수치가 게시되어 있지 않습니다.</b> 확인되지 않은 수치는 추정으로 채우지 않고 <b>자료 없음 · 미정</b>으로 표시합니다.';
+        }
+      }
+
+      function renderRoadmap(rm) {
+        if (!rm) return;
+        var steps = document.querySelectorAll('#roadmap [data-rm-step]');
+        var counts = { done: 0, active: 0, wait: 0 };
+        (rm.steps || []).forEach(function (s, i) {
+          var step = steps[i]; if (!step) return;
+          var def = DEFAULT_DATA.roadmap.steps[i];
+          var title = (s.title || '').trim();
+          var schedule = (s.schedule || '').trim();
+          var owner = (s.owner || '').trim();
+          var memo = (s.memo || '').trim();
+          var h = step.querySelector('h4');
+          if (h) h.textContent = title || def.title;
+          var q = STEP_STATUS[s.status] ? s.status : 'wait';
+          counts[q]++;
+          var info = STEP_STATUS[q];
+          var label = info.label + ((q === 'done' && schedule) ? ' · ' + schedule : '');
+          setPill(step.querySelector('[data-rm-status]'), label, info.cls);
+          step.classList.toggle('now', q === 'active' || (i === 0 && q === 'done'));
+          var meta = step.querySelector('[data-rm-meta]');
+          if (meta) {
+            var bits = [];
+            // 완료 단계는 일정이 상태 배지에 이미 표시되므로 메타에서는 담당자만 표시
+            if (schedule && q !== 'done') bits.push('목표 일정 ' + schedule);
+            if (owner) bits.push('담당 ' + owner);
+            meta.textContent = bits.join(' · ');
+            meta.hidden = !bits.length;
+          }
+          var memoEl = step.querySelector('[data-rm-memo]');
+          if (memoEl) {
+            memoEl.textContent = memo ? '조사 메모 · ' + memo : '';
+            memoEl.hidden = !memo;
+          }
+        });
+        var desc = document.getElementById('roadmapDesc');
+        if (desc) {
+          desc.innerHTML = '공개 정보 정리 이후 단계별로 확인해야 할 항목입니다. 현재 <b>완료 ' + counts.done + '단계 · 진행 중 ' + counts.active + '단계 · 대기 ' + counts.wait + '단계</b>입니다.';
+        }
+        var qEls = document.querySelectorAll('#roadmap [data-rm-q]');
+        (rm.questions || []).forEach(function (qq, i) {
+          var li = qEls[i]; if (!li) return;
+          var def = DEFAULT_DATA.roadmap.questions[i];
+          var st = Q_STATUS[qq.status] ? qq.status : 'unchecked';
+          var question = (qq.question || '').trim() || def.question;
+          var answer = (qq.answer || '').trim();
+          var html = '<div class="q-body"><div class="q-head"><span class="q-text">' + esc(question) + '</span>' +
+            '<span class="pill ' + Q_STATUS[st].cls + ' q-badge">' + esc(Q_STATUS[st].label) + '</span></div>' +
+            (answer ? '<p class="q-answer">' + esc(answer).replace(/\n/g, '<br>') + '</p>' : '') +
+            '</div>';
+          li.innerHTML = html;
+        });
+      }
+
       function apply(raw) {
         var d = normalize(raw);
         renderHero(d.hero);
@@ -2202,6 +2557,8 @@
         renderServices(d.services);
         renderDiffs(d.diffs);
         renderMemo(d.memo);
+        renderFinance(d.finance);
+        renderRoadmap(d.roadmap);
       }
 
       function readLocal() {

@@ -467,6 +467,28 @@
       .brand-logo { height: 20px; }
       .brand-title { font-size: 12.5px; }
     }
+    /* ---------- 04 재무·투자 / 05 실사 로드맵 ---------- */
+    .size-info {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--none-soft);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .size-info.is-near { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
+    .size-info.is-over { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
+    .fin-kpi-edit { border-color: var(--gold-line); background: linear-gradient(180deg, var(--gold-soft) 0%, var(--panel) 46%); }
+    .fin-kpi-edit .field-grid.two { align-items: start; }
+    .fin-kpi-edit textarea { min-height: 40px; }
+    .ec-label { white-space: normal; line-height: 1.35; }
+    @media (max-width: 760px) {
+      .size-info { order: 0; }
+    }
   </style>
 </head>
 <body>
@@ -505,6 +527,8 @@
       <button type="button" class="tab is-active" role="tab" aria-selected="true" data-tab="tree">01. 5단 서비스 구조 트리<span class="count">01~05</span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" data-tab="basic">02. 기본 문구 (히어로·개요)</button>
       <button type="button" class="tab" role="tab" aria-selected="false" data-tab="etc">03. 핵심 서비스 · 차별화 · 메모</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="finance">04. 재무 · 투자 현황<span class="count">KPI 4 · 표 8</span></button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="roadmap">05. 실사 로드맵 · 질문<span class="count">5단계 · 8문항</span></button>
     </nav>
 
     <!-- ===== 01. 5단 서비스 구조 트리 ===== -->
@@ -552,11 +576,30 @@
         <button type="button" class="btn ghost small" id="restoreBtn">초기값으로 복원</button>
       </div>
     </section>
+
+    <!-- ===== 04. 재무 · 투자 현황 ===== -->
+    <section class="panel" id="panel-finance" data-panel="finance" role="tabpanel">
+      <p class="panel-lead">담당자가 조사한 <b>재무·투자</b> 내용을 입력합니다. 저장하면 <code>/larissa</code>의 <code>#finance</code> 섹션(KPI 4칸 · 상세 표 8개)에 바로 반영됩니다. 빈 값은 기존 <b>자료 없음 · 미정</b>으로 표시됩니다.</p>
+      <h2 class="sub-head">KPI 4칸 <span class="hint">값 · 근거/메모 · 상태</span></h2>
+      <div class="tree-grid" id="financeKpiFields"></div>
+      <h2 class="sub-head">상세 항목 표 8개 <span class="hint">상태 · 내용/근거</span></h2>
+      <div class="stack" id="financeRowFields"></div>
+    </section>
+
+    <!-- ===== 05. 실사 로드맵 · 질문 ===== -->
+    <section class="panel" id="panel-roadmap" data-panel="roadmap" role="tabpanel">
+      <p class="panel-lead">실사 <b>5단계</b> 진행 상황과 <b>실사 질문 8개</b>의 답변·근거를 입력합니다. 저장하면 <code>/larissa</code>의 <code>#roadmap</code> 섹션에 바로 반영됩니다.</p>
+      <h2 class="sub-head">실사 5단계 <span class="hint">제목 · 상태(대기/진행 중/완료) · 목표 일정/담당자 · 조사 메모</span></h2>
+      <div class="stack" id="roadmapStepFields"></div>
+      <h2 class="sub-head">실사 질문 8개 <span class="hint">질문 문구 · 상태(미확인/요청됨/확인 완료) · 답변/근거</span></h2>
+      <div class="stack" id="roadmapQuestionFields"></div>
+    </section>
   </main>
 
   <div class="save-bar">
     <div class="wrap save-inner">
       <div class="save-info" id="saveStatus">마지막 저장: 아직 저장된 내용이 없습니다 (기본값 표시 중)</div>
+      <span class="size-info" id="sizeInfo" title="larissa_plan_content.data 64KB 제한">현재 저장 크기: 계산 중… / 64KB</span>
       <a class="btn ghost small" id="previewBtn" href="../">미리보기 열기 (../)</a>
       <button type="button" class="btn primary small" id="saveBtn">저장하기</button>
     </div>
@@ -576,8 +619,10 @@
       var STORAGE_KEY = 'larissa_plan_cms_v1';
       var CMS_TABLE = 'larissa_plan_content';
       // 실서버 배포 시 anon(publishable) 키를 채운다.
-      var CMS_SUPABASE_URL = 'https://xittyrsqdfuafomavxry.supabase.co';
-      var CMS_SUPABASE_KEY = 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
+      // 로컬 미리보기(localhost / 127.0.0.1 / file:)에서는 실서버 Supabase에 접근하지 않는다 (localStorage만 사용)
+      var IS_LOCAL_PREVIEW = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(location.hostname);
+      var CMS_SUPABASE_URL = IS_LOCAL_PREVIEW ? '' : 'https://xittyrsqdfuafomavxry.supabase.co';
+      var CMS_SUPABASE_KEY = IS_LOCAL_PREVIEW ? '' : 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
 
       var DEFAULT_DATA = {
   "version": 1,
@@ -682,7 +727,188 @@
       "stateType": "warn"
     }
   ],
-  "memo": ""
+  "memo": "",
+  "finance": {
+    "kpis": [
+      {
+        "key": "bep",
+        "label": "예상 손익분기(BEP) 시점",
+        "value": "",
+        "note": "공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영",
+        "status": "none"
+      },
+      {
+        "key": "runway",
+        "label": "런웨이 (Runway)",
+        "value": "",
+        "note": "공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영",
+        "status": "none"
+      },
+      {
+        "key": "opmargin",
+        "label": "목표 영업이익률",
+        "value": "",
+        "note": "공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영",
+        "status": "none"
+      },
+      {
+        "key": "usefunds",
+        "label": "투자금 사용처 (총액)",
+        "value": "",
+        "note": "공개 홈페이지 비공개 · 실사·IR 자료 확보 후 반영",
+        "status": "none"
+      }
+    ],
+    "rows": [
+      {
+        "key": "revenue",
+        "label": "수익 구조 · 수수료율",
+        "status": "none",
+        "content": "수수료·환전·인터체인지 등 수익원과 요율이 공개되어 있지 않습니다. (홈페이지 안내: 결제·전환·인출 조건과 한도는 고객 포털·발급사 최신 안내 확인)"
+      },
+      {
+        "key": "metrics",
+        "label": "매출 · 이용자 · 거래대금",
+        "status": "none",
+        "content": "매출, 이용자 수, 거래대금, 발급 카드 수 등 공개 수치 없음."
+      },
+      {
+        "key": "cost",
+        "label": "비용 · 손익",
+        "status": "none",
+        "content": "비용 항목, 손익계산, 추정 재무제표 공개 없음."
+      },
+      {
+        "key": "ir",
+        "label": "IR · 사업계획안 · 재무 자료",
+        "status": "none",
+        "content": "공개 홈페이지에 IR·사업계획안·재무 자료가 게시되어 있지 않습니다."
+      },
+      {
+        "key": "deposit",
+        "label": "예치 · 이자 · 수익형 상품",
+        "status": "none",
+        "content": "예치·이자 지급·수익형 상품 구조에 대한 공개 자료 없음. 실사 자료 수령 후 반영."
+      },
+      {
+        "key": "license",
+        "label": "사업자등록 · 인허가",
+        "status": "none",
+        "content": "법인 등기·사업자등록, 카드 발급·결제 관련 인허가·라이선스 공개 자료 없음."
+      },
+      {
+        "key": "equity",
+        "label": "자금 조달 · 지분 구조",
+        "status": "tbd",
+        "content": "주주·지분·조달 이력에 대한 공개 자료 없음. 실사 자료 수령 후 반영."
+      },
+      {
+        "key": "investment",
+        "label": "투자 유치 규모 · 조건",
+        "status": "tbd",
+        "content": "희망 투자 규모, 기업가치, 투자 조건은 협의·실사 전으로 미정."
+      }
+    ]
+  },
+  "roadmap": {
+    "steps": [
+      {
+        "key": "s1",
+        "no": "01",
+        "title": "공개 정보 정리",
+        "status": "done",
+        "schedule": "2026.12.24",
+        "owner": "",
+        "memo": ""
+      },
+      {
+        "key": "s2",
+        "no": "02",
+        "title": "법인 · 실체 확인",
+        "status": "wait",
+        "schedule": "",
+        "owner": "",
+        "memo": ""
+      },
+      {
+        "key": "s3",
+        "no": "03",
+        "title": "라이선스 · 제휴 실사",
+        "status": "wait",
+        "schedule": "",
+        "owner": "",
+        "memo": ""
+      },
+      {
+        "key": "s4",
+        "no": "04",
+        "title": "기술 · 보안 · 컴플라이언스",
+        "status": "wait",
+        "schedule": "",
+        "owner": "",
+        "memo": ""
+      },
+      {
+        "key": "s5",
+        "no": "05",
+        "title": "재무 · IR · 투자 조건 검토",
+        "status": "wait",
+        "schedule": "",
+        "owner": "",
+        "memo": ""
+      }
+    ],
+    "questions": [
+      {
+        "key": "q1",
+        "question": "카드 발급사는 어디이며, 어떤 라이선스·규제 관할 아래 운영되는가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q2",
+        "question": "지원하는 디지털 자산·통화와 전환·정산 구조는 무엇인가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q3",
+        "question": "LARISSA BLACK의 실제 발급 사양은 디자인 시각화와 어떻게 다른가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q4",
+        "question": "계정 개설·본인확인(KYC) 및 자금세탁방지(AML) 절차는 무엇인가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q5",
+        "question": "수수료율·이용 한도·환전 스프레드는 어떻게 책정되는가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q6",
+        "question": "이용자 수·거래대금·매출 등 실제 실적 지표는 무엇인가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q7",
+        "question": "법인 구조·주주 구성과 투자 유치 규모·조건은 무엇인가?",
+        "status": "unchecked",
+        "answer": ""
+      },
+      {
+        "key": "q8",
+        "question": "보안 체계, 자산 보관 주체, 개인정보 처리 방침은 무엇인가?",
+        "status": "unchecked",
+        "answer": ""
+      }
+    ]
+  }
 };
 
       var root = document.documentElement;
@@ -738,6 +964,43 @@
           }
         }
         if (typeof raw.memo === 'string') d.memo = raw.memo;
+        var FIN_KEYS = { none: 1, need: 1, tbd: 1, done: 1 };
+        var STEP_KEYS = { wait: 1, active: 1, done: 1 };
+        var Q_KEYS = { unchecked: 1, requested: 1, confirmed: 1 };
+        var fin = raw.finance && typeof raw.finance === 'object' ? raw.finance : {};
+        if (Array.isArray(fin.kpis)) {
+          for (var a = 0; a < d.finance.kpis.length; a++) {
+            var kk = fin.kpis[a];
+            if (!kk || typeof kk !== 'object') continue;
+            ['value', 'note'].forEach(function (key) { if (typeof kk[key] === 'string') d.finance.kpis[a][key] = kk[key]; });
+            if (FIN_KEYS[kk.status]) d.finance.kpis[a].status = kk.status;
+          }
+        }
+        if (Array.isArray(fin.rows)) {
+          for (var b = 0; b < d.finance.rows.length; b++) {
+            var rr = fin.rows[b];
+            if (!rr || typeof rr !== 'object') continue;
+            if (typeof rr.content === 'string') d.finance.rows[b].content = rr.content;
+            if (FIN_KEYS[rr.status]) d.finance.rows[b].status = rr.status;
+          }
+        }
+        var rm = raw.roadmap && typeof raw.roadmap === 'object' ? raw.roadmap : {};
+        if (Array.isArray(rm.steps)) {
+          for (var c = 0; c < d.roadmap.steps.length; c++) {
+            var ss = rm.steps[c];
+            if (!ss || typeof ss !== 'object') continue;
+            ['title', 'schedule', 'owner', 'memo'].forEach(function (key) { if (typeof ss[key] === 'string') d.roadmap.steps[c][key] = ss[key]; });
+            if (STEP_KEYS[ss.status]) d.roadmap.steps[c].status = ss.status;
+          }
+        }
+        if (Array.isArray(rm.questions)) {
+          for (var e = 0; e < d.roadmap.questions.length; e++) {
+            var qq = rm.questions[e];
+            if (!qq || typeof qq !== 'object') continue;
+            ['question', 'answer'].forEach(function (key) { if (typeof qq[key] === 'string') d.roadmap.questions[e][key] = qq[key]; });
+            if (Q_KEYS[qq.status]) d.roadmap.questions[e].status = qq.status;
+          }
+        }
         if (typeof raw.updatedAt === 'string') d.updatedAt = raw.updatedAt;
         return d;
       }
@@ -957,6 +1220,7 @@
         catch (e) { toast('브라우저 저장소에 저장하지 못했습니다.', true); return; }
 
         state = normalize(d);
+        updateSizeInfo();
         setSaveStatus(d.updatedAt, '이 브라우저(localStorage)');
         var preview = document.getElementById('previewBtn');
         if (preview) {
@@ -981,6 +1245,7 @@
         if (!ok) return;
         state = clone(DEFAULT_DATA);
         populate();
+        updateSizeInfo();
         toast('초기값을 불러왔습니다. 저장하기를 누르면 반영됩니다.');
       }
 
@@ -996,6 +1261,87 @@
         });
       }
 
+
+      /* ---------- 04 재무·투자 / 05 실사 로드맵 폼 ---------- */
+      function finStatusOptions() {
+        return '<option value="none">자료 없음</option><option value="need">확인 필요</option>' +
+          '<option value="tbd">미정</option><option value="done">확인 완료</option>';
+      }
+      function stepStatusOptions() {
+        return '<option value="wait">대기</option><option value="active">진행 중</option><option value="done">완료</option>';
+      }
+      function qStatusOptions() {
+        return '<option value="unchecked">미확인</option><option value="requested">요청됨</option><option value="confirmed">확인 완료</option>';
+      }
+
+      function buildFinanceFields() {
+        var kHost = document.getElementById('financeKpiFields');
+        kHost.innerHTML = state.finance.kpis.map(function (k, i) {
+          return '<article class="edit-card fin-kpi-edit" data-idx="' + i + '">' +
+            '<div class="ec-head"><span class="t-no">K' + (i + 1) + '</span><span class="ec-label">' + esc(k.label) + '</span>' +
+              '<label class="ec-status"><span class="st-label">상태</span>' +
+                '<select data-path="finance.kpis.' + i + '.status" aria-label="' + esc(k.label) + ' 상태">' + finStatusOptions() + '</select>' +
+              '</label></div>' +
+            '<label class="field"><span>값</span><input type="text" maxlength="120" data-path="finance.kpis.' + i + '.value" placeholder="예: 2027년 4분기 · 8,000만 달러" /></label>' +
+            '<label class="field"><span>근거 / 메모</span><textarea rows="2" maxlength="300" data-path="finance.kpis.' + i + '.note" placeholder="근거·출처·산정 기준을 적어 주세요"></textarea></label>' +
+          '</article>';
+        }).join('');
+        var rHost = document.getElementById('financeRowFields');
+        rHost.innerHTML = state.finance.rows.map(function (r, i) {
+          return '<article class="edit-card fin-row-edit" data-idx="' + i + '">' +
+            '<div class="ec-head"><span class="t-no">R' + (i + 1) + '</span><span class="ec-label">' + esc(r.label) + '</span>' +
+              '<label class="ec-status"><span class="st-label">상태</span>' +
+                '<select data-path="finance.rows.' + i + '.status" aria-label="' + esc(r.label) + ' 상태">' + finStatusOptions() + '</select>' +
+              '</label></div>' +
+            '<label class="field"><span>내용 / 근거</span><textarea rows="2" maxlength="800" data-path="finance.rows.' + i + '.content" placeholder="확인된 내용과 출처·근거를 입력하세요"></textarea></label>' +
+          '</article>';
+        }).join('');
+      }
+
+      function buildRoadmapFields() {
+        var sHost = document.getElementById('roadmapStepFields');
+        sHost.innerHTML = state.roadmap.steps.map(function (s, i) {
+          var no = s.no || pad2(i + 1);
+          return '<article class="edit-card rm-step-edit" data-idx="' + i + '">' +
+            '<div class="ec-head"><span class="t-no">' + esc(no) + '</span><span class="ec-label">실사 단계 ' + esc(no) + '</span>' +
+              '<label class="ec-status"><span class="st-label">상태</span>' +
+                '<select data-path="roadmap.steps.' + i + '.status" aria-label="실사 단계 ' + esc(no) + ' 상태">' + stepStatusOptions() + '</select>' +
+              '</label></div>' +
+            '<label class="field"><span>제목</span><input type="text" maxlength="80" data-path="roadmap.steps.' + i + '.title" /></label>' +
+            '<div class="field-grid two">' +
+              '<label class="field"><span>목표 일정</span><input type="text" maxlength="40" data-path="roadmap.steps.' + i + '.schedule" placeholder="예: 2027.01.15" /></label>' +
+              '<label class="field"><span>담당자</span><input type="text" maxlength="40" data-path="roadmap.steps.' + i + '.owner" placeholder="예: 태승 / 담당 실사팀" /></label>' +
+            '</div>' +
+            '<label class="field"><span>조사 메모</span><textarea rows="2" maxlength="800" data-path="roadmap.steps.' + i + '.memo" placeholder="조사 내용·확인 사항·후속 조치"></textarea></label>' +
+          '</article>';
+        }).join('');
+        var qHost = document.getElementById('roadmapQuestionFields');
+        qHost.innerHTML = state.roadmap.questions.map(function (qq, i) {
+          var no = 'Q' + (i + 1);
+          return '<article class="edit-card q-edit" data-idx="' + i + '">' +
+            '<div class="ec-head"><span class="t-no">' + no + '</span><span class="ec-label">실사 질문</span>' +
+              '<label class="ec-status"><span class="st-label">상태</span>' +
+                '<select data-path="roadmap.questions.' + i + '.status" aria-label="' + no + ' 상태">' + qStatusOptions() + '</select>' +
+              '</label></div>' +
+            '<label class="field"><span>질문 문구</span><textarea rows="2" maxlength="300" data-path="roadmap.questions.' + i + '.question"></textarea></label>' +
+            '<label class="field"><span>답변 / 근거</span><textarea rows="2" maxlength="800" data-path="roadmap.questions.' + i + '.answer" placeholder="확인된 답변과 출처·근거를 적어 주세요"></textarea></label>' +
+          '</article>';
+        }).join('');
+      }
+
+      function updateSizeInfo() {
+        var el = document.getElementById('sizeInfo');
+        if (!el) return;
+        var d = collect();
+        var json = JSON.stringify(d);
+        var bytes = json.length;
+        try { bytes = new TextEncoder().encode(json).length; } catch (e) { /* utf-8 바이트 추정 */ }
+        var kb = bytes / 1024;
+        el.textContent = '현재 저장 크기: ' + kb.toFixed(1) + 'KB / 64KB';
+        el.classList.toggle('is-over', bytes > 65536);
+        el.classList.toggle('is-near', bytes > 57344 && bytes <= 65536);
+      }
+
       /* ---------- Init ---------- */
       initTheme();
 
@@ -1003,7 +1349,12 @@
       buildTreeFields();
       buildSvcFields();
       buildDiffFields();
+      buildFinanceFields();
+      buildRoadmapFields();
       populate();
+      updateSizeInfo();
+      document.addEventListener('input', updateSizeInfo);
+      document.addEventListener('change', updateSizeInfo);
 
       var localRaw = readLocal();
       if (localRaw && localRaw.updatedAt) setSaveStatus(localRaw.updatedAt, '이 브라우저(localStorage)');
@@ -1026,6 +1377,7 @@
         if (!remote) return;
         state = normalize(remote);
         populate();
+        updateSizeInfo();
         if (remote.updatedAt) setSaveStatus(remote.updatedAt, 'Supabase');
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       });
