@@ -82,42 +82,80 @@ html.dark-mode .wc-fab-badge { border-color: #0b1120; }
 .wc-head {
   flex: 0 0 auto;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 10px 8px 14px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 9px 10px 8px 14px;
   background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
   border-bottom: 1px solid #dbe4f0;
 }
+/* [WONIL CHAT COMPACT] 1행: 제목 + 헤더 아이콘 묶음 / 2행: 접속자(채팅자) 가로 + 오른쪽 도구 아이콘 */
+.wc-head-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
 .wc-head-main { min-width: 0; flex: 1 1 auto; }
-.wc-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.wc-title { margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; color: #0f172a; line-height: 1.3; }
+.wc-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+.wc-title { margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; color: #0f172a; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wc-online {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 8px; border-radius: 9999px;
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 7px; border-radius: 9999px;
   background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857;
-  font-size: 11px; font-weight: 800; white-space: nowrap;
+  font-size: 10.5px; font-weight: 800; white-space: nowrap;
 }
 .wc-dot { width: 7px; height: 7px; border-radius: 9999px; background: #94a3b8; display: inline-block; flex: 0 0 auto; }
 .wc-dot.on { background: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2); }
-.wc-members { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.wc-people { display: flex; align-items: flex-start; gap: 6px; width: 100%; min-width: 0; }
+.wc-members { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px; margin-top: 0; align-items: center; }
 .wc-member {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 7px; border-radius: 8px;
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 5px; border-radius: 7px;
   background: #ffffff; border: 1px solid #dbe4f0; color: #334155;
-  font-size: 11px; font-weight: 700; line-height: 1.3; white-space: nowrap;
+  font-size: 10.5px; font-weight: 700; line-height: 1.35; white-space: nowrap;
+  max-width: 100%; min-width: 0;
 }
+.wc-member .wc-member-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wc-member.is-me { border-color: #93c5fd; background: #f5f9ff; }
 .wc-member .wc-member-tag { font-weight: 800; color: #1d4ed8; }
-.wc-members-empty { font-size: 11px; color: #64748b; font-weight: 600; }
+.wc-members-empty { font-size: 10.5px; color: #64748b; font-weight: 600; }
+.wc-people-tools { flex: 0 0 auto; display: flex; align-items: center; gap: 3px; margin-left: auto; }
+.wc-tool { display: inline-flex; }
+.wc-tool[hidden] { display: none !important; }
+.wc-toolbtn {
+  flex: 0 0 auto;
+  width: 26px; height: 26px; padding: 0;
+  border-radius: 8px; border: 1px solid transparent;
+  background: transparent; color: #64748b;
+  font-size: 14px; line-height: 1; font-family: inherit;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.wc-toolbtn:hover { background: #e2e8f0; color: #0f172a; }
+.wc-toolbtn svg { display: block; pointer-events: none; }
+.wc-toolbtn:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+/* 🔔 꺼진 화면 알림 — 꺼짐: 기본 회색 / 켜짐: 초록·골드 활성 (헤더 맨 위 소리 🔔 과 구분) */
+.wc-push-tool.is-on { background: #ecfdf5; border-color: #6ee7b7; color: #047857; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.14); }
+.wc-push-tool.is-on:hover { background: #d1fae5; border-color: #34d399; color: #065f46; }
+.wc-push-tool.is-denied { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.wc-push-tool.is-busy { opacity: 0.6; cursor: progress; }
+/* ↓ 안드로이드 앱 다운로드 — 종 아이콘 오른쪽 */
+.wc-app-tool { background: #f0fdf4; border-color: #86efac; color: #15803d; font-weight: 800; }
+.wc-app-tool:hover { background: #dcfce7; border-color: #4ade80; color: #166534; }
+.wc-app-tool[disabled] { opacity: 0.55; cursor: progress; }
+html.dark-mode .wc-toolbtn { color: #94a3b8; }
+html.dark-mode .wc-toolbtn:hover { background: #334155; color: #f8fafc; }
+html.dark-mode .wc-push-tool.is-on { background: rgba(6, 78, 59, 0.5); border-color: rgba(52, 211, 153, 0.55); color: #6ee7b7; box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.12); }
+html.dark-mode .wc-push-tool.is-on:hover { background: rgba(6, 95, 70, 0.65); color: #a7f3d0; }
+html.dark-mode .wc-push-tool.is-denied { background: rgba(127, 29, 29, 0.45); border-color: rgba(248, 113, 113, 0.55); color: #fecaca; }
+html.dark-mode .wc-app-tool { background: rgba(20, 83, 45, 0.7); border-color: rgba(34, 197, 94, 0.55); color: #bbf7d0; }
+html.dark-mode .wc-app-tool:hover { background: rgba(22, 101, 52, 0.85); border-color: #4ade80; color: #ffffff; }
 .wc-head-actions {
   flex: 0 0 auto;
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: center; gap: 2px;
 }
 .wc-soundbtn {
   flex: 0 0 auto;
-  width: 32px; height: 32px;
-  border-radius: 9px;
+  width: 28px; height: 28px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: #475569;
@@ -132,12 +170,12 @@ html.dark-mode .wc-fab-badge { border-color: #0b1120; }
 .wc-soundbtn.is-muted { opacity: 0.72; }
 .wc-close {
   flex: 0 0 auto;
-  width: 32px; height: 32px;
-  border-radius: 9px;
+  width: 28px; height: 28px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: #475569;
-  font-size: 16px; font-weight: 800; line-height: 1;
+  font-size: 15px; font-weight: 800; line-height: 1;
   cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
 }
@@ -562,9 +600,9 @@ html.dark-mode .wc-call-confirm-msg { color: #94a3b8; }
     border-radius: 0;
     border: 0;
   }
-  .wc-head { padding: calc(12px + env(safe-area-inset-top)) 10px 10px 16px; align-items: center; }
+  .wc-head { padding: calc(10px + env(safe-area-inset-top)) 10px 8px 14px; align-items: stretch; gap: 6px; }
   .wc-title { font-size: 17px; }
-  .wc-close { width: 40px; height: 40px; font-size: 19px; }
+  .wc-close { width: 36px; height: 36px; font-size: 18px; }
   .wc-list { padding: 14px 14px 12px; gap: 11px; }
   .wc-bubble { font-size: 14px; }
   .wc-meta { font-size: 11px; }
@@ -591,9 +629,10 @@ html.dark-mode .wc-call-confirm-msg { color: #94a3b8; }
   }
   html.dark-mode .wc-topbtn--mobile .wc-topbtn-badge { border-color: #0b1120; }
 
-  /* 패널 헤더 알림음 토글 */
+  /* 패널 헤더 알림음 토글 (컴팩트 34px) */
   .wc-head-actions { gap: 2px; }
-  .wc-soundbtn { width: 40px; height: 40px; font-size: 18px; }
+  .wc-soundbtn { width: 34px; height: 34px; font-size: 16px; }
+  .wc-toolbtn { width: 30px; height: 30px; font-size: 15px; }
 
   /* 영상 회의 · 음성 입력 버튼 — 44px 터치 영역 */
   .wc-video-btn { width: 44px; height: 44px; }
@@ -1207,7 +1246,7 @@ html.dark-mode .wc-dm-partner-org { color: #94a3b8; }
 }
 
 /* 지정 채팅 탭에서는 알림·앱 안내줄을 잠시 숨겨 1:1 대화 영역을 넓게 (공용 탭에서는 그대로 표시) */
-.wc-panel.wc-mode-dm .wc-push-row,
+.wc-panel.wc-mode-dm .wc-tool,
 .wc-panel.wc-mode-dm .wc-notify-hint { display: none !important; }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1269,12 +1308,12 @@ html.dark-mode .wc-dm-peer-typing { color: #93c5fd; }
    ══════════════════════════════════════════════════════════════════════════ */
 .wc-winbtn {
   flex: 0 0 auto;
-  width: 30px; height: 30px;
-  border-radius: 9px;
+  width: 28px; height: 28px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: #475569;
-  font-size: 15px; font-weight: 800; line-height: 1;
+  font-size: 14px; font-weight: 800; line-height: 1;
   cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
   transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
@@ -1390,8 +1429,8 @@ html.dark-mode .wc-dock-badge { border-color: #131c31; }
   .wc-head { padding: 10px 10px 8px 14px; align-items: flex-start; }
   .wc-title { font-size: 15.5px; }
   .wc-head-actions { gap: 2px; }
-  .wc-soundbtn { width: 32px; height: 32px; font-size: 15px; }
-  .wc-winbtn { width: 30px; height: 30px; font-size: 14px; }
+  .wc-soundbtn { width: 30px; height: 30px; font-size: 15px; }
+  .wc-winbtn { width: 30px; height: 30px; }
   .wc-close { width: 30px; height: 30px; font-size: 16px; }
 }
 
@@ -1423,3 +1462,126 @@ html.dark-mode .wc-link:focus-visible { outline-color: #93c5fd; }
 .wc-msg.me .wc-link:hover { color: #ffffff; text-decoration-color: #ffffff; }
 html.dark-mode .wc-msg.me .wc-link { color: #dbeafe; }
 html.dark-mode .wc-msg.me .wc-link:hover { color: #ffffff; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   [WONIL CHAT POPOUT] ↗ 새 창으로 열기(듀얼 모니터용) — 본 창 안내 · 독립 팝아웃 창 100% 채팅
+   · 본 창: 헤더 ↗(#wcPopBtn) → window.open('/?chat_popout=1', 'wonilpro_chat_popout', 430×720)
+   · 팝아웃 창: html.wc-popout + body.wc-popout-mode → 포털 본문·헤더 숨김 · 채팅 패널만 100%
+   · 팝아웃 창 헤더 ↗ 자리는 ↙ 다시 창 안으로 합치기 버튼 (OS 창 컨트롤이 최소화·최대화·닫기 담당)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 본 창: 별도 창이 열려 있을 때 — FAB 숨김 + 하단 슬림 안내 바 ─────────── */
+.wc-root.is-popout-open .wc-fab,
+.wc-root.is-popout-open .wc-dock { display: none !important; }
+.wc-popout-note {
+  pointer-events: auto;
+  position: fixed;
+  right: 22px; bottom: 22px;
+  height: 46px;
+  max-width: calc(100vw - 44px);
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 0 8px 0 12px;
+  border-radius: 13px;
+  border: 1px solid #334155;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  color: #f8fafc;
+  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.38), 0 3px 10px rgba(15, 23, 42, 0.25);
+}
+.wc-popout-note[hidden] { display: none !important; }
+.wc-popout-note-ico { flex: 0 0 auto; font-size: 16px; line-height: 1; color: #93c5fd; }
+.wc-popout-note-txt { flex: 0 1 auto; min-width: 0; font-size: 12px; font-weight: 800; letter-spacing: -0.01em; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wc-popout-note-btn {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; height: 30px; padding: 0 10px;
+  border-radius: 8px;
+  background: #2563eb; border: 1px solid #60a5fa; color: #ffffff;
+  font-family: inherit; font-size: 11.5px; font-weight: 800; line-height: 1; white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wc-popout-note-btn:hover { background: #1d4ed8; border-color: #93c5fd; }
+.wc-popout-note-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+html.dark-mode .wc-popout-note { background: linear-gradient(180deg, #1e293b 0%, #131c31 100%); border-color: #475569; box-shadow: 0 16px 36px rgba(2, 6, 23, 0.72), 0 0 0 1px rgba(37, 99, 235, 0.25); }
+@media (max-width: 768px) {
+  .wc-popout-note { right: 12px; bottom: 12px; max-width: calc(100vw - 24px); }
+}
+
+/* ── 팝아웃 창: 포털 본문·헤더·모달 숨김 (첫 페인트부터 html.wc-popout) ─────── */
+html.wc-popout, html.wc-popout body { height: 100%; overflow: hidden !important; }
+html.wc-popout body { background: #eef2f7; }
+html.dark-mode.wc-popout body { background: #0b1120; }
+html.wc-popout body > *:not(#wcRoot):not(#wcCallModal):not(#wcIncomingCallBanner):not(#toastBox):not(#wcPopoutGate):not(script) { display: none !important; }
+
+/* 팝아웃 창: 채팅 패널만 100% 꽉 차게 (창 크기 조절해도 항상 전체) */
+body.wc-popout-mode .wc-root { z-index: 50; }
+body.wc-popout-mode .wc-fab,
+body.wc-popout-mode .wc-dock,
+body.wc-popout-mode .wc-popout-note { display: none !important; }
+body.wc-popout-mode .wc-panel,
+body.wc-popout-mode .wc-panel.is-max {
+  left: 0 !important; top: 0 !important; right: 0 !important; bottom: 0 !important;
+  width: 100% !important; height: 100% !important;
+  max-width: none !important; max-height: none !important; min-height: 0 !important;
+  border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important;
+  inset: 0 !important;
+}
+body.wc-popout-mode .wc-head,
+body.wc-popout-mode .wc-panel .wc-head,
+body.wc-popout-mode .wc-panel:not(.is-max) .wc-head { cursor: default !important; }
+body.wc-popout-mode .wc-panel .wc-head .wc-dragbtn { cursor: default !important; }
+
+/* 팝아웃 창: OS 타이틀바가 최소화·최대화·닫기를 담당 → 창 내부 컨트롤(이동·최소화·최대화·닫기) 숨김 */
+body.wc-popout-mode .wc-panel #wcDragBtn,
+body.wc-popout-mode .wc-panel #wcMinBtn,
+body.wc-popout-mode .wc-panel #wcMaxBtn,
+body.wc-popout-mode .wc-panel #wcClose { display: none !important; }
+
+/* 팝아웃 창: 헤더 ↗ 자리 → ↙ 다시 창 안으로 합치기 (라벨 포함 · <=768px 에서도 표시) */
+body.wc-popout-mode .wc-panel #wcPopBtn.wc-winbtn {
+  display: inline-flex !important;
+  width: auto; min-width: 0; height: 30px; padding: 0 8px;
+  border-radius: 9px;
+  font-size: 11.5px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap;
+  color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe;
+}
+body.wc-popout-mode .wc-panel #wcPopBtn.wc-winbtn:hover { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+html.dark-mode body.wc-popout-mode .wc-panel #wcPopBtn.wc-winbtn { color: #bfdbfe; background: rgba(37, 99, 235, 0.24); border-color: rgba(96, 165, 250, 0.5); }
+html.dark-mode body.wc-popout-mode .wc-panel #wcPopBtn.wc-winbtn:hover { background: rgba(37, 99, 235, 0.38); color: #ffffff; }
+body.wc-popout-mode .wc-panel .wc-title { max-width: 100%; }
+@media (max-width: 768px) {
+  body.wc-popout-mode .wc-panel #wcPopBtn.wc-winbtn { height: 32px; padding: 0 8px; font-size: 11px; }
+}
+
+/* 팝아웃 창: 로그인 세션이 없을 때 전용 안내 (숨긴 포털 로그인 화면 대신) */
+.wc-popout-gate {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background: #f1f5f9;
+  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+}
+.wc-popout-gate[hidden] { display: none !important; }
+html.dark-mode .wc-popout-gate { background: #0b1120; }
+.wc-popout-gate-box {
+  width: min(320px, 100%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 26px 20px 22px;
+  border-radius: 16px;
+  background: #ffffff; border: 1px solid #cbd5e1;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18);
+  text-align: center;
+}
+html.dark-mode .wc-popout-gate-box { background: #131c31; border-color: #334155; }
+.wc-popout-gate-ico { font-size: 30px; line-height: 1; }
+.wc-popout-gate-title { margin: 4px 0 0; font-size: 16px; font-weight: 800; color: #0f172a; }
+.wc-popout-gate-msg { margin: 0; font-size: 12.5px; font-weight: 600; color: #64748b; line-height: 1.5; }
+.wc-popout-gate-btn {
+  margin-top: 8px; height: 38px; padding: 0 16px; border-radius: 10px;
+  border: 1px solid #60a5fa; background: #2563eb; color: #ffffff;
+  font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.wc-popout-gate-btn:hover { background: #1d4ed8; }
+html.dark-mode .wc-popout-gate-title { color: #f1f5f9; }
+html.dark-mode .wc-popout-gate-msg { color: #94a3b8; }

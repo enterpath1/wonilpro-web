@@ -1435,7 +1435,9 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
   <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
   <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
-  <link rel="stylesheet" href="chat_widget.css?v=commchat3" />
+  <!-- [WONIL CHAT POPOUT] ?chat_popout=1 독립 채팅 창 — 첫 페인트부터 포털 본문을 숨긴다(깜빡임 0) -->
+  <script>try{if(/[?&]chat_popout=1(?:&|$)/.test(window.location.search)){document.documentElement.classList.add("wc-popout");}}catch(e){}</script>
+  <link rel="stylesheet" href="chat_widget.css?v=commchat4" />
 </head>
 <body>
 
@@ -3169,36 +3171,41 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     </button>
     <section id="wcPanel" class="wc-panel" role="dialog" aria-modal="false" aria-labelledby="wcTitle" hidden>
       <header class="wc-head">
-        <div class="wc-head-main">
-          <div class="wc-title-row">
-            <h2 id="wcTitle" class="wc-title">커뮤니케이션 채팅</h2>
-            <span id="wcOnline" class="wc-online"><span class="wc-dot"></span> 접속 0명</span>
+        <div class="wc-head-top">
+          <div class="wc-head-main">
+            <div class="wc-title-row">
+              <h2 id="wcTitle" class="wc-title">커뮤니케이션 채팅</h2>
+            </div>
           </div>
-          <div id="wcMembers" class="wc-members" aria-label="참여자 목록"></div>
+          <div class="wc-head-actions">
+            <button type="button" id="wcSoundBtn" class="wc-soundbtn" aria-label="알림음 끄기" aria-pressed="true" title="알림음 켜짐 — 눌러서 끄기">🔔</button>
+            <!-- [WONIL CHAT WIN] PC 창 컨트롤 — 이동(드래그) · 최소화(작업표시줄) · 최대화/복원 · 닫기 (모바일 <=768px 숨김) -->
+            <button type="button" id="wcDragBtn" class="wc-winbtn wc-dragbtn" aria-label="드래그하여 이동" title="드래그하여 이동"><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="2.5" cy="2.5" r="1.5"/><circle cx="9.5" cy="2.5" r="1.5"/><circle cx="2.5" cy="7" r="1.5"/><circle cx="9.5" cy="7" r="1.5"/><circle cx="2.5" cy="11.5" r="1.5"/><circle cx="9.5" cy="11.5" r="1.5"/></svg></button>
+            <!-- [WONIL CHAT POPOUT] ↗ 새 창으로 열기(듀얼 모니터용) — 팝아웃 창에서는 ↙ 다시 창 안으로 합치기로 바뀐다 -->
+            <button type="button" id="wcPopBtn" class="wc-winbtn wc-popbtn" aria-label="새 창으로 열기 · 듀얼 모니터용" title="새 창으로 열기 · 듀얼 모니터용" aria-pressed="false">↗</button>
+            <button type="button" id="wcMinBtn" class="wc-winbtn wc-minbtn" aria-label="최소화" title="최소화">—</button>
+            <button type="button" id="wcMaxBtn" class="wc-winbtn wc-maxbtn" aria-label="최대화" aria-pressed="false" title="최대화">□</button>
+            <button type="button" id="wcClose" class="wc-close" aria-label="채팅 닫기" title="닫기">✕</button>
+          </div>
         </div>
-        <div class="wc-head-actions">
-          <button type="button" id="wcSoundBtn" class="wc-soundbtn" aria-label="알림음 끄기" aria-pressed="true" title="알림음 켜짐 — 눌러서 끄기">🔔</button>
-          <!-- [WONIL CHAT WIN] PC 창 컨트롤 — 이동(드래그) · 최소화(작업표시줄) · 최대화/복원 · 닫기 (모바일 <=768px 숨김) -->
-          <button type="button" id="wcDragBtn" class="wc-winbtn wc-dragbtn" aria-label="드래그하여 이동" title="드래그하여 이동"><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="2.5" cy="2.5" r="1.5"/><circle cx="9.5" cy="2.5" r="1.5"/><circle cx="2.5" cy="7" r="1.5"/><circle cx="9.5" cy="7" r="1.5"/><circle cx="2.5" cy="11.5" r="1.5"/><circle cx="9.5" cy="11.5" r="1.5"/></svg></button>
-          <button type="button" id="wcMinBtn" class="wc-winbtn wc-minbtn" aria-label="최소화" title="최소화">—</button>
-          <button type="button" id="wcMaxBtn" class="wc-winbtn wc-maxbtn" aria-label="최대화" aria-pressed="false" title="최대화">□</button>
-          <button type="button" id="wcClose" class="wc-close" aria-label="채팅 닫기" title="닫기">✕</button>
+        <!-- [WONIL CHAT COMPACT] 채팅자(접속자) 가로 컴팩트 + 오른쪽 아이콘(꺼진 화면 알림 🔔 · 안드로이드 앱 ↓) -->
+        <div class="wc-people">
+          <span id="wcOnline" class="wc-online"><span class="wc-dot"></span> 접속 0명</span>
+          <div id="wcMembers" class="wc-members" aria-label="참여자 목록"></div>
+          <div class="wc-people-tools">
+            <span id="wcPushRow" class="wc-tool" hidden>
+              <button type="button" id="wcPushBtn" class="wc-toolbtn wc-push-tool" aria-label="꺼진 화면 알림 꺼짐 — 클릭해서 켜기" aria-pressed="false" title="꺼진 화면 알림 꺼짐 — 클릭해서 켜기"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+            </span>
+            <span id="wcAppRow" class="wc-tool" data-wonil-app-row hidden>
+              <button type="button" id="wonilAppBtnChat" class="wc-toolbtn wc-app-tool" data-wonil-app-download hidden title="안드로이드 앱 받기 (APK · 로그인 후 비공개 다운로드)" aria-label="안드로이드 앱 받기">↓</button>
+            </span>
+          </div>
         </div>
       </header>
       <!-- [WONIL COMM CHAT] 2탭 — 공용 채팅(기존 전체 방 그대로) · 지정 채팅(🔒 1:1 비공개) -->
       <div class="wc-tabs" role="tablist" aria-label="커뮤니케이션 채팅 구분">
         <button type="button" id="wcTabPublic" class="wc-tab is-active" role="tab" aria-selected="true" aria-controls="wcList" data-wc-tab="public">💬 공용 채팅</button>
         <button type="button" id="wcTabDm" class="wc-tab" role="tab" aria-selected="false" aria-controls="wcDmList" data-wc-tab="dm">🔒 지정 채팅 <span id="wcTabDmBadge" class="wc-tab-badge" hidden>0</span></button>
-      </div>
-      <!-- [WONIL PUSH] 꺼진 화면 알림(Web Push) 켜기/끄기 — 로그인 후 채팅 패널 상단에 표시 -->
-      <div id="wcPushRow" class="wc-push-row" hidden>
-        <button type="button" id="wcPushBtn" class="wc-push-btn" aria-pressed="false" title="폰 화면이 꺼져 있어도 영상 회의 알림 받기">🔔 꺼진 화면 알림 켜기</button>
-        <span id="wcPushNote" class="wc-push-note" hidden></span>
-      </div>
-      <!-- [WONIL ANDROID APP] 로그인 후 채팅 패널 안 안드로이드 앱 비공개 다운로드 (300초 서명 URL) -->
-      <div id="wcAppRow" class="wc-push-row wc-app-row" data-wonil-app-row hidden>
-        <button type="button" id="wonilAppBtnChat" class="wc-push-btn wc-app-btn" data-wonil-app-download hidden title="안드로이드 앱 받기 (APK)" aria-label="안드로이드 앱 받기">📱 안드로이드 앱 받기</button>
-        <span id="wonilAppNoteChat" class="wc-push-note" data-wonil-app-note hidden></span>
       </div>
       <!-- [WONIL CALL RING] 브라우저 알림 권한 안내 (권한 default일 때 한 번 · 닫기 가능) -->
       <div id="wcNotifyHint" class="wc-notify-hint" role="note" hidden>
@@ -3256,6 +3263,22 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       <span id="wcDockBadge" class="wc-dock-badge" hidden>0</span>
       <span class="wc-dock-restore">복원</span>
     </button>
+    <!-- [WONIL CHAT POPOUT] 별도 창으로 열려 있을 때 본 창 안내(슬림 바) — 버튼을 누르면 별도 창을 닫고 본 창으로 가져오기 -->
+    <div id="wcPopoutNotice" class="wc-popout-note" role="status" aria-live="polite" hidden>
+      <span class="wc-popout-note-ico" aria-hidden="true">↗</span>
+      <span class="wc-popout-note-txt">채팅이 별도 창으로 열려 있습니다</span>
+      <button type="button" id="wcPopoutRecallBtn" class="wc-popout-note-btn" title="별도 창을 닫고 이 창으로 가져오기">본 창으로 가져오기</button>
+    </div>
+  </div>
+
+  <!-- [WONIL CHAT POPOUT] 팝아웃 창에서 로그인 세션이 없을 때 안내 (숨긴 포털 로그인 화면 대신) -->
+  <div id="wcPopoutGate" class="wc-popout-gate" hidden role="alertdialog" aria-labelledby="wcPopoutGateTitle" aria-describedby="wcPopoutGateMsg">
+    <div class="wc-popout-gate-box">
+      <div class="wc-popout-gate-ico" aria-hidden="true">💬</div>
+      <h2 id="wcPopoutGateTitle" class="wc-popout-gate-title">로그인이 필요합니다</h2>
+      <p id="wcPopoutGateMsg" class="wc-popout-gate-msg">본 창에서 로그인한 뒤 다시 열어 주세요.</p>
+      <button type="button" id="wcPopoutGateCloseBtn" class="wc-popout-gate-btn">창 닫기</button>
+    </div>
   </div>
 
   <!-- [WONIL CHAT] 페이지 안 영상 회의 모달 (wonilpro.com 자체 무로그인 WebRTC · Supabase Realtime 시그널링) -->
@@ -8494,6 +8517,6 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       } catch (e) { /* noop */ }
     });
   </script>
-  <script src="chat_widget.js?v=commchat3"></script>
+  <script src="chat_widget.js?v=commchat4"></script>
 </body>
 </html>

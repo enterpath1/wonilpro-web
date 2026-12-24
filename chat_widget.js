@@ -35,6 +35,22 @@
   var TYPING_TTL_MS = 3800;        // 수신 측 자동 소멸 (3.8초 — 네트워크가 끊겨도 자동으로 사라짐)
   var TYPING_TICK_MS = 500;        // 수신 맵 만료 검사 주기
   var BASE_TITLE = document.title;
+  // ── ↗ [WONIL CHAT POPOUT] 채팅 팝아웃(별도 OS 창 · 듀얼 모니터용) ────────────
+  //  · 본 창 헤더의 ↗ 버튼 → window.open('/?chat_popout=1', 'wonilpro_chat_popout',
+  //      'popup=yes,width=430,height=720,resizable=yes,scrollbars=no') 로 진짜 OS 독립 창을 띄운다.
+  //  · 같은 오리진이라 Supabase 로그인 세션(localStorage)을 그대로 공유 → 팝아웃 창은 body.wc-popout-mode 로
+  //      포털 본문·헤더를 숨기고 채팅 패널만 100% 채운다. (DB 변경 0건)
+  //  · 본 창 ↔ 팝아웃 창은 BroadcastChannel('wonilpro_chat_sync') 로 열림/닫힘/합치기를 동기화한다.
+  var CHAT_POPOUT_PARAM = 'chat_popout';
+  var CHAT_POPOUT_NAME = 'wonilpro_chat_popout';
+  var CHAT_POPOUT_FEATURES = 'popup=yes,width=430,height=720,resizable=yes,scrollbars=no';
+  var CHAT_SYNC_CHANNEL_NAME = 'wonilpro_chat_sync';
+  var CHAT_SYNC_LS_KEY = 'wonilpro_chat_sync';      // BroadcastChannel 미지원 WebView 폴백 (storage 이벤트)
+  var POPOUT_TITLE = '💬 커뮤니케이션 채팅 — WONIL PROJECT';
+  var IS_POPOUT = (function () {
+    try { return new URLSearchParams(window.location.search).get(CHAT_POPOUT_PARAM) === '1'; }
+    catch (e) { return /[?&]chat_popout=1(?:&|$)/.test(window.location.search || ''); }
+  })();
   // ── 🚨 브라우저 탭 깜빡임 알림 (새 메시지 · 영상 회의 호출) ──────────────────
   //  · 탭 8개를 열어 두어도 wonilpro.com 탭만 제목+파비콘을 번갈아 점멸시켜 눈에 띄게
   //  · 파비콘은 Canvas 로 그린 PNG data URL (CSP img-src 에 data: 허용됨) — 원본 파비콘 링크 href 는 따로 저장해 정확히 복원
@@ -107,6 +123,8 @@
   var PUSH_TEXT_ON = '✅ 꺼진 화면 알림 켜짐';
   var PUSH_TEXT_DENIED = '🔕 알림 차단됨 — 브라우저 설정에서 허용';
   var PUSH_TEXT_UNSUPPORTED = '🔕 이 브라우저는 꺼진 화면 알림 미지원';
+  // [WONIL CHAT COMPACT] 🔔 도구 아이콘 — currentColor SVG (꺼짐: 기본 회색 / 켜짐: 초록 활성 — 상단 소리 🔔 과 구분)
+  var PUSH_BELL_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 
   // ── 런타임 상태 ───────────────────────────────────────────────────────────
   var st = {
@@ -306,6 +324,11 @@
     el.panel = document.getElementById('wcPanel');
     el.panelHead = el.panel ? el.panel.querySelector('.wc-head') : null;
     el.dragBtn = document.getElementById('wcDragBtn');
+    el.popBtn = document.getElementById('wcPopBtn');
+    el.popoutNotice = document.getElementById('wcPopoutNotice');
+    el.popoutRecallBtn = document.getElementById('wcPopoutRecallBtn');
+    el.popoutGate = document.getElementById('wcPopoutGate');
+    el.popoutGateCloseBtn = document.getElementById('wcPopoutGateCloseBtn');
     el.minBtn = document.getElementById('wcMinBtn');
     el.maxBtn = document.getElementById('wcMaxBtn');
     el.dock = document.getElementById('wcDock');
@@ -593,12 +616,16 @@
       if (st.tab === 'dm') { renderDmPeers(); renderDmBar(); renderDmMessages(); }
       return;
     }
+    // [WONIL CHAT COMPACT] 세로로 쌓지 않고 가로 flex-wrap 컴팩트 — 이름만 간결 표시(소속·접속 상태는 툴팁) · 온라인 초록 점 유지
     el.members.innerHTML = list.map(function (m) {
       var on = st.online.has(m.user_id);
       var me = m.user_id === myId();
-      return '<span class="wc-member' + (me ? ' is-me' : '') + '" title="' + (on ? '접속 중' : '오프라인') + '">' +
+      var name = m.name || '이름 없음';
+      var org = m.org || '';
+      var full = name + (org && org !== name ? ' / ' + org : '');
+      return '<span class="wc-member' + (me ? ' is-me' : '') + '" title="' + escHtml(full + (on ? ' · 접속 중' : ' · 오프라인')) + '">' +
         '<span class="wc-dot' + (on ? ' on' : '') + '"></span>' +
-        '<span>' + escHtml(m.name) + ' / ' + escHtml(m.org) + '</span>' +
+        '<span class="wc-member-name">' + escHtml(name) + '</span>' +
         (me ? '<span class="wc-member-tag">나</span>' : '') +
         '</span>';
     }).join('');
@@ -1177,6 +1204,12 @@
     var m = dmNormalizeRow(row);
     if (dm.messages.some(function (x) { return x.id === m.id; })) return;
     dm.messages.push(m); dm.messages.sort(sortByTime);
+    if (isMainWithPopout()) {
+      // ↗ 별도 창이 알림·안 읽음을 담당 → 본 창은 조용히 목록만 갱신 (팝아웃 닫힐 때 서버 기준으로 재동기화)
+      renderDmPeers();
+      if (st.tab === 'dm') { renderDmBar(); renderDmMessages(); scrollDmToBottom(); }
+      return;
+    }
     var incoming = m.sender_id !== me;
     var viewing = incoming && st.open && st.tab === 'dm' && dm.selectedId === m.sender_id && !document.hidden;
     if (viewing && dm.loaded) {
@@ -1794,12 +1827,27 @@
       btn.hidden = !loggedIn;
       btn.disabled = !loggedIn || !!appRelease.downloading;
       btn.setAttribute('aria-busy', appRelease.downloading ? 'true' : 'false');
-      btn.title = noteText || '안드로이드 앱 받기 (APK · 로그인 후 비공개 다운로드)';
+      // [WONIL CHAT COMPACT] 채팅 패널의 ↓ 아이콘 버튼은 툴팁에 버전·용량·안내를 한 줄로 (긴 알약·아래 문구 제거)
+      if (btn.id === 'wonilAppBtnChat') {
+        btn.title = loggedIn ? appToolTitle(appRelease.row) : '안드로이드 앱 받기 (APK · 로그인 후 비공개 다운로드)';
+        btn.setAttribute('aria-label', '안드로이드 앱 받기');
+      } else {
+        btn.title = noteText || '안드로이드 앱 받기 (APK · 로그인 후 비공개 다운로드)';
+      }
     });
     (el.appNotes || []).forEach(function (note) {
       note.hidden = !loggedIn || !noteText;
       note.textContent = loggedIn ? noteText : '';
     });
+  }
+  function appToolTitle(row) {
+    // 예: 안드로이드 앱 받기 (APK v1.0.1 · 4.6MB · 처음 1회 출처 허용 필요)
+    if (!row) return '안드로이드 앱 받기 (APK · 로그인 후 비공개 다운로드)';
+    var bits = [row.version ? ('APK v' + row.version) : 'APK'];
+    var sz = formatBytes(row.size_bytes);
+    if (sz) bits.push(sz);
+    bits.push('처음 1회 출처 허용 필요');
+    return '안드로이드 앱 받기 (' + bits.join(' · ') + ')';
   }
   function loadAppRelease() {
     if (PREVIEW || !sb || !st.started || !currentProfile) return Promise.resolve(null);
@@ -1898,10 +1946,12 @@
       btn.classList.remove('is-denied', 'is-busy');
       btn.classList.add('is-on');
       btn.setAttribute('aria-pressed', 'true');
-      btn.setAttribute('aria-label', '안드로이드 앱 알림 켜짐');
-      btn.textContent = nativeApp.fcmToken ? '✅ 안드로이드 앱 알림 켜짐' : '⏳ 앱 알림 준비 중…';
+      btn.innerHTML = PUSH_BELL_SVG;
+      btn.setAttribute('aria-label', nativeApp.fcmToken ? '안드로이드 앱 알림 켜짐' : '안드로이드 앱 알림 준비 중');
       btn.disabled = true;
-      btn.title = '안드로이드 앱은 FCM 알림으로 잠금화면 통화 벨이 울립니다';
+      btn.title = nativeApp.fcmToken
+        ? '안드로이드 앱 알림 켜짐 — FCM 알림으로 잠금화면 통화 벨이 울립니다'
+        : '안드로이드 앱 알림 준비 중… — FCM 알림으로 잠금화면 통화 벨이 울립니다';
       var needPerm = false;
       try { needPerm = (typeof nativeBridge.hasNotificationPermission === 'function') && !nativeBridge.hasNotificationPermission(); } catch (e) { /* noop */ }
       if (note) {
@@ -1912,34 +1962,34 @@
     }
     btn.classList.remove('is-on', 'is-denied', 'is-busy');
     btn.disabled = false;
-    var noteText = '', noteVisible = false, titleText = '폰 화면이 꺼져 있어도 영상 회의 알림 받기';
+    btn.innerHTML = PUSH_BELL_SVG;   // [WONIL CHAT COMPACT] 긴 알약 문구 → 종 아이콘(SVG, currentColor) 버튼 — 상태는 색·툴팁·aria-pressed 로
+    var noteText = '', noteVisible = false;
+    var titleText = '꺼진 화면 알림 꺼짐 — 클릭해서 켜기 (폰 화면이 꺼져 있어도 영상 회의 알림 받기)';
     if (isIOSNeedsHomeScreen()) {
       btn.setAttribute('aria-pressed', 'false');
       btn.setAttribute('aria-label', '꺼진 화면 알림 — 아이폰 홈 화면 추가 안내');
-      btn.textContent = PUSH_TEXT_OFF;
+      titleText = '꺼진 화면 알림 — ' + IOS_ADD_HOME_HINT;
       noteText = IOS_ADD_HOME_HINT; noteVisible = true;
     } else if (!push.supported) {
       btn.setAttribute('aria-pressed', 'false');
       btn.setAttribute('aria-label', '이 브라우저는 꺼진 화면 알림을 지원하지 않습니다');
-      btn.textContent = PUSH_TEXT_UNSUPPORTED;
+      titleText = '이 브라우저는 꺼진 화면 알림을 지원하지 않습니다';
       btn.disabled = true;
     } else if (push.permission === 'denied') {
       btn.classList.add('is-denied');
       btn.setAttribute('aria-pressed', 'false');
-      btn.setAttribute('aria-label', '알림 차단됨 — 브라우저 설정에서 허용 필요');
-      btn.textContent = PUSH_TEXT_DENIED;
+      btn.setAttribute('aria-label', '꺼진 화면 알림 차단됨 — 브라우저 설정에서 허용 필요');
+      titleText = '꺼진 화면 알림 차단됨 — 주소창 왼쪽 사이트 설정(자물쇠) → 알림 → 허용';
       noteText = '주소창 왼쪽 사이트 설정(자물쇠) → 알림 → 허용으로 바꾼 뒤 다시 눌러 주세요.';
       noteVisible = true;
     } else if (push.subscribed) {
       btn.classList.add('is-on');
       btn.setAttribute('aria-pressed', 'true');
       btn.setAttribute('aria-label', '꺼진 화면 알림 켜짐 — 눌러서 끄기');
-      btn.textContent = PUSH_TEXT_ON;
-      titleText = '눌러서 끄기';
+      titleText = '꺼진 화면 알림 켜짐 — 눌러서 끄기';
     } else {
       btn.setAttribute('aria-pressed', 'false');
-      btn.setAttribute('aria-label', '꺼진 화면 알림 켜기');
-      btn.textContent = PUSH_TEXT_OFF;
+      btn.setAttribute('aria-label', '꺼진 화면 알림 꺼짐 — 클릭해서 켜기');
     }
     btn.title = titleText;
     if (push.busy) { btn.classList.add('is-busy'); btn.disabled = true; }
@@ -2731,6 +2781,7 @@
   // ── 상단 알림 버튼 클릭 → 채팅 패널 열고 읽음 처리 ───────────────────────
   function onTopNotifyClick() {
     if (!st.started || !currentProfile) return;
+    if (!IS_POPOUT && popout.open) { focusPopoutWindow(); return; }   // ↗ 별도 창이 열려 있으면 그 창을 앞으로
     if (!st.open) {
       openPanel();
     } else if (st.tab === 'dm') {
@@ -2745,12 +2796,18 @@
   // ── 패널 열기/닫기 ───────────────────────────────────────────────────────
   function openPanel() {
     if (!st.started || !currentProfile || !el.panel) return;
+    if (!IS_POPOUT && popout.open) { focusPopoutWindow(); return; }   // ↗ 별도 창이 열려 있으면 본 창 패널 대신 그 창을 앞으로
     st.open = true;
     win.minimized = false;
     if (el.dock) el.dock.hidden = true;
     if (el.root) el.root.classList.remove('is-minimized');
     el.panel.hidden = false;
-    if (isWinViewport()) applyWinPos();   // 마지막 드래그 위치 복원(화면 안으로 clamp)
+    if (IS_POPOUT) {
+      // 팝아웃: 별도 OS 창 전체를 채팅 패널이 100% 차지 (드래그·위치 저장 없음 · 포털 본문 숨김)
+      document.body.classList.add('wc-popout-mode');
+      clearWinInlinePos();
+      clearLoginToast();
+    } else if (isWinViewport()) applyWinPos();   // 마지막 드래그 위치 복원(화면 안으로 clamp)
     else clearWinInlinePos();            // 모바일(<=768px)은 전체 화면 CSS가 이기도록 인라인 좌표 제거
     if (isMobileViewport()) document.body.classList.add('wc-scroll-lock');
     renderMembers();
@@ -2773,6 +2830,7 @@
     setTimeout(function () { if (st.open && el.input) el.input.focus(); }, 30);
   }
   function closePanel() {
+    if (IS_POPOUT) return;   // 팝아웃 창은 OS 창 자체를 닫는다 (↙ 다시 창 안으로 합치기 / 창 ✕)
     stopSelfTyping(true);   // ⌨️ 창 닫기 → 즉시 '입력 중' 해제
     teardownTypingDm(true);
     st.open = false;
@@ -2828,7 +2886,7 @@
     el.panel.style.right = ''; el.panel.style.bottom = '';
   }
   function applyWinPos() {
-    if (!el.panel || !isWinViewport() || win.maximized || win.minimized || !win.pos) return;
+    if (IS_POPOUT || !el.panel || !isWinViewport() || win.maximized || win.minimized || !win.pos) return;
     var before = win.pos;
     var p = clampWinPos(win.pos.left, win.pos.top);
     win.pos = p;
@@ -2859,7 +2917,7 @@
     if (!win.maximized) applyWinPos();
   }
   function toggleMaximize() {
-    if (!isWinViewport() || !st.open) return;
+    if (IS_POPOUT || !isWinViewport() || !st.open) return;
     setMaximized(!win.maximized);
   }
   function applyDockUI() {
@@ -2880,7 +2938,7 @@
     el.dockOnline.innerHTML = '<span class="wc-dot' + (n > 0 ? ' on' : '') + '"></span> 접속 ' + n + '명';
   }
   function minimizePanel() {
-    if (!st.started || !currentProfile || !el.panel || !st.open) return;
+    if (IS_POPOUT || !st.started || !currentProfile || !el.panel || !st.open) return;
     if (!isWinViewport()) return;   // 모바일(<=768px)은 전체 화면 유지 — 최소화 없음
     stopSelfTyping(true);           // ⌨️ 최소화 → 즉시 '입력 중' 해제
     teardownTypingDm(true);
@@ -2912,7 +2970,142 @@
     if (el.panel) el.panel.classList.remove('is-dragging', 'is-max');
     updateWinButtons();
   }
+
+  // ── ↗ [WONIL CHAT POPOUT] 별도 OS 창(듀얼 모니터) 채팅 · 본 창 ↔ 팝아웃 동기화 ──
+  //  · 본 창: ↗ 클릭 → window.open('/?chat_popout=1', 'wonilpro_chat_popout', CHAT_POPOUT_FEATURES)
+  //      · 성공하면 본 창 패널은 숨기고(연결·알림 유지) 하단 슬림 안내 "채팅이 별도 창으로 열려 있습니다" 표시
+  //      · 팝업 차단(window.open → null)이면 토스트 "브라우저 팝업 차단을 허용해 주세요"
+  //  · 팝아웃 창: html.wc-popout + body.wc-popout-mode → 포털 본문·헤더 숨김 · 채팅 패널 100% · ↗ 버튼은 ↙ 합치기
+  //  · 동기화 메시지(BroadcastChannel 'wonilpro_chat_sync'): popout:ready / popout:closed / popout:close / chat:ping
+  var chatSync = { ch: null };
+  var popout = { open: false, win: null, wasOpen: false, closing: false, watch: null };
+  function isMainWithPopout() { return !IS_POPOUT && !!popout.open; }
+  function isPopoutAlive() { return !!(popout.win && !popout.win.closed); }
+  function clearLoginToast() {
+    try { var tb = document.getElementById('toastBox'); if (tb) tb.classList.remove('show'); } catch (e) { /* noop */ }
+  }
+  function getChatSyncChannel() {
+    if (chatSync.ch) return chatSync.ch;
+    try {
+      if (typeof BroadcastChannel === 'function') {
+        chatSync.ch = new BroadcastChannel(CHAT_SYNC_CHANNEL_NAME);
+        chatSync.ch.onmessage = function (ev) { onChatSyncMessage(ev && ev.data); };
+      }
+    } catch (e) { chatSync.ch = null; }
+    return chatSync.ch;
+  }
+  function postChatSync(type, extra) {
+    var msg = { type: type, ts: Date.now() };
+    if (extra) { for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) msg[k] = extra[k]; } }
+    try {
+      var ch = getChatSyncChannel();
+      if (ch && typeof ch.postMessage === 'function') ch.postMessage(msg);
+    } catch (e) { /* noop */ }
+    try { window.localStorage.setItem(CHAT_SYNC_LS_KEY, JSON.stringify(msg)); } catch (e) { /* noop */ }
+  }
+  function bindChatSyncFallback() {
+    try {
+      window.addEventListener('storage', function (ev) {
+        if (!ev || ev.key !== CHAT_SYNC_LS_KEY || !ev.newValue) return;
+        try { onChatSyncMessage(JSON.parse(ev.newValue)); } catch (e) { /* noop */ }
+      });
+    } catch (e) { /* noop */ }
+  }
+  function onChatSyncMessage(d) {
+    if (!d || typeof d !== 'object') return;
+    if (IS_POPOUT) {
+      if (d.type === 'popout:close') mergeBackToMain();        // 본 창 "본 창으로 가져오기" → 이 창 닫기
+      else if (d.type === 'chat:ping') postPopoutReady();        // 본 창 새로고침 후 "열려 있니?" → 응답
+      return;
+    }
+    if (d.type === 'popout:ready') {
+      if (st.started && currentProfile && !popout.open) { popout.wasOpen = !!st.open; setPopoutOpen(true); }
+    } else if (d.type === 'popout:closed') {
+      if (popout.open) setPopoutOpen(false);
+    }
+  }
+  function postPopoutReady() {
+    if (!IS_POPOUT || !st.started || !currentProfile) return;
+    postChatSync('popout:ready', { popout: true });
+  }
+  function startPopoutWatch() {
+    stopPopoutWatch();
+    popout.watch = setInterval(function () {
+      if (!popout.open) { stopPopoutWatch(); return; }
+      // OS 창 ✕ 로 닫혀 브로드캐스트가 누락돼도 window.open 핸들의 closed 를 감시해 즉시 복원
+      if (popout.win && popout.win.closed) setPopoutOpen(false);
+    }, 400);
+  }
+  function stopPopoutWatch() {
+    if (popout.watch) { try { clearInterval(popout.watch); } catch (e) { /* noop */ } popout.watch = null; }
+  }
+  function setPopoutOpen(on) {
+    on = !!on;
+    if (IS_POPOUT) return;
+    popout.open = on;
+    if (el.root) el.root.classList.toggle('is-popout-open', on);
+    if (el.popoutNotice) el.popoutNotice.hidden = !on;
+    if (on) {
+      startPopoutWatch();
+      if (st.open) closePanel();    // 본 창 패널은 숨기고(Realtime 연결·안 읽음 계산은 유지) 슬림 안내만 표시
+      if (st.started && currentProfile) postChatSync('chat:ping');
+    } else {
+      stopPopoutWatch();
+      popout.win = null;
+      var reopen = popout.wasOpen;
+      popout.wasOpen = false;
+      refreshDmUnread();   // 별도 창에서 읽은 DM 안 읽음 수를 서버 기준으로 다시 맞춤
+      if (reopen && st.started && currentProfile && !st.open) openPanel();
+    }
+    updatePanelUI();
+  }
+  function focusPopoutWindow() {
+    if (isPopoutAlive()) { try { popout.win.focus(); return; } catch (e) { /* noop */ } }
+    showToast('채팅이 별도 창으로 열려 있습니다');
+  }
+  function openChatPopout() {
+    if (!st.started || !currentProfile) return;
+    if (isPopoutAlive()) { try { popout.win.focus(); } catch (e) { /* noop */ } return; }   // 이미 열려 있으면 그 창 앞으로
+    var w = null;
+    try { w = window.open('/?' + CHAT_POPOUT_PARAM + '=1', CHAT_POPOUT_NAME, CHAT_POPOUT_FEATURES); }
+    catch (e) { w = null; }
+    if (!w) { showToast('브라우저 팝업 차단을 허용해 주세요'); return; }   // 팝업 차단 → 친절 안내
+    popout.win = w;
+    if (!popout.open) {
+      popout.wasOpen = !!st.open;
+      setPopoutOpen(true);
+    }
+    try { w.focus(); } catch (e) { /* noop */ }
+  }
+  function recallPopoutToMain() {
+    if (IS_POPOUT) return;
+    postChatSync('popout:close');   // 팝아웃 창이 스스로 닫고 popout:closed 를 보내면 본 창이 복원
+  }
+  function mergeBackToMain() {   // 팝아웃 창의 ↙ 다시 창 안으로 합치기 · Esc · 창 닫기
+    if (!IS_POPOUT || popout.closing) return;
+    popout.closing = true;
+    postChatSync('popout:closed', { reason: 'merge' });
+    try { window.close(); } catch (e) { /* noop */ }
+    setTimeout(function () {   // 스크립트로 창을 못 닫는 환경 → 본 사이트로 이동해 자연 복귀
+      try { window.location.replace('/'); } catch (e) { /* noop */ }
+    }, 450);
+  }
+  function applyPopoutChrome() {
+    if (!IS_POPOUT) return;
+    try { document.documentElement.classList.add('wc-popout'); } catch (e) { /* noop */ }
+    try { document.body.classList.add('wc-popout-mode'); } catch (e) { /* noop */ }
+    BASE_TITLE = POPOUT_TITLE;
+    document.title = POPOUT_TITLE;
+    if (el.popBtn) {
+      el.popBtn.textContent = '↙ 다시 창 안으로 합치기';
+      el.popBtn.classList.add('is-merge');
+      el.popBtn.setAttribute('title', '다시 창 안으로 합치기');
+      el.popBtn.setAttribute('aria-label', '다시 창 안으로 합치기 — 이 창을 닫고 본 창 채팅으로 복귀');
+      el.popBtn.setAttribute('aria-pressed', 'false');
+    }
+  }
   function onWinPointerDown(ev) {
+    if (IS_POPOUT) return;   // 팝아웃 창은 OS 창을 직접 옮긴다 (창 내부 드래그 없음)
     if (!el.panel || !el.panelHead) return;
     if (!st.open || win.minimized || win.maximized || !isWinViewport()) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
@@ -2954,6 +3147,7 @@
     }
   }
   function onWinResize() {
+    if (IS_POPOUT) return;   // 팝아웃은 항상 100% — 창 크기 변경에 따른 위치 보정 없음
     if (!el.panel) return;
     if (!isWinViewport()) {
       // PC → 모바일 폭(<=768px): 최소화·최대화 해제하고 기존 전체 화면 채팅으로 복귀
@@ -3917,6 +4111,11 @@
     st.messages.push(m);
     st.messages.sort(sortByTime);
     var mine = m.author_id === myId();
+    if (!mine && isMainWithPopout()) {
+      // ↗ 별도 창이 열려 있는 동안은 그 창이 알림·안 읽음·차임을 담당 (본 창은 조용히 목록만 유지)
+      renderMessages();
+      return;
+    }
     // 🔔 새로 도착한 영상 회의 호출 메시지(#call:WonilRoom-...) → 수신 알림 (과거 이력·이 탭이 보낸 호출 제외)
     //  · 다른 사용자 발송(!mine): 항상 수신 알림
     //  · 같은 계정(mine): 이 탭에서 직접 개설한 방이 아니면 다른 기기·다른 탭에서 시작한 호출로 보고 수신 알림
@@ -4106,6 +4305,13 @@
       scheduleNativeTokenSync();
       setTimeout(function () { consumePendingJoin(); }, 0);   // 알림 탭으로 진입한 ?join=... 방 바로 입장
     }
+    if (IS_POPOUT) {
+      applyPopoutChrome();
+      openPanel();   // 팝아웃 창: 로그인 즉시 포털 숨김 + 채팅 패널 100% 자동 표시
+      setTimeout(clearLoginToast, 0);   // 로그인 직후 토스트가 채팅 입력줄을 가리지 않게
+    } else {
+      postChatSync('chat:ping');   // 본 창: 이미 열려 있는 팝아웃 창이 있으면 ready 응답 → 별도 창 안내 표시
+    }
   }
   function hardReset() {
     teardownLive();
@@ -4152,6 +4358,14 @@
     if (!el.root) return;
     var loggedIn = !!currentProfile && (view === 'portal' || view === 'adminDashboard');
     el.root.hidden = !loggedIn;
+    if (IS_POPOUT) {
+      // 팝아웃 창: 로그인 전에는 포털 로그인 화면 대신 전용 안내(#wcPopoutGate)만 보여 준다
+      try { document.body.classList.toggle('wc-popout-login', !loggedIn); } catch (e) { /* noop */ }
+      if (el.popoutGate) el.popoutGate.hidden = loggedIn;
+      if (!loggedIn) { if (st.started) hardReset(); return; }
+      start();
+      return;
+    }
     if (!loggedIn) {
       if (st.started) hardReset();
       return;
@@ -4198,6 +4412,13 @@
     // [WONIL CHAT WIN] PC 창 컨트롤 — 최소화 · 최대화/복원 · 도크 복원 · 헤더 드래그 이동
     if (el.minBtn) el.minBtn.addEventListener('click', function (ev) { ev.preventDefault(); minimizePanel(); });
     if (el.maxBtn) el.maxBtn.addEventListener('click', function (ev) { ev.preventDefault(); toggleMaximize(); });
+    // [WONIL CHAT POPOUT] ↗ 새 창으로 열기(본 창) ↔ ↙ 다시 창 안으로 합치기(팝아웃 창)
+    if (el.popBtn) el.popBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      if (IS_POPOUT) mergeBackToMain(); else openChatPopout();
+    });
+    if (el.popoutRecallBtn) el.popoutRecallBtn.addEventListener('click', recallPopoutToMain);
+    if (el.popoutGateCloseBtn) el.popoutGateCloseBtn.addEventListener('click', function () { try { window.close(); } catch (e) { /* noop */ } });
     if (el.dock) el.dock.addEventListener('click', restoreFromMinimize);
     if (el.panelHead) {
       el.panelHead.addEventListener('pointerdown', onWinPointerDown);
@@ -4314,6 +4535,7 @@
     // 페이지 이탈·새로고침·앱 전환 시 수신 벨·로고송·진동이 남아 울리지 않도록 정리
     window.addEventListener('pagehide', function () {
       stopSelfTyping(true);   // ⌨️ 페이지 이탈 직전 '입력 중' 해제 시도
+      if (IS_POPOUT) postChatSync('popout:closed', { reason: 'unload' });   // ↗ 팝아웃 창이 닫히면 본 창 복원
       var rid = call.active ? call.roomId : '';
       if (rid) { broadcastCallRingEnd(rid); postCallSync('wonil-call-ended', rid); }
       closeCallRingChannel();
@@ -4324,6 +4546,7 @@
     });
     window.addEventListener('beforeunload', function () {
       stopSelfTyping(true);
+      if (IS_POPOUT) postChatSync('popout:closed', { reason: 'unload' });
       if (incoming.active) stopIncomingCall();
       stopTabBlink();
     });
@@ -4332,17 +4555,20 @@
       if (isCallConfirmOpen()) { hideCallConfirm(); return; }   // 개설 확인 모달 Esc → 취소
       if (el.confirm && !el.confirm.hidden) { cancelDelete(); return; }
       if (isCallOpen()) return;   // 영상 회의 오버레이 중에는 뒤의 채팅 패널을 건드리지 않는다 (나가기는 버튼으로)
-      if (st.open) closePanel();
+      if (st.open && !IS_POPOUT) closePanel();   // 팝아웃 창은 OS 창 ✕ · ↙ 합치기로만 닫는다 (Esc 무시)
     });
   }
 
   function init() {
     cacheEls();
+    if (IS_POPOUT) applyPopoutChrome();   // 팝아웃 창: 첫 실행부터 body.wc-popout-mode (포털 숨김 · 채팅 100%)
     win.pos = loadWinPos();   // [WONIL CHAT WIN] 마지막 드래그 위치(좌표만 저장)
     captureOriginalIcons();   // 탭 깜빡임을 위해 원래 파비콘 href 저장
     bindEvents();
     getCallSyncChannel();
     bindCallSyncFallback();
+    getChatSyncChannel();     // [WONIL CHAT POPOUT] 본 창 ↔ 팝아웃 창 동기화(BroadcastChannel 'wonilpro_chat_sync')
+    bindChatSyncFallback();
     loadSoundPref();
     loadNotifyHintPref();
     captureJoinFromUrl();        // 알림 탭 → /?join=WonilRoom-... (로그인 전이면 sessionStorage 에 보관)
@@ -4448,6 +4674,29 @@
         rect: p ? { x: Math.round(p.x), y: Math.round(p.y), w: Math.round(p.width), h: Math.round(p.height), right: Math.round(p.right), bottom: Math.round(p.bottom) } : null,
         maxBtnTitle: el.maxBtn ? el.maxBtn.getAttribute('title') : '',
         maxBtnText: el.maxBtn ? el.maxBtn.textContent : ''
+      };
+    },
+    getPopoutState: function () {
+      var btnRect = el.popBtn ? el.popBtn.getBoundingClientRect() : null;
+      var fabRect = el.fab ? el.fab.getBoundingClientRect() : null;
+      return {
+        isPopout: IS_POPOUT,
+        open: !!popout.open,
+        wasOpen: !!popout.wasOpen,
+        hasWindow: isPopoutAlive(),
+        bodyPopout: document.body.classList.contains('wc-popout-mode'),
+        htmlPopout: document.documentElement.classList.contains('wc-popout'),
+        rootPopoutOpen: !!(el.root && el.root.classList.contains('is-popout-open')),
+        noticeHidden: el.popoutNotice ? !!el.popoutNotice.hidden : null,
+        noticeText: el.popoutNotice ? el.popoutNotice.textContent.replace(/\s+/g, ' ').trim() : '',
+        popBtnText: el.popBtn ? el.popBtn.textContent.trim() : '',
+        popBtnTitle: el.popBtn ? (el.popBtn.getAttribute('title') || '') : '',
+        popBtnAria: el.popBtn ? (el.popBtn.getAttribute('aria-label') || '') : '',
+        popBtnVisible: !!(btnRect && btnRect.width > 0 && btnRect.height > 0),
+        fabVisible: !!(fabRect && fabRect.width > 0 && fabRect.height > 0),
+        gateShown: el.popoutGate ? !el.popoutGate.hidden : false,
+        title: document.title,
+        syncChannel: CHAT_SYNC_CHANNEL_NAME
       };
     },
     loadAppRelease: loadAppRelease,
