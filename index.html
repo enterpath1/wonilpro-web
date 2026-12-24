@@ -2889,13 +2889,13 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     </div>
   </div>
 
-  <!-- 발급 아이디 수정 모달 (관리자 전용 · 이름·직급·권한·상태는 wonilpro_profiles RLS, 로그인 ID 변경은 RPC wonilpro_admin_update_login_id · 비밀번호 미표시) -->
+  <!-- 발급 아이디 수정 모달 (관리자 전용 · 이름·직급·권한·상태는 wonilpro_profiles RLS, 로그인 ID 변경은 RPC wonilpro_admin_update_login_id, 새 비밀번호 변경은 Edge Function wonilpro-admin-reset-password · 비밀번호 미표시) -->
   <div id="issuedEditModal" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="issuedEditModalTitle">
     <div class="w-full max-w-md bg-slate-900 border border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
       <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-700">
         <div class="min-w-0">
           <h3 id="issuedEditModalTitle" class="text-[17px] font-extrabold text-white">발급 아이디 수정</h3>
-          <p class="text-[12.5px] text-slate-400 mt-0.5">관리자 전용 · 로그인 ID·이름·직급·권한을 수정할 수 있습니다.</p>
+          <p class="text-[12.5px] text-slate-400 mt-0.5">관리자 전용 · 로그인 ID·이름·직급·권한·비밀번호를 수정할 수 있습니다.</p>
         </div>
         <button type="button" onclick="closeIssuedEditModal()" class="text-slate-400 hover:text-white text-[20px] font-bold px-2 cursor-pointer" aria-label="발급 아이디 수정 모달 닫기">✕</button>
       </div>
@@ -2934,11 +2934,28 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           </div>
         </div>
         <p id="ieSelfNote" class="hidden text-[12px] font-bold text-amber-300 leading-relaxed">현재 로그인한 본인 계정은 권한·상태를 내릴 수 없습니다.</p>
+        <!-- 새 비밀번호 변경 (선택 · 6자 이상) — 비워 두면 기존 비밀번호 유지 · 실제 변경은 Edge Function wonilpro-admin-reset-password(관리자 JWT + wonilpro_profiles 검증) -->
+        <div id="iePasswordBox" class="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700 space-y-2.5">
+          <label for="ieNewPassword" class="block text-[13px] font-bold text-slate-200">새 비밀번호 <span class="text-slate-400 font-semibold">(선택 · 6자 이상)</span></label>
+          <div class="relative">
+            <input id="ieNewPassword" type="password" minlength="6" maxlength="128" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="새 비밀번호 (비워 두면 기존 비밀번호 유지)" oninput="onIssuedPasswordInput()" class="w-full pl-3.5 pr-11 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] placeholder:text-slate-500 focus:outline-none focus:border-blue-400" />
+            <button id="ieNewPasswordEye" type="button" onclick="toggleIssuedPassword('ieNewPassword')" aria-label="새 비밀번호 표시" aria-pressed="false" title="새 비밀번호 표시" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 inline-flex items-center justify-center rounded-md text-slate-300 hover:text-white hover:bg-slate-700 text-[15px] leading-none cursor-pointer">👁</button>
+          </div>
+          <label for="ieNewPasswordConfirm" class="block text-[12.5px] font-bold text-slate-300">비밀번호 확인</label>
+          <div class="relative">
+            <input id="ieNewPasswordConfirm" type="password" minlength="6" maxlength="128" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="새 비밀번호를 한 번 더 입력" oninput="onIssuedPasswordInput()" class="w-full pl-3.5 pr-11 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-[14.5px] placeholder:text-slate-500 focus:outline-none focus:border-blue-400" />
+            <button id="ieNewPasswordConfirmEye" type="button" onclick="toggleIssuedPassword('ieNewPasswordConfirm')" aria-label="비밀번호 확인 표시" aria-pressed="false" title="비밀번호 확인 표시" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 inline-flex items-center justify-center rounded-md text-slate-300 hover:text-white hover:bg-slate-700 text-[15px] leading-none cursor-pointer">👁</button>
+          </div>
+          <p id="iePasswordHint" class="text-[11.5px] text-slate-400 leading-snug"><span class="text-slate-300 font-semibold">비워 두면 기존 비밀번호 유지</span> · 입력하면 이 계정의 비밀번호만 새로 바뀝니다.</p>
+          <p id="iePasswordStatus" class="hidden text-[12px] font-bold leading-relaxed"></p>
+          <p id="iePasswordSelfNote" class="hidden text-[12px] font-bold text-amber-300 leading-relaxed">본인 계정입니다. 비밀번호를 바꾸면 다음 로그인부터 새 비밀번호를 사용해야 합니다.</p>
+        </div>
         <!-- 로그인 ID 변경 최종 확인(2단계) — 아이디가 바뀔 때만 표시된다 -->
         <div id="ieLoginIdConfirm" class="hidden p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/50 text-[12.5px] text-amber-100 leading-relaxed space-y-2">
           <p class="font-extrabold text-amber-200">로그인 아이디를 변경할까요?</p>
           <p id="ieLoginIdConfirmMsg" class="break-all"></p>
-          <p class="text-slate-300">기존 비밀번호는 그대로 유지되며, 이전 아이디로는 더 이상 로그인할 수 없습니다.</p>
+          <p id="ieLoginIdConfirmKeepPw" class="text-slate-300">기존 비밀번호는 그대로 유지되며, 이전 아이디로는 더 이상 로그인할 수 없습니다.</p>
+          <p id="ieLoginIdConfirmPw" class="hidden text-emerald-300 font-bold">새 비밀번호도 함께 변경됩니다.</p>
           <p id="ieLoginIdConfirmSelf" class="hidden text-amber-300 font-bold">본인 계정입니다. 변경하면 자동 로그아웃되며 새 아이디로 다시 로그인해야 합니다.</p>
           <div class="flex items-center justify-end gap-2 pt-1">
             <button id="ieLoginIdConfirmCancel" type="button" onclick="cancelIssuedLoginIdConfirm()" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-[12.5px] font-bold cursor-pointer">돌아가기</button>
@@ -4033,10 +4050,12 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       return new Set();
     }
 
-    // ── 발급 아이디 수정 모달 (관리자 전용 · 이름·직급·권한·상태=wonilpro_profiles update, 로그인 ID 변경=RPC wonilpro_admin_update_login_id · 비밀번호 미표시) ──
+    // ── 발급 아이디 수정 모달 (관리자 전용 · 이름·직급·권한·상태=wonilpro_profiles update, 로그인 ID 변경=RPC wonilpro_admin_update_login_id, 새 비밀번호 변경=Edge Function wonilpro-admin-reset-password · 비밀번호 미표시) ──
     let issuedEditTargetId = null;
     let issuedEditConfirmOkEmail = null;   // 2단계 확인을 통과한 새 이메일(입력이 바뀌면 즉시 무효)
     const ISSUED_LOGIN_ID_RE = /^[a-z0-9._-]{3,32}$/;
+    const ISSUED_PW_MIN = 6;
+    const ISSUED_PW_MAX = 128;
 
     function isIssuedEditModalOpen() {
       const modal = document.getElementById('issuedEditModal');
@@ -4072,6 +4091,115 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       if (box) box.classList.add('hidden');
       const btn = document.getElementById('issuedEditSaveBtn');
       if (btn) { btn.disabled = false; if (btn.textContent !== '저장') btn.textContent = '저장'; }
+    }
+
+    // ── 새 비밀번호 변경 (선택 · 6자 이상) ────────────────────────────────
+    // 입력값은 이 화면 밖으로 새지 않는다: 저장 시 Edge Function(wonilpro-admin-reset-password) 요청 본문에만
+    // 새 비밀번호를 담고(호출자 JWT는 Authorization 헤더), 응답·로그·토스트·오류 문구에는 비밀번호를 남기지 않는다.
+    function issuedPwEyeMeta(inputId) {
+      if (inputId === 'ieNewPassword') return { eyeId: 'ieNewPasswordEye', label: '새 비밀번호' };
+      return { eyeId: 'ieNewPasswordConfirmEye', label: '비밀번호 확인' };
+    }
+
+    function setIssuedPwEyeButton(inputId, shown) {
+      const meta = issuedPwEyeMeta(inputId);
+      const eye = document.getElementById(meta.eyeId);
+      if (!eye) return;
+      eye.textContent = '👁';
+      eye.classList.toggle('text-[#93C5FD]', shown);
+      eye.classList.toggle('text-slate-300', !shown);
+      eye.setAttribute('aria-pressed', shown ? 'true' : 'false');
+      eye.setAttribute('aria-label', meta.label + (shown ? ' 숨기기' : ' 표시'));
+      eye.setAttribute('title', meta.label + (shown ? ' 숨기기' : ' 표시'));
+    }
+
+    function resetIssuedPasswordFields() {
+      const pwEl = document.getElementById('ieNewPassword');
+      const pw2El = document.getElementById('ieNewPasswordConfirm');
+      if (pwEl) { pwEl.value = ''; pwEl.type = 'password'; }
+      if (pw2El) { pw2El.value = ''; pw2El.type = 'password'; }
+      setIssuedPwEyeButton('ieNewPassword', false);
+      setIssuedPwEyeButton('ieNewPasswordConfirm', false);
+      const statusEl = document.getElementById('iePasswordStatus');
+      if (statusEl) { statusEl.classList.add('hidden'); statusEl.textContent = ''; }
+      const selfNote = document.getElementById('iePasswordSelfNote');
+      const target = issuedEditTarget();
+      if (selfNote) selfNote.classList.toggle('hidden', !(target && currentProfile && target.user_id === currentProfile.userId));
+    }
+
+    function toggleIssuedPassword(inputId) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      setIssuedPwEyeButton(inputId, show);
+    }
+
+    function onIssuedPasswordInput() {
+      const pwEl = document.getElementById('ieNewPassword');
+      const pw2El = document.getElementById('ieNewPasswordConfirm');
+      const statusEl = document.getElementById('iePasswordStatus');
+      const errBox = document.getElementById('issuedEditError');
+      const pw = String((pwEl && pwEl.value) || '');
+      const pw2 = String((pw2El && pw2El.value) || '');
+      if (errBox && !errBox.classList.contains('hidden')) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+      const selfNote = document.getElementById('iePasswordSelfNote');
+      const target = issuedEditTarget();
+      if (selfNote) selfNote.classList.toggle('hidden', !(target && currentProfile && target.user_id === currentProfile.userId));
+      if (!statusEl) return;
+      if (!pw2) { statusEl.classList.add('hidden'); statusEl.textContent = ''; return; }
+      if (pw === pw2 && pw.length >= ISSUED_PW_MIN) {
+        statusEl.textContent = '✓ 비밀번호가 일치합니다.';
+        statusEl.className = 'text-[12px] font-bold leading-relaxed text-emerald-300';
+      } else if (pw === pw2) {
+        statusEl.textContent = `비밀번호가 일치하지만 ${ISSUED_PW_MIN}자 이상이어야 합니다.`;
+        statusEl.className = 'text-[12px] font-bold leading-relaxed text-amber-300';
+      } else {
+        statusEl.textContent = '비밀번호가 일치하지 않습니다.';
+        statusEl.className = 'text-[12px] font-bold leading-relaxed text-amber-300';
+      }
+      statusEl.classList.remove('hidden');
+    }
+
+    // 비워 두면 null(기존 비밀번호 유지) · 정상이면 새 비밀번호 문자열 · 잘못되면 { error }
+    function validateIssuedNewPassword() {
+      const pwEl = document.getElementById('ieNewPassword');
+      const pw2El = document.getElementById('ieNewPasswordConfirm');
+      const pw = String((pwEl && pwEl.value) || '');
+      const pw2 = String((pw2El && pw2El.value) || '');
+      if (!pw && !pw2) return { password: null };
+      if (!pw) return { error: '새 비밀번호를 입력해 주세요.' };
+      if (!pw2) return { error: '비밀번호 확인을 한 번 더 입력해 주세요.' };
+      if (pw.length < ISSUED_PW_MIN) return { error: `새 비밀번호는 ${ISSUED_PW_MIN}자 이상이어야 합니다.` };
+      if (pw.length > ISSUED_PW_MAX) return { error: `새 비밀번호는 ${ISSUED_PW_MAX}자 이하로 입력해 주세요.` };
+      if (pw !== pw2) return { error: '새 비밀번호와 비밀번호 확인이 일치하지 않습니다.' };
+      return { password: pw };
+    }
+
+    // 관리자 전용 서버 함수(wonilpro-admin-reset-password) 호출 — 호출자 JWT를 그대로 보내고,
+    // 관리자 권한·대상(wonilpro_profiles 존재)·비밀번호 길이는 서버(Edge Function)에서 다시 검증한다.
+    async function callWonilproAdminResetPassword(uid, newPassword) {
+      const { data: sessData, error: sessErr } = await sb.auth.getSession();
+      const session = sessData && sessData.session;
+      const token = session && session.access_token;
+      if (sessErr || !token) return { status: 401, ok: false, error: '세션이 만료되었습니다. 다시 로그인해 주세요.', self: false };
+      const resp = await fetch(SUPABASE_URL + '/functions/v1/wonilpro-admin-reset-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ user_id: uid, new_password: newPassword })
+      });
+      let payload = null;
+      try { payload = await resp.json(); } catch (_) { payload = null; }
+      return {
+        status: resp.status,
+        ok: !!(resp.ok && payload && payload.ok === true),
+        error: (payload && payload.error) || '',
+        self: !!(payload && payload.self === true)
+      };
     }
 
     function updateIssuedLoginIdPreview() {
@@ -4136,6 +4264,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       if (confirmBox) confirmBox.classList.add('hidden');
       if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '저장'; }
       if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+      resetIssuedPasswordFields();
       updateIssuedLoginIdPreview();
       document.getElementById('issuedEditModal')?.classList.remove('hidden');
       if (nameEl) setTimeout(() => { try { nameEl.focus({ preventScroll: true }); } catch (e) { /* noop */ } }, 50);
@@ -4146,6 +4275,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       issuedEditConfirmOkEmail = null;
       const box = document.getElementById('ieLoginIdConfirm');
       if (box) box.classList.add('hidden');
+      resetIssuedPasswordFields();
       document.getElementById('issuedEditModal')?.classList.add('hidden');
     }
 
@@ -4183,6 +4313,10 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       if (parsed.error) { resetIssuedLoginIdConfirm(); showEditError(parsed.error); return; }
       const currentEmail = String(target.email || '').trim().toLowerCase();
       const idChanged = parsed.email !== currentEmail;
+      // 새 비밀번호(선택) 검증 — 비워 두면 기존 비밀번호 유지, 잘못되면 로그인 ID 확인박스보다 먼저 친절한 오류로 막는다.
+      const pwCheck = validateIssuedNewPassword();
+      if (pwCheck.error) { resetIssuedLoginIdConfirm(); showEditError(pwCheck.error); return; }
+      const newPassword = pwCheck.password;   // null 이면 비밀번호는 변경하지 않음
       if (idChanged) {
         const dup = (allProfiles || []).find(p => p.user_id !== uid && String(p.email || '').trim().toLowerCase() === parsed.email);
         if (dup) {
@@ -4195,8 +4329,12 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           const box = document.getElementById('ieLoginIdConfirm');
           const msgEl = document.getElementById('ieLoginIdConfirmMsg');
           const selfEl = document.getElementById('ieLoginIdConfirmSelf');
+          const keepPwEl = document.getElementById('ieLoginIdConfirmKeepPw');
+          const pwNoteEl = document.getElementById('ieLoginIdConfirmPw');
           if (msgEl) msgEl.innerHTML = `로그인 아이디를 <strong class="text-white">${esc(issuedLoginIdFromEmail(currentEmail))}</strong> → <strong class="text-white">${esc(parsed.loginId)}</strong> 로 변경합니다.<br><span class="text-slate-300">${esc(parsed.email)} · ${esc(displayName)}</span>`;
           if (selfEl) selfEl.classList.toggle('hidden', uid !== currentProfile.userId);
+          if (keepPwEl) keepPwEl.classList.toggle('hidden', !!newPassword);
+          if (pwNoteEl) pwNoteEl.classList.toggle('hidden', !newPassword);
           if (box) box.classList.remove('hidden');
           if (btn) btn.disabled = true;
           return;
@@ -4224,6 +4362,33 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           if (error) throw error;
         });
         if (!ok) { resetIssuedLoginIdConfirm(); return; }
+        // 새 비밀번호가 입력됐으면 — 프로필/로그인 ID 저장 후 관리자 전용 서버 함수로 해당 user_id 의 비밀번호만 바꾼다.
+        let pwChanged = false;
+        if (newPassword) {
+          let res = null;
+          try {
+            res = await callWonilproAdminResetPassword(uid, newPassword);
+          } catch (pwErr) {
+            console.error('[wonilpro] reset password failed:', pwErr);
+            res = { status: 0, ok: false, error: '', self: false };
+          }
+          if (res.status === 401) {
+            await failToLogin(res.error || '세션이 만료되었습니다. 다시 로그인해 주세요.');
+            return;
+          }
+          if (!res.ok) {
+            // 계정 정보(프로필·로그인 ID)는 이미 저장됨 — 비밀번호만 바뀌지 않았음을 분명히 알리고 모달을 열어 둔 채 재시도를 안내한다.
+            resetIssuedLoginIdConfirm();
+            if (uid === currentProfile.userId) currentProfile.displayName = displayName;
+            await loadProfiles();
+            renderAdminPanel();
+            const partialMsg = '계정 정보는 저장되었지만 비밀번호는 변경하지 못했습니다: ' + (res.error || '잠시 후 다시 시도해 주세요.');
+            if (errBox) { errBox.textContent = partialMsg; errBox.classList.remove('hidden'); }
+            showToast(partialMsg);
+            return;
+          }
+          pwChanged = true;
+        }
         if (uid === currentProfile.userId) {
           currentProfile.displayName = displayName;
           if (idChanged) currentProfile.email = parsed.email;
@@ -4245,14 +4410,28 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           const loginErr = document.getElementById('loginError');
           if (loginErr) loginErr.classList.add('hidden');
           window.scrollTo({ top: 0, behavior: 'smooth' });
-          showToast(`로그인 아이디가 ${newLoginId} 로 변경되었습니다. 새 아이디로 다시 로그인해 주세요.`);
+          showToast(pwChanged
+            ? `로그인 아이디가 ${newLoginId} 로 변경되고 비밀번호도 새로 변경되었습니다. 새 아이디로 다시 로그인해 주세요.`
+            : `로그인 아이디가 ${newLoginId} 로 변경되었습니다. 새 아이디로 다시 로그인해 주세요.`);
           const pwInput = document.getElementById('loginPassword');
           if (pwInput) setTimeout(() => { try { pwInput.focus({ preventScroll: true }); } catch (err) { /* noop */ } }, 80);
           return;
         }
         await loadProfiles();
         renderAdminPanel();
-        showToast(idChanged ? `로그인 아이디가 ${newLoginId}(으)로 변경되었습니다. 계정 정보가 수정되었습니다.` : '계정 정보가 수정되었습니다.');
+        let doneMsg;
+        if (pwChanged && uid === currentProfile.userId) {
+          doneMsg = '본인 계정의 비밀번호가 변경되었습니다. 다음 로그인부터 새 비밀번호를 사용해 주세요. 계정 정보가 수정되었습니다.';
+        } else if (idChanged && pwChanged) {
+          doneMsg = `로그인 아이디가 ${newLoginId}(으)로 변경되고 비밀번호도 새로 변경되었습니다. 계정 정보가 수정되었습니다.`;
+        } else if (idChanged) {
+          doneMsg = `로그인 아이디가 ${newLoginId}(으)로 변경되었습니다. 계정 정보가 수정되었습니다.`;
+        } else if (pwChanged) {
+          doneMsg = '계정 정보가 수정되고 비밀번호가 새로 변경되었습니다. 다음 로그인부터 새 비밀번호를 사용해 주세요.';
+        } else {
+          doneMsg = '계정 정보가 수정되었습니다.';
+        }
+        showToast(doneMsg);
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = '저장'; }
       }
