@@ -1466,5 +1466,45 @@
       });
     })();
   </script>
+  <!-- 🧰 내 도구 박스 (wonil-toolbox.js) — wonilpro.com 에 로그인한 관리자·직원에게만 표시 -->
+  <script src="../../assets/wonil-toolbox.js"></script>
+  <script>
+  /* 라리사 페이지는 자체 로그인이 없다. wonilpro.com 과 같은 도메인이라 브라우저에 저장된
+     wonilpro.com Supabase 세션(sb-xittyrsqdfuafomavxry-auth-token)을 읽어, wonilpro_profiles 에서
+     활성 계정(관리자·검토자)일 때만 도구 박스를 켠다. 공개 방문자에게는 아무것도 보이지 않는다. */
+  (function () {
+    if (!window.WonilToolbox) return;
+    WonilToolbox.configure({ site: 'larissa', label: '라리사 사업 계획안', offsetRight: 12, offsetBottom: 14 });
+    var SB_URL = 'https://xittyrsqdfuafomavxry.supabase.co';
+    var SB_KEY = 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
+    function readSession() {
+      try {
+        var raw = localStorage.getItem('sb-xittyrsqdfuafomavxry-auth-token');
+        if (!raw) return null;
+        var s = JSON.parse(raw);
+        if (s && s.user && s.user.id && s.access_token) return s;
+        if (s && s.currentSession && s.currentSession.user && s.currentSession.access_token) return s.currentSession;
+      } catch (e) {}
+      return null;
+    }
+    function syncLarissaToolbox() {
+      var sess = readSession();
+      if (!sess) { WonilToolbox.setAllowed(false); return; }
+      var exp = Number(sess.expires_at) || 0;
+      if (exp && exp * 1000 < Date.now() + 30000) { WonilToolbox.setAllowed(false); return; }
+      fetch(SB_URL + '/rest/v1/wonilpro_profiles?select=email,role,status&user_id=eq.' + encodeURIComponent(sess.user.id), {
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + sess.access_token }
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        var p = rows && rows[0];
+        var email = (p && p.email) || (sess.user && sess.user.email) || '';
+        WonilToolbox.setAllowedForEmail(p && p.status === 'active' ? email : '');
+      }).catch(function () { WonilToolbox.setAllowed(false); });
+    }
+    syncLarissaToolbox();
+    window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('sb-') === 0) syncLarissaToolbox(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) syncLarissaToolbox(); });
+  })();
+  </script>
+
 </body>
 </html>

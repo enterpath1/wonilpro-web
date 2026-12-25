@@ -2970,6 +2970,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       const dvFrame = document.getElementById('docViewerFrame');
       if (dvFrame) dvFrame.src = 'about:blank';
       if (window.WonilChat) WonilChat.onViewChange(view);
+      try { if (window.wtbSyncWonilpro) window.wtbSyncWonilpro(); } catch (e) {}
     }
 
     function resetClientState() {
@@ -8017,5 +8018,20 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     });
   </script>
   <script src="chat_widget.js?v=commchat4"></script>
+
+  <!-- 🧰 내 도구 박스 (wonil-toolbox.js) — 로그인한 관리자·직원에게만 표시 -->
+  <script src="assets/wonil-toolbox.js"></script>
+  <script>
+  (function () {
+    if (!window.WonilToolbox) return;
+    // 오른쪽 아래 커뮤니케이션 채팅 버튼(54px)과 겹치지 않게 왼쪽으로 비켜 둔다
+    WonilToolbox.configure({ site: 'wonilpro', label: '원일 프로젝트', offsetRight: 84, offsetBottom: 22 });
+    window.wtbSyncWonilpro = function () {
+      try { WonilToolbox.setAllowedForEmail(typeof currentProfile !== 'undefined' && currentProfile ? currentProfile.email : ''); }
+      catch (e) { WonilToolbox.setAllowed(false); }
+    };
+    window.wtbSyncWonilpro();
+  })();
+  </script>
 </body>
 </html>
