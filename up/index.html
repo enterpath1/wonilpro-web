@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>WONIL GROUP | 원일 그룹 통합 포털</title>
+  <meta name="theme-color" content="#0a1428" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WONIL GROUP" />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href="../assets/icon-192.png" />
+  <!-- 보안 메타: 검색 색인 차단 · referrer 최소화 · CSP -->
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://xittyrsqdfuafomavxry.supabase.co wss://xittyrsqdfuafomavxry.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'" />
+
+  <style>
+    /* =====================================================================
+       WONIL GROUP (/up/) — 로그인 보호 통합 포털
+       · wonilpro.com 기존 Supabase Auth 게이트(아이디 → @wonilpro.com) 재사용
+       · 기본은 화이트(라이트) 모드 · 수동 토글(html.dark-mode) · localStorage 미사용
+       ===================================================================== */
+    :root {
+      --bg-base: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+      --line: rgba(15, 23, 42, 0.12);
+      --line-strong: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: rgba(29, 78, 216, 0.08);
+      --code-bg: rgba(15, 23, 42, 0.07);
+      --shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+      --shadow-hover: 0 12px 26px rgba(37, 99, 235, 0.12);
+    }
+    html.dark-mode {
+      --bg-base: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1e293b;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+      --line: #334155;
+      --line-strong: #334155;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --code-bg: rgba(148, 163, 184, 0.18);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      --shadow-hover: 0 12px 26px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      background-color: var(--bg-base);
+      color: var(--ink-2);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    html.dark-mode body { background-color: #0b1120; color: #cbd5e1; }
+    .hidden { display: none !important; }
+    [hidden] { display: none !important; }
+    button { font-family: inherit; }
+    a { color: inherit; }
+    .fade-in { animation: fadeSlide 0.22s ease; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── 다크/라이트 토글 버튼 (wonilpro 공통 스타일) ─────────────────── */
+    .theme-toggle-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 6px 14px; border-radius: 9999px;
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      font-size: 14px; font-weight: 800; line-height: 1.4; white-space: nowrap; cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .theme-toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .theme-toggle-ico { display: inline-block; line-height: 1; }
+
+    /* ── 🌇 연말 배지: 아듀 2026 (wonilpro 공통 · 고정 노을 배지) ───────── */
+    .adieu-2026-badge {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 3px 12px 7px;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      line-height: 0;
+      background: linear-gradient(90deg, rgba(255,138,76,0) 0%, rgba(255,138,76,.07) 50%, rgba(255,138,76,0) 100%);
+    }
+    .adieu-2026-badge::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 260px;
+      height: 46px;
+      max-width: 84vw;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      background: radial-gradient(closest-side, rgba(255, 150, 84, .42), rgba(255, 110, 70, .16) 58%, rgba(255, 110, 70, 0) 100%);
+      filter: blur(7px);
+      opacity: .5;
+      animation: adieu-2026-halo 4.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .adieu-2026-badge .adieu-2026-sr {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+    .adieu-2026-badge img {
+      position: relative;
+      z-index: 1;
+      display: block;
+      height: 32px;
+      width: auto;
+      max-width: calc(100vw - 44px);
+      border-radius: 999px;
+      filter: drop-shadow(0 0 5px rgba(255, 160, 92, .38));
+      animation: adieu-2026-glow 4.8s ease-in-out infinite;
+    }
+    @keyframes adieu-2026-glow {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 160, 92, .30)) brightness(1); }
+      50%      { filter: drop-shadow(0 0 12px rgba(255, 186, 110, .62)) brightness(1.07); }
+    }
+    @keyframes adieu-2026-halo {
+      0%, 100% { opacity: .34; transform: translate(-50%, -50%) scale(.96); }
+      50%      { opacity: .74; transform: translate(-50%, -50%) scale(1.06); }
+    }
+    @media (max-width: 640px) {
+      .adieu-2026-badge { padding: 2px 10px 6px; }
+      .adieu-2026-badge img { height: 26px; }
+      .adieu-2026-badge::before { width: 190px; height: 36px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .adieu-2026-badge::before, .adieu-2026-badge img { animation: none; }
+    }
+    /* 로그인 게이트 맨 위 중앙 — 헤더가 없는 화면이라 게이트 상단에 고정 */
+    .adieu-2026-badge.adieu-2026-gate {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: auto;
+      z-index: 70;
+      padding: 12px 0 0;
+      background: none;
+    }
+
+    /* =====================================================================
+       1. 로그인 게이트 (#loginGate) — wonilpro.com 게이트와 같은 구조
+       ===================================================================== */
+    .gate {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 100vh;
+      width: 100%;
+    }
+    .auth-navy-panel {
+      background:
+        radial-gradient(circle at 82% 14%, rgba(30, 64, 175, 0.30) 0%, transparent 45%),
+        radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.14) 0%, transparent 40%),
+        linear-gradient(155deg, #0a1428 0%, #0f1d38 55%, #0a1428 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .auth-navy-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+    .gate-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 56px 56px 44px;
+      color: #ffffff;
+    }
+    .auth-watermark {
+      position: absolute;
+      right: 36px;
+      bottom: 135px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+      opacity: 0.08;
+    }
+    .gl-brand {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; gap: 16px;
+      cursor: pointer; user-select: none; min-width: 0;
+    }
+    .gl-brand img {
+      width: 46px; height: 46px; border-radius: 12px; object-fit: cover; flex: 0 0 46px;
+      box-shadow: 0 6px 18px rgba(29, 78, 216, 0.35);
+    }
+    .gl-title { font-size: 26px; font-weight: 900; letter-spacing: -0.01em; color: #fff; line-height: 1.15; }
+    .wonil-slogan {
+      display: flex; align-items: center; gap: 7px;
+      flex-wrap: nowrap; white-space: nowrap;
+      margin-top: 3px; line-height: 1.25;
+    }
+    .wonil-slogan-en { font-size: 12.5px; font-weight: 800; letter-spacing: 0.085em; color: var(--accent); line-height: 1.25; }
+    .wonil-slogan-sep { display: inline-block; width: 3px; height: 3px; border-radius: 9999px; background: var(--accent); flex: none; }
+    .wonil-slogan-kr { font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--accent); line-height: 1.25; }
+    .gate-left .wonil-slogan-en, .gate-left .wonil-slogan-kr { font-size: 13px; color: #93c5fd; line-height: 1.3; }
+    .gate-left .wonil-slogan-sep { background: #93c5fd; }
+    .gl-sub { font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; color: #94a3b8; margin-top: 3px; line-height: 1.4; }
+    .gl-headline { position: relative; z-index: 10; margin: 40px 0; max-width: 520px; }
+    .gl-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.20);
+      color: #bfdbfe; font-size: 13px; font-weight: 700; margin-bottom: 22px;
+    }
+    .gl-chip-dot { width: 8px; height: 8px; border-radius: 50%; background: #60a5fa; }
+    .gl-headline h1 { margin: 0 0 18px; font-size: 38px; font-weight: 900; color: #fff; line-height: 1.28; letter-spacing: -0.02em; }
+    .gl-headline p { margin: 0 0 30px; font-size: 16.5px; font-weight: 500; color: #cbd5e1; line-height: 1.65; }
+    .gl-cards { display: flex; flex-direction: column; gap: 12px; max-width: 440px; }
+    .gl-card {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.10);
+      color: #fff; font-size: 15.5px; font-weight: 700;
+    }
+    .gl-card-ico {
+      width: 38px; height: 38px; border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center; flex: 0 0 38px;
+      background: rgba(30, 64, 175, 0.40); border: 1px solid rgba(96, 165, 250, 0.40);
+      font-size: 18px;
+    }
+    .gl-foot {
+      position: relative; z-index: 10;
+      border-top: 1px solid rgba(255, 255, 255, 0.15); padding-top: 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 13px; color: #94a3b8;
+    }
+    .gl-foot b { color: #93c5fd; font-weight: 800; }
+
+    .gate-right {
+      position: relative;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 40px 48px;
+    }
+    html.dark-mode .gate-right { background: #131c31; }
+    .gate-theme-wrap { position: absolute; top: 20px; right: 20px; z-index: 20; }
+    .gate-box { width: 100%; max-width: 420px; }
+    .gate-eyebrow { display: inline-block; font-size: 13.5px; font-weight: 800; color: var(--accent); letter-spacing: 0.04em; margin-bottom: 4px; }
+    .gate-box h2 { margin: 0; font-size: 28px; font-weight: 900; color: var(--ink); line-height: 1.3; letter-spacing: -0.02em; }
+    .gate-sub { margin: 8px 0 28px; font-size: 15.5px; font-weight: 500; color: var(--ink-2); }
+    .fld-label { display: block; font-size: 15px; font-weight: 800; color: var(--ink); margin-bottom: 7px; }
+    .fld { margin-bottom: 18px; }
+    .fld-input {
+      width: 100%; padding: 14px 16px; font-size: 15.5px; color: var(--ink);
+      background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 10px;
+      outline: none; transition: border-color 0.15s ease, background-color 0.15s ease;
+      font-family: inherit;
+    }
+    .fld-input::placeholder { color: var(--ink-3); opacity: 0.8; }
+    .fld-input:focus { border-color: var(--accent); background: var(--surface); }
+    .pw-wrap { position: relative; }
+    .pw-wrap .fld-input { padding-right: 64px; }
+    .pw-eye {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      border: none; background: none; color: var(--accent); font-size: 14px; font-weight: 800;
+      cursor: pointer; padding: 6px 8px; font-family: inherit;
+    }
+    .pw-eye:hover { text-decoration: underline; }
+    .login-error {
+      display: none;
+      margin: 0 0 16px; padding: 13px 14px; border-radius: 10px;
+      background: rgba(239, 68, 68, 0.10); border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #b91c1c; font-size: 14.5px; font-weight: 700; line-height: 1.5;
+    }
+    html.dark-mode .login-error { background: rgba(127, 29, 29, 0.35); color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); }
+    .login-error.show { display: block; }
+    .login-submit {
+      width: 100%; padding: 14px 16px; border: none; border-radius: 10px;
+      background: #1d4ed8; color: #ffffff; font-size: 16px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25); transition: background-color 0.15s ease;
+    }
+    .login-submit:hover { background: #1e40af; }
+    .login-submit:disabled { opacity: 0.7; cursor: default; }
+    html.dark-mode .login-submit { background: #2563eb; }
+    html.dark-mode .login-submit:hover { background: #1d4ed8; }
+    .gate-help {
+      margin: 26px 0 0; padding-top: 20px; border-top: 1px solid var(--line);
+      font-size: 13px; font-weight: 500; color: var(--ink-3); line-height: 1.6;
+    }
+    .gate-home {
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 12px;
+      font-size: 13.5px; font-weight: 800; color: var(--accent); text-decoration: none;
+    }
+    .gate-home:hover { text-decoration: underline; }
+
+    /* =====================================================================
+       2. 로그인 후 포털 (#mainPortal)
+       ===================================================================== */
+    .site-header {
+      position: sticky; top: 0; z-index: 40;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line-strong);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    html.dark-mode .site-header { background: rgba(11, 17, 32, 0.94); }
+    .hd-inner {
+      max-width: 1280px; margin: 0 auto;
+      padding: 14px 24px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hd-brand {
+      display: flex; align-items: center; gap: 12px;
+      border: none; background: none; padding: 0; cursor: pointer; text-align: left;
+      min-width: 0; border-radius: 12px;
+    }
+    .hd-brand img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex: 0 0 44px; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25); }
+    .hd-title { font-size: 22px; font-weight: 900; color: var(--accent); letter-spacing: -0.01em; line-height: 1.2; }
+    .hd-brand:hover .hd-title { text-decoration: underline; text-underline-offset: 4px; }
+    .hd-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 13px; border-radius: 999px;
+      background: var(--accent-soft); border: 1px solid rgba(29, 78, 216, 0.28);
+      color: var(--accent); font-size: 13.5px; font-weight: 800; white-space: nowrap;
+    }
+    html.dark-mode .user-chip { border-color: rgba(96, 165, 250, 0.45); }
+    .user-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; flex: none; }
+    .hd-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 13px; border-radius: 999px;
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      font-size: 13.5px; font-weight: 800; text-decoration: none; cursor: pointer; white-space: nowrap;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .hd-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .hd-home { color: var(--ink); }
+    .hd-home .arr { color: var(--accent); font-weight: 900; }
+
+    .wrap {
+      max-width: 1120px; width: 100%; margin: 0 auto;
+      padding: 26px 24px 34px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+    .hero-card {
+      display: flex; align-items: center; gap: 18px;
+      padding: 22px 24px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+    .hero-logo { width: 72px; height: 72px; border-radius: 18px; object-fit: cover; flex: 0 0 72px; box-shadow: 0 8px 20px rgba(29, 78, 216, 0.28); }
+    .hero-copy { min-width: 0; }
+    .hero-copy h1 { margin: 0; font-size: 32px; font-weight: 900; letter-spacing: -0.02em; color: var(--ink); line-height: 1.15; }
+    .hero-sub { margin-top: 5px; font-size: 16px; font-weight: 800; color: var(--accent); letter-spacing: 0.01em; line-height: 1.35; }
+    .hero-desc { margin: 7px 0 0; font-size: 14.5px; color: var(--ink-3); line-height: 1.5; }
+
+    .card {
+      padding: 20px 22px 22px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .sec-head-left { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .sec-head h2 { margin: 0; font-size: 19px; font-weight: 800; color: var(--ink); letter-spacing: -0.01em; }
+    .sec-sub { font-size: 14px; color: var(--ink-3); font-weight: 600; }
+    .pill-btn {
+      appearance: none; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      border-radius: 999px; padding: 7px 14px; min-height: 38px;
+      font-size: 13.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── 도메인 · 사이트 트리 (미니앱 WONIL GROUP 과 같은 구조·색) ───────── */
+    .tree-body[hidden] { display: none !important; }
+    .tree-root {
+      display: flex; align-items: center; gap: 12px;
+      padding: 15px 18px; border-radius: 14px;
+      background: var(--accent-soft); color: var(--ink);
+      font-size: 20px; font-weight: 900; letter-spacing: -0.01em;
+    }
+    .tree-root img { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; flex: 0 0 34px; }
+    .tree-branch {
+      list-style: none; margin: 12px 0 0 10px; padding: 0 0 0 12px;
+      border-left: 2px solid var(--line-strong);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .tree-group { position: relative; display: flex; flex-direction: column; gap: 6px; }
+    .tree-group::before {
+      content: ""; position: absolute; left: -12px; top: 26px; width: 10px; height: 2px; background: var(--line-strong);
+    }
+    .tree-node {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; min-height: 52px;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px;
+      color: inherit; cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tree-node:hover { box-shadow: var(--shadow-hover); }
+    .tree-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .tree-node-main { min-width: 0; }
+    .tree-domain { font-size: 19px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tree-desc { margin-top: 4px; font-size: 14.5px; color: var(--ink-3); line-height: 1.4; }
+    .tree-badge { font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+    .tree-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 9px; flex: 0 0 28px;
+      font-size: 15px; font-weight: 900; color: #ffffff;
+    }
+    .tree-node-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+    .tree-open-btn {
+      display: inline-flex; align-items: center; gap: 2px;
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      border-radius: 999px; padding: 5px 11px; min-height: 32px;
+      font-size: 12.5px; font-weight: 800; text-decoration: none; white-space: nowrap;
+      cursor: pointer;
+    }
+    .tree-open-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .node-toggle-btn {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      border-radius: 999px; padding: 5px 11px; min-height: 32px;
+      font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .node-toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .tree-sub {
+      list-style: none; margin: 2px 0 0 10px; padding: 0 0 0 12px;
+      border-left: 1.5px dashed var(--line-strong);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .tree-sub[hidden] { display: none !important; }
+    .tree-sub li { position: relative; }
+    .tree-sub li::before { content: ""; position: absolute; left: -12px; top: 24px; width: 10px; height: 1.5px; background: var(--line-strong); }
+    .tree-leaf {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 12px 14px; min-height: 50px; border-radius: 11px;
+      background: var(--surface); border: 1px solid var(--line);
+      color: inherit; text-decoration: none;
+    }
+    .tree-leaf:hover { box-shadow: var(--shadow-hover); }
+    .tree-leaf-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .tree-leaf-text .leaf-title { font-size: 16.5px; font-weight: 800; color: var(--ink); }
+    .tree-leaf-text .meta { color: var(--ink-3); font-weight: 500; font-size: 13.5px; }
+    .tree-leaf .arrow { color: var(--ink-3); font-size: 15px; font-weight: 800; flex: none; padding-left: 4px; }
+    .tree-leaf:hover .arrow { color: var(--accent); }
+
+    .tree-group.g-wonil .tree-node { border: 2px solid #3b82f6; }
+    .tree-group.g-wonil .tree-num { background: #3b82f6; }
+    .tree-group.g-wonil .tree-badge { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
+    .tree-group.g-wonil .tree-sub { border-left-color: rgba(59, 130, 246, 0.45); }
+    .tree-group.g-wonil .tree-leaf { border-color: rgba(59, 130, 246, 0.35); }
+    html.dark-mode .tree-group.g-wonil .tree-node { border-color: #60a5fa; }
+    html.dark-mode .tree-group.g-wonil .tree-num { background: #60a5fa; color: #0b1120; }
+    html.dark-mode .tree-group.g-wonil .tree-badge { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+    html.dark-mode .tree-group.g-wonil .tree-sub { border-left-color: rgba(96, 165, 250, 0.5); }
+    html.dark-mode .tree-group.g-wonil .tree-leaf { border-color: rgba(96, 165, 250, 0.4); }
+
+    .tree-group.g-booster .tree-node { border: 2px solid #a3e635; }
+    .tree-group.g-booster .tree-num { background: #C6FF00; color: #111827; }
+    .tree-group.g-booster .tree-badge { background: rgba(198, 255, 0, 0.22); color: #4d7c0f; }
+    .tree-group.g-booster .tree-sub { border-left-color: rgba(163, 230, 53, 0.55); }
+    .tree-group.g-booster .tree-leaf { border-color: rgba(163, 230, 53, 0.45); }
+    html.dark-mode .tree-group.g-booster .tree-node { border-color: #C6FF00; }
+    html.dark-mode .tree-group.g-booster .tree-badge { background: rgba(198, 255, 0, 0.14); color: #C6FF00; }
+    html.dark-mode .tree-group.g-booster .tree-sub { border-left-color: rgba(198, 255, 0, 0.5); }
+    html.dark-mode .tree-group.g-booster .tree-leaf { border-color: rgba(198, 255, 0, 0.4); }
+
+    .tree-group.g-space .tree-node { border: 2px solid #d97706; }
+    .tree-group.g-space .tree-num { background: #d97706; }
+    .tree-group.g-space .tree-badge { background: rgba(217, 119, 6, 0.16); color: #b45309; }
+    .tree-group.g-space .tree-sub { border-left-color: rgba(217, 119, 6, 0.45); }
+    .tree-group.g-space .tree-leaf { border-color: rgba(217, 119, 6, 0.35); }
+    html.dark-mode .tree-group.g-space .tree-badge { background: rgba(251, 191, 36, 0.16); color: #fbbf24; }
+    html.dark-mode .tree-group.g-space .tree-sub { border-left-color: rgba(251, 191, 36, 0.45); }
+    html.dark-mode .tree-group.g-space .tree-leaf { border-color: rgba(251, 191, 36, 0.35); }
+
+    .tree-group.g-redma .tree-node { border: 2px solid #e11d48; }
+    .tree-group.g-redma .tree-num { background: #e11d48; }
+    .tree-group.g-redma .tree-badge { background: rgba(225, 29, 72, 0.15); color: #e11d48; }
+    .tree-group.g-redma .tree-sub { border-left-color: rgba(225, 29, 72, 0.45); }
+    .tree-group.g-redma .tree-leaf { border-color: rgba(225, 29, 72, 0.35); }
+    html.dark-mode .tree-group.g-redma .tree-badge { background: rgba(225, 29, 72, 0.22); color: #fb7185; }
+    html.dark-mode .tree-group.g-redma .tree-sub { border-left-color: rgba(251, 113, 133, 0.5); }
+    html.dark-mode .tree-group.g-redma .tree-leaf { border-color: rgba(251, 113, 133, 0.4); }
+
+    /* ── 🔗 URL 생성하기 (실시간 주소 검증기) ──────────────────────────── */
+    .url-card { display: flex; flex-direction: column; gap: 10px; }
+    .url-card .sec-head { margin-bottom: 2px; }
+    .url-label { font-size: 13.5px; font-weight: 800; color: var(--ink-2); }
+    .url-input-row { display: flex; gap: 8px; }
+    .url-input {
+      flex: 1 1 auto; min-width: 0; padding: 12px 14px;
+      border-radius: 12px; border: 1.5px solid var(--line-strong);
+      background: var(--surface-2); color: var(--ink);
+      font-size: 15px; font-family: inherit; outline: none;
+    }
+    .url-input::placeholder { color: var(--ink-3); opacity: 0.85; }
+    .url-input:focus { border-color: var(--accent); background: var(--surface); }
+    .url-examples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-3); font-weight: 700; }
+    .ex-btn {
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+      border-radius: 999px; padding: 5px 10px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .ex-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .url-result {
+      padding: 12px 14px; border-radius: 12px;
+      border: 1.5px solid var(--line-strong); background: var(--surface-2);
+      color: var(--ink-2); font-size: 14px; line-height: 1.65; word-break: break-word;
+    }
+    .url-result b { color: var(--ink); }
+    .url-result code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+      background: var(--code-bg); padding: 1px 5px; border-radius: 5px;
+    }
+    .url-result.is-error { border-color: #ef4444; background: rgba(239, 68, 68, 0.08); }
+    html.dark-mode .url-result.is-error { background: rgba(127, 29, 29, 0.28); }
+    .url-result.is-warn { border-color: #f59e0b; background: rgba(245, 158, 11, 0.10); }
+    html.dark-mode .url-result.is-warn { background: rgba(120, 53, 15, 0.28); }
+    .url-result.is-ok { border-color: #10b981; background: rgba(16, 185, 129, 0.10); }
+    html.dark-mode .url-result.is-ok { background: rgba(6, 78, 59, 0.32); }
+    .url-action-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .url-copy-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent);
+      border-radius: 10px; padding: 8px 13px; font-size: 13.5px; font-weight: 800;
+      cursor: pointer; font-family: inherit;
+    }
+    .url-copy-btn:hover { background: var(--accent); color: #ffffff; }
+    .url-copy-btn[hidden] { display: none !important; }
+    .url-action-hint { font-size: 13px; color: var(--ink-3); line-height: 1.5; }
+
+    .pickle-note { margin: 0 4px; text-align: center; font-size: 13.5px; color: var(--ink-3); line-height: 1.65; }
+    .pickle-note b { color: var(--ink-2); font-weight: 800; }
+
+    .site-footer {
+      border-top: 1px solid var(--line); padding: 22px 16px 40px;
+      text-align: center; font-size: 13px; color: var(--ink-3); line-height: 1.8;
+    }
+    .site-footer .foot-links a { color: var(--accent); font-weight: 700; text-decoration: none; margin: 0 5px; }
+    .site-footer .foot-links a:hover { text-decoration: underline; }
+
+    /* ── 토스트 ─────────────────────────────────────────────────────────── */
+    #toastBox {
+      position: fixed;
+      bottom: calc(84px + env(safe-area-inset-bottom));
+      right: 24px;
+      background: #0f172a;
+      color: #ffffff;
+      border-left: 4px solid #3b82f6;
+      padding: 14px 20px;
+      border-radius: 10px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+      font-size: 14.5px;
+      font-weight: 600;
+      z-index: 10000;
+      display: none;
+      max-width: min(440px, calc(100vw - 32px));
+    }
+    #toastBox.show { display: block; animation: fadeSlide 0.2s ease; }
+
+    /* =====================================================================
+       3. 내 도구 박스 (로그인 후 포털 전용 · 기본 닫힘 · 🧰 도구 열기 알약)
+       ===================================================================== */
+    #tbRoot[hidden] { display: none !important; }
+    #tbOpenPill {
+      display: inline-flex; position: fixed;
+      right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 9985;
+      align-items: center; gap: 5px; padding: 8px 14px; border-radius: 999px;
+      background: #FEF9C3; color: #0F172A; border: 2px solid #FACC15;
+      font-size: 13px; font-weight: 800; font-family: inherit;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); cursor: pointer; white-space: nowrap;
+    }
+    #tbOpenPill[hidden] { display: none !important; }
+    #tbFloatingBox {
+      position: fixed; right: 10px; left: 10px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 9985;
+      max-width: 860px; margin: 0 auto;
+      display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px;
+      padding: 7px 10px; border-radius: 12px;
+      background: #FEF9C3; border: 2px solid #FACC15;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32); backdrop-filter: blur(8px);
+      font-family: inherit;
+      cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    #tbFloatingBox.open { display: flex; }
+    #tbFloatingBox.tb-dragging { cursor: grabbing; }
+    #tbFloatingBox .tb-tool, #tbFloatingBox .tb-hide-btn { cursor: pointer; }
+    .tb-grip { display: inline-block; font-size: 15px; line-height: 1; color: #854D0E; letter-spacing: -0.1em; margin-right: -1px; }
+    .tb-box-title {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 13.5px; font-weight: 800; color: #0F172A; white-space: nowrap;
+      padding: 4px 6px; margin: -4px 0; border-radius: 8px;
+      letter-spacing: -0.02em;
+      cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    .tb-box-title:hover { background: rgba(202, 138, 4, 0.14); }
+    #tbFloatingBox.tb-dragging .tb-box-title { cursor: grabbing; }
+    #tbFloatingBox.tb-dragging { box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42); }
+    #tbFloatingBox.tb-dragged { right: auto; bottom: auto; margin: 0; max-width: none; }
+    .tb-box-title .tb-hide-btn { cursor: pointer; }
+    .tb-hide-btn {
+      margin-left: 4px; border: 1px solid #CA8A04; background: #FEF08A; color: #0F172A;
+      border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 800; cursor: pointer; font-family: inherit;
+    }
+    .tb-btn-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .tb-tool {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 5px 8px; border-radius: 8px;
+      background: #1E293B; color: #F8FAFC; border: 1.5px solid #94A3B8;
+      font-size: 11.5px; font-weight: 800; font-family: inherit; cursor: pointer; white-space: nowrap;
+    }
+    .tb-tool-blue { color: #60A5FA; border-color: #60A5FA; }
+    .tb-tool-purple { color: #C084FC; border-color: #C084FC; }
+    .tb-tool-red { color: #F87171; border-color: #F87171; }
+    .tb-tool-amber { color: #FBBF24; border-color: #FBBF24; }
+
+    .tb-modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.56);
+      display: none; align-items: center; justify-content: center;
+      z-index: 9990; padding: 8px;
+    }
+    .tb-modal-backdrop.open { display: flex; }
+    .tb-modal-card {
+      width: 100%; max-width: 96vw; background: #111827; color: #F8FAFC;
+      border: 1px solid #334155; border-radius: 16px; padding: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      font-family: inherit;
+    }
+    .tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .tb-title { font-size: 15px; font-weight: 800; }
+    .tb-btn {
+      border: 1px solid #475569; background: #1E293B; color: #F8FAFC;
+      font-family: inherit; font-size: 12px; font-weight: 700;
+      padding: 6px 10px; border-radius: 8px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px; text-decoration: none; white-space: nowrap;
+    }
+    .tb-btn-primary { background: #0D9488; border-color: #0D9488; color: #fff; }
+    .tb-btn-amber { background: #D97706; border-color: #D97706; color: #fff; }
+    .tb-btn-teal { background: #111827; color: #00E5C3; border-color: #00E5C3; }
+    .tb-btn-purple { background: #111827; color: #C084FC; border-color: #C084FC; }
+    .tb-penbar {
+      display: none; align-items: center; justify-content: space-between;
+      gap: 6px; margin-bottom: 8px; padding: 6px 10px; border-radius: 10px;
+      background: #1E293B; border: 1px solid #334155; flex-wrap: wrap;
+    }
+    .tb-penbar.open { display: flex; }
+    .tb-strip { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .tb-color-btn { border-width: 1.5px; font-weight: 800; }
+    .tb-cap-stage {
+      position: relative; flex: 1 1 auto; max-height: 76vh; overflow: auto;
+      border-radius: 12px; border: 1px solid #334155; background: #0F172A; margin-bottom: 10px;
+    }
+    .tb-cap-img { width: 100%; display: block; }
+    .tb-cap-canvas { display: none; width: 100%; touch-action: none; cursor: crosshair; }
+    .tb-modal-foot { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
+    .tb-undo-btn { border-color: #FACC15; color: #FEF08A; }
+    .tb-spacer { margin-right: auto; }
+    .tb-rec-stage {
+      position: relative; max-height: 74vh; overflow: hidden; border-radius: 12px;
+      border: 1px solid #334155; background: #000; margin-bottom: 8px;
+    }
+    .tb-rec-video { width: 100%; height: 68vh; object-fit: contain; display: block; }
+    .tb-rec-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; touch-action: none; cursor: crosshair; }
+    #tbLiveDrawCanvas { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9980; pointer-events: none; touch-action: none; cursor: crosshair; }
+    .tb-url-input-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tb-url-input {
+      flex: 1; min-width: 0; padding: 11px 12px; border-radius: 10px;
+      border: 1.5px solid #475569; background: #0F172A; color: #F8FAFC;
+      font-size: 14px; font-family: inherit; outline: none;
+    }
+    .tb-url-input:focus { border-color: #60A5FA; }
+    .tb-url-examples { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+    .tb-url-examples .tb-btn { font-size: 11.5px; padding: 4px 8px; }
+    .tb-url-result {
+      padding: 12px 13px; border-radius: 10px; border: 1px solid #334155;
+      background: #0F172A; font-size: 13.5px; line-height: 1.55; color: #E2E8F0; margin-bottom: 12px;
+      word-break: break-word;
+    }
+    .tb-url-result code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; background: rgba(148,163,184,0.18); padding: 1px 4px; border-radius: 4px; }
+    .tb-url-result.is-error { border-color: #EF4444; background: rgba(127, 29, 29, 0.28); }
+    .tb-url-result.is-warn { border-color: #F59E0B; background: rgba(120, 53, 15, 0.28); }
+    .tb-url-result.is-ok { border-color: #10B981; background: rgba(6, 78, 59, 0.32); }
+    .tb-url-help { margin: 0 0 10px; font-size: 13px; color: #CBD5E1; line-height: 1.5; }
+
+    /* =====================================================================
+       반응형
+       ===================================================================== */
+    @media (max-width: 1023.98px) {
+      .gate { grid-template-columns: 1fr; }
+      .gate-left { padding: 56px 22px 24px; justify-content: flex-start; }
+      .gate-left .gl-headline, .gate-left .gl-foot, .auth-watermark { display: none; }
+      .gate-right { padding: 28px 20px 44px; align-items: flex-start; }
+      .gate-box { max-width: 460px; }
+    }
+    @media (max-width: 640px) {
+      .hd-inner { padding: 10px 14px 8px; gap: 8px; }
+      .hd-brand { gap: 9px; }
+      .hd-brand img { width: 36px; height: 36px; border-radius: 10px; flex-basis: 36px; }
+      .hd-title { font-size: 19px; }
+      .hd-brand .wonil-slogan-en, .hd-brand .wonil-slogan-kr { font-size: 10.5px; }
+      .hd-actions { width: 100%; gap: 6px; }
+      .user-chip { font-size: 12px; padding: 5px 10px; }
+      .hd-btn, .theme-toggle-btn { font-size: 12.5px; padding: 6px 10px; }
+      .wrap { padding: 16px 12px 28px; gap: 14px; }
+      .hero-card { padding: 16px; gap: 14px; border-radius: 18px; }
+      .hero-logo { width: 54px; height: 54px; border-radius: 14px; flex-basis: 54px; }
+      .hero-copy h1 { font-size: 26px; }
+      .hero-sub { font-size: 13.5px; }
+      .hero-desc { font-size: 13.5px; }
+      .card { padding: 16px 14px 16px; border-radius: 18px; }
+      .sec-head h2 { font-size: 17px; }
+      .sec-sub { font-size: 12.5px; }
+      .tree-root { font-size: 17px; padding: 12px 14px; }
+      .tree-branch { margin-left: 8px; padding-left: 10px; }
+      .tree-node { padding: 10px 10px; gap: 8px; }
+      .tree-domain { font-size: 16.5px; gap: 6px; }
+      .tree-desc { font-size: 13px; }
+      .tree-badge { font-size: 11.5px; padding: 2px 7px; }
+      .tree-node-actions { gap: 5px; }
+      .tree-open-btn, .node-toggle-btn { padding: 4px 8px; min-height: 30px; font-size: 11.5px; }
+      .tree-sub { margin-left: 8px; padding-left: 10px; }
+      .tree-leaf { padding: 10px 12px; }
+      .tree-leaf-text .leaf-title { font-size: 15.5px; }
+      .tree-leaf-text .meta { font-size: 12.5px; }
+      .url-input { font-size: 14px; padding: 11px 12px; }
+      .url-result { font-size: 13.5px; padding: 11px 12px; }
+      #toastBox { right: 12px; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: none; font-size: 13.5px; padding: 12px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- 1. 로그인 게이트 (#loginGate) — wonilpro.com Supabase Auth 재사용       -->
+  <!-- ===================================================================== -->
+  <div id="loginGate" class="gate fade-in">
+    <div id="adieu-2026-badge-gate" class="adieu-2026-badge adieu-2026-gate" role="img" aria-label="아듀 2026">
+      <span class="adieu-2026-sr">아듀 2026</span>
+      <img src="../assets/adieu-2026-sunset-banner.webp" alt="아듀 2026 — 저무는 노을" width="1213" height="274" draggable="false">
+    </div>
+
+    <!-- 좌측: 다크 네이비 랜딩 패널 -->
+    <aside class="gate-left auth-navy-panel">
+      <div class="auth-watermark" aria-hidden="true">
+        <svg width="260" height="220" viewBox="0 0 100 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 18 Q22 16 27 4 H41 V52 L73 4 H89 V80 H73 V33 L41 80 H27 V28 H12 V18 Z" fill="#60A5FA" />
+        </svg>
+        <span style="font-size:54px;font-weight:800;letter-spacing:0.26em;color:#60A5FA;margin-top:12px;padding-left:0.2em;line-height:1;">WONIL</span>
+      </div>
+
+      <div class="gl-brand" role="button" tabindex="0" onclick="reloadPage()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();reloadPage();}" title="새로고침" aria-label="WONIL GROUP — 새로고침">
+        <img src="../assets/icon-512.png" alt="WONIL GROUP 로고" draggable="false" />
+        <div style="min-width:0;">
+          <div class="gl-title">WONIL GROUP</div>
+          <div class="wonil-slogan" aria-label="Everyday Day One · 매일 새로운 첫날처럼">
+            <span class="wonil-slogan-en">Everyday Day One</span>
+            <span class="wonil-slogan-sep" aria-hidden="true"></span>
+            <span class="wonil-slogan-kr">매일 새로운 첫날처럼</span>
+          </div>
+          <div class="gl-sub">WONIL GROUP Portal · 그룹 도메인 통합 관문</div>
+        </div>
+      </div>
+
+      <div class="gl-headline">
+        <div class="gl-chip"><span class="gl-chip-dot"></span><span>승인된 관계자 전용 보안 포털</span></div>
+        <h1>원일 그룹의 모든 도메인을<br />한 곳에서 여는 통합 관문</h1>
+        <p>원일 프로젝트 · 부스터온 · 원일 공간 · 레드마 AI — 그룹의 4대 도메인과 9개 하위 사이트를 한 화면에서 확인하고 바로 이동합니다.</p>
+        <div class="gl-cards">
+          <div class="gl-card"><span class="gl-card-ico" aria-hidden="true">🌐</span><span>4대 도메인 · 하위 9개 사이트 트리</span></div>
+          <div class="gl-card"><span class="gl-card-ico" aria-hidden="true">🔗</span><span>주소 형식 · 도메인 소유 여부 실시간 검증</span></div>
+          <div class="gl-card"><span class="gl-card-ico" aria-hidden="true">🔐</span><span>wonilpro.com 발급 아이디 하나로 로그인</span></div>
+        </div>
+      </div>
+
+      <div class="gl-foot">
+        <span>© 2026 WONIL GROUP. 승인된 관계자 전용.</span>
+        <b>보안 세션 보호 중</b>
+      </div>
+    </aside>
+
+    <!-- 우측: 로그인 패널 -->
+    <section class="gate-right">
+      <div class="gate-theme-wrap">
+        <button type="button" onclick="toggleTheme()" class="theme-toggle-btn" aria-label="다크/라이트 모드 전환" aria-pressed="false"><span class="theme-toggle-label">🌙 다크</span></button>
+      </div>
+      <div class="gate-box">
+        <div style="margin-bottom:26px;">
+          <span class="gate-eyebrow">보안 인증</span>
+          <h2>WONIL GROUP 포털 접속</h2>
+          <p class="gate-sub">wonilpro.com에서 발급받은 아이디와 비밀번호로 로그인해 주세요.</p>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLoginSubmit(event)" novalidate>
+          <div class="fld">
+            <label for="loginId" class="fld-label">아이디</label>
+            <input id="loginId" class="fld-input" type="text" required autocomplete="username" placeholder="발급받은 아이디를 입력하세요" />
+          </div>
+          <div class="fld">
+            <label for="loginPassword" class="fld-label">비밀번호</label>
+            <div class="pw-wrap">
+              <input id="loginPassword" class="fld-input" type="password" required autocomplete="current-password" placeholder="비밀번호를 입력하세요" />
+              <button type="button" class="pw-eye" onclick="togglePassword('loginPassword', this)">보기</button>
+            </div>
+          </div>
+          <div id="loginError" class="login-error" role="alert"></div>
+          <button id="loginSubmitBtn" type="submit" class="login-submit">로그인</button>
+        </form>
+
+        <p class="gate-help">
+          계정은 WONIL PROJECT 관리자가 발급합니다. 로그인 정보가 기억나지 않으면 담당 관리자에게 문의해 주세요.
+        </p>
+        <a class="gate-home" href="https://wonilpro.com/">← 원일 프로젝트 (wonilpro.com) 홈으로</a>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. 로그인 후 포털 (#mainPortal)                                        -->
+  <!-- ===================================================================== -->
+  <div id="mainPortal" class="hidden fade-in">
+    <header class="site-header">
+      <div class="hd-inner">
+        <button type="button" class="hd-brand" onclick="reloadPage()" title="새로고침" aria-label="WONIL GROUP — 새로고침">
+          <img src="../assets/icon-512.png" alt="WONIL GROUP 로고" draggable="false" />
+          <span style="min-width:0;">
+            <span class="hd-title" style="display:block;">WONIL GROUP</span>
+            <span class="wonil-slogan" aria-label="Everyday Day One · 매일 새로운 첫날처럼">
+              <span class="wonil-slogan-en">Everyday Day One</span>
+              <span class="wonil-slogan-sep" aria-hidden="true"></span>
+              <span class="wonil-slogan-kr">매일 새로운 첫날처럼</span>
+            </span>
+          </span>
+        </button>
+
+        <div class="hd-actions">
+          <span class="user-chip" title="로그인한 계정"><span class="dot" aria-hidden="true"></span><span id="userName">—</span>님</span>
+          <a class="hd-btn hd-home" id="homeLink" href="https://wonilpro.com/" title="원일 프로젝트 홈으로"><span class="arr" aria-hidden="true">←</span> 원일 프로젝트</a>
+          <button type="button" onclick="toggleTheme()" class="theme-toggle-btn" aria-label="다크/라이트 모드 전환" aria-pressed="false"><span class="theme-toggle-label">🌙 다크</span></button>
+          <button type="button" class="hd-btn" onclick="logoutToGate()">로그아웃</button>
+        </div>
+      </div>
+      <!-- 🌇 연말 배지: 아듀 2026 -->
+      <div id="adieu-2026-badge-portal" class="adieu-2026-badge" role="img" aria-label="아듀 2026">
+        <span class="adieu-2026-sr">아듀 2026</span>
+        <img src="../assets/adieu-2026-sunset-banner.webp" alt="아듀 2026 — 저무는 노을" width="1213" height="274" draggable="false">
+      </div>
+    </header>
+
+    <main class="wrap" id="portalMain">
+      <!-- Hero -->
+      <section class="hero-card" aria-label="WONIL GROUP 소개">
+        <img class="hero-logo" src="../assets/icon-512.png" alt="WONIL GROUP 공식 로고" draggable="false" />
+        <div class="hero-copy">
+          <h1>WONIL GROUP</h1>
+          <div class="hero-sub" aria-label="Everyday Day One · 매일 새로운 첫날처럼">Everyday Day One · 매일 새로운 첫날처럼</div>
+          <p class="hero-desc">원일 그룹의 4대 도메인과 9개 하위 사이트를 한 곳에서 확인하고 바로 이동하는 통합 포털입니다.</p>
+        </div>
+      </section>
+
+      <!-- 도메인 · 사이트 트리 구조 -->
+      <section class="card tree-card" id="treeCard" aria-labelledby="treeTitle">
+        <div class="sec-head">
+          <div class="sec-head-left">
+            <h2 id="treeTitle">도메인 · 사이트 트리 구조</h2>
+            <span class="sec-sub">4개 도메인 · 하위 9개</span>
+          </div>
+          <button type="button" class="pill-btn" id="treeToggle" aria-expanded="true" onclick="toggleAllGroups()">전체 접기 ▴</button>
+        </div>
+
+        <div class="tree-body" id="treeBody">
+          <div class="tree-root">
+            <img src="../assets/icon-512.png" alt="" draggable="false" />
+            <span>WONIL GROUP</span>
+          </div>
+          <ul class="tree-branch">
+            <!-- 1. 원일 프로젝트 -->
+            <li class="tree-group g-wonil">
+              <div class="tree-node" role="button" tabindex="0" data-group-toggle="wonil" aria-expanded="true">
+                <div class="tree-node-main">
+                  <div class="tree-domain"><span class="tree-num">1</span> 원일 프로젝트 <span class="tree-badge">비공개 포털</span></div>
+                  <div class="tree-desc">wonilpro.com · 투자 검토 · 자료실 · 채팅 · 영상회의</div>
+                </div>
+                <div class="tree-node-actions">
+                  <a class="tree-open-btn" href="https://wonilpro.com/" target="_blank" rel="noopener noreferrer" title="wonilpro.com 새 탭에서 열기">열기 ↗</a>
+                  <button type="button" class="node-toggle-btn" data-group-btn="wonil" aria-expanded="true">접기 ▴</button>
+                </div>
+              </div>
+              <ul class="tree-sub" data-group-sub="wonil">
+                <li>
+                  <a class="tree-leaf" href="https://wonilpro.com/larissa/" target="_blank" rel="noopener noreferrer">
+                    <span class="tree-leaf-text">
+                      <span class="leaf-title">라리사 사업 계획안</span>
+                      <span class="meta">wonilpro.com/larissa/</span>
+                    </span>
+                    <span class="arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="tree-leaf" href="https://wonilpro.com/" target="_blank" rel="noopener noreferrer">
+                    <span class="tree-leaf-text">
+                      <span class="leaf-title">관리자 · 계정 발급</span>
+                      <span class="meta">wonilpro.com · 관리자 로그인 후</span>
+                    </span>
+                    <span class="arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+
+            <!-- 2. 부스터온 -->
+            <li class="tree-group g-booster">
+              <div class="tree-node" role="button" tabindex="0" data-group-toggle="booster" aria-expanded="true">
+                <div class="tree-node-main">
+                  <div class="tree-domain"><span class="tree-num">2</span> 부스터온 <span class="tree-badge">브랜드</span></div>
+                  <div class="tree-desc">boosteron.kr · 뉴트리션 카페 공식 사이트 (관리자 포함)</div>
+                </div>
+                <div class="tree-node-actions">
+                  <a class="tree-open-btn" href="https://boosteron.kr/" target="_blank" rel="noopener noreferrer" title="boosteron.kr 새 탭에서 열기">열기 ↗</a>
+                  <button type="button" class="node-toggle-btn" data-group-btn="booster" aria-expanded="true">접기 ▴</button>
+                </div>
+              </div>
+              <ul class="tree-sub" data-group-sub="booster">
+                <li>
+                  <a class="tree-leaf" href="https://boosteron.kr/erp/" target="_blank" rel="noopener noreferrer">
+                    <span class="tree-leaf-text">
+                      <span class="leaf-title">원일 ERP</span>
+                      <span class="meta">boosteron.kr/erp/ · 원일 랩 · 배합 · 원가 · 장부 · 프로젝트</span>
+                    </span>
+                    <span class="arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+
+            <!-- 3. 원일 공간 -->
+            <li class="tree-group g-space">
+              <div class="tree-node" role="button" tabindex="0" data-group-toggle="space" aria-expanded="true">
+                <div class="tree-node-main">
+                  <div class="tree-domain"><span class="tree-num">3</span> 원일 공간 <span class="tree-badge">인테리어</span></div>
+                  <div class="tree-desc">wonilspace.com · B2B 오피스·상업 공간 설계·시공</div>
+                </div>
+                <div class="tree-node-actions">
+                  <a class="tree-open-btn" href="https://wonilspace.com/" target="_blank" rel="noopener noreferrer" title="wonilspace.com 새 탭에서 열기">열기 ↗</a>
+                  <button type="button" class="node-toggle-btn" data-group-btn="space" aria-expanded="true">접기 ▴</button>
+                </div>
+              </div>
+              <ul class="tree-sub" data-group-sub="space">
+                <li>
+                  <a class="tree-leaf" href="https://wonilspace.com/" target="_blank" rel="noopener noreferrer">
+                    <span class="tree-leaf-text">
+                      <span class="leaf-title">원일 공간 홈페이지</span>
+                      <span class="meta">wonilspace.com · 단일 페이지 · 8섹션 구성</span>
+                    </span>
+                    <span class="arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+
+            <!-- 4. 레드마 AI -->
+            <li class="tree-group g-redma">
+              <div class="tree-node" role="button" tabindex="0" data-group-toggle="redma" aria-expanded="true">
+                <div class="tree-node-main">
+                  <div class="tree-domain"><span class="tree-num">4</span> 레드마 AI <span class="tree-badge">서비스</span></div>
+                  <div class="tree-desc">redmaai.com · 레이스픽 · 퀀트매니저 · 예상지 · 레드마 라운지</div>
+                </div>
+                <div class="tree-node-actions">
+                  <a class="tree-open-btn" href="https://redmaai.com/" target="_blank" rel="noopener noreferrer" title="redmaai.com 새 탭에서 열기">열기 ↗</a>
+                  <button type="button" class="node-toggle-btn" data-group-btn="redma" aria-expanded="true">접기 ▴</button>
+                </div>
+              </div>
+              <ul class="tree-sub" data-group-sub="redma">
+                <li>
+                  <a class="tree-leaf" href="https://redmaai.com/#live" target="_blank" rel="noopener noreferrer">
+                    <span class="tree-leaf-text">
+                      <span class="leaf-title">레드마 예상지</span>
+                      <span class="meta">redmaai.com/#live · 무료 신문형 · 좌우 책장 넘김</span>
+                    </span>
+                    <span class="arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="tree-leaf" href="https://redmaai.com/#japan" target="_blank" rel="noopener noreferrer">
+                    <span class="tree-leaf-text">
+                      <span class="leaf-title">일경 AI</span>
+                      <span class="meta">redmaai.com/#japan · 일본 경마 12개 구장</span>
+                    </span>
+                    <span class="arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="tree-leaf" href="https://redmaai.com/#quant" target="_blank" rel="noopener noreferrer">
+                    <span class="tree-leaf-text">
+                      <span class="leaf-title">퀀트매니저</span>
+                      <span class="meta">redmaai.com/#quant · 순위표 · 4경주 구독</span>
+                    </span>
+                    <span class="arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="tree-leaf" href="https://redmaai.com/#ranking" target="_blank" rel="noopener noreferrer">
+                    <span class="tree-leaf-text">
+                      <span class="leaf-title">분석 랭킹</span>
+                      <span class="meta">redmaai.com/#ranking · 복승 · 쌍승 실시간 집계</span>
+                    </span>
+                    <span class="arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="tree-leaf" href="https://redmaai.com/#talk" target="_blank" rel="noopener noreferrer">
+                    <span class="tree-leaf-text">
+                      <span class="leaf-title">레드마 라운지</span>
+                      <span class="meta">redmaai.com/#talk · 실시간 커뮤니티 · 신고 관리</span>
+                    </span>
+                    <span class="arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 🔗 URL 생성하기 (실시간 URL 검증기) -->
+      <section class="card url-card" id="urlCard" aria-labelledby="urlCardTitle">
+        <div class="sec-head">
+          <div class="sec-head-left">
+            <h2 id="urlCardTitle">🔗 URL 생성하기</h2>
+            <span class="sec-sub">입력하면 바로 만들 수 있는지, 안 되면 왜 안 되는지 알려 드려요</span>
+          </div>
+        </div>
+        <label class="url-label" for="urlInput">만들고 싶은 주소</label>
+        <div class="url-input-row">
+          <input id="urlInput" class="url-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="예: wonilpro.com/no1 또는 enterpath1.github.io/no1" aria-describedby="urlResult" />
+        </div>
+        <div class="url-examples">
+          <span>예시</span>
+          <button type="button" class="ex-btn" data-example-target="urlInput" data-example="wonilpro.com/no1">wonilpro.com/no1</button>
+          <button type="button" class="ex-btn" data-example-target="urlInput" data-example="enterpath1.github.io/no1">enterpath1.github.io/no1</button>
+          <button type="button" class="ex-btn" data-example-target="urlInput" data-example="boosteron.kr/no1">boosteron.kr/no1</button>
+        </div>
+        <div id="urlResult" class="url-result is-neutral" aria-live="polite">위 입력창에 원하시는 주소를 입력하면 가능 여부와 이유를 바로 보여 드립니다.</div>
+        <div class="url-action-row">
+          <button type="button" id="urlCopyBtn" class="url-copy-btn" data-url-copy="urlInput" hidden>📋 요청 내용 복사</button>
+          <span id="urlActionHint" class="url-action-hint">복사한 요청 내용을 Pickle 앱에서 부스터에게 보내 주세요.</span>
+        </div>
+      </section>
+
+      <p class="pickle-note">💬 부스터와의 실시간 대화는 <b>Pickle 앱</b> 안에서 이어집니다. 이 포털은 그룹의 각 사이트로 바로 이동하는 관문입니다.</p>
+    </main>
+
+    <footer class="site-footer">
+      <div>© 2026 WONIL GROUP · 승인된 관계자 전용</div>
+      <div class="foot-links">
+        <a href="https://wonilpro.com/" target="_blank" rel="noopener noreferrer">원일 프로젝트</a>·
+        <a href="https://boosteron.kr/" target="_blank" rel="noopener noreferrer">부스터온</a>·
+        <a href="https://wonilspace.com/" target="_blank" rel="noopener noreferrer">원일 공간</a>·
+        <a href="https://redmaai.com/" target="_blank" rel="noopener noreferrer">레드마 AI</a>
+      </div>
+    </footer>
+
+    <!-- ================================================================= -->
+    <!-- 3. 내 도구 박스 (🔥 소유자 이메일로 로그인했을 때만 표시 · 기본 닫힘)  -->
+    <!--    enterpath1@gmail.com · enterpath@boosteron.kr · enterpath@wonilpro.com -->
+    <!-- ================================================================= -->
+    <div id="tbRoot" hidden>
+    <button type="button" id="tbOpenPill" onclick="tbToggleBox()" aria-label="내 도구 박스 열기">🧰 도구 열기</button>
+
+    <div id="tbFloatingBox" role="toolbar" aria-label="내 도구 박스">
+      <span class="tb-box-title" id="tbDragHandle" title="노란 막대를 잡고 끌어서 원하는 위치로 옮기기">
+        <span class="tb-grip" aria-hidden="true">⠿</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink:0;">
+          <path d="M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6" stroke="#FDE047" stroke-width="2" stroke-linecap="round"/>
+          <rect x="3" y="6" width="18" height="14" rx="3" fill="#0D9488" stroke="#FDE047" stroke-width="1.8"/>
+          <path d="M3 11.5h18" stroke="#FDE047" stroke-width="1.8"/>
+          <rect x="10.2" y="10" width="3.6" height="3" rx="0.8" fill="#FDE047"/>
+        </svg>
+        내 도구 박스
+        <button type="button" class="tb-hide-btn" onclick="tbToggleBox()">숨김</button>
+      </span>
+      <div class="tb-btn-row">
+        <button type="button" id="tbLivePenBtn" class="tb-tool tb-tool-amber" onclick="tbToggleLivePen()" style="display:none;">✏️ 펜</button>
+        <button type="button" id="tbLiveUndoBtn" class="tb-tool" onclick="tbUndoLive()" style="display:none;">↩ 되돌리기</button>
+        <button type="button" id="tbUrlGenBtn" class="tb-tool tb-tool-blue" onclick="tbOpenUrlModal()">🔗 URL 생성</button>
+        <button type="button" id="tbIdeaBtn" class="tb-tool tb-tool-purple" onclick="tbOpenIdeaChance()">💡 아이디어 찬스</button>
+        <button type="button" id="tbRecBtn" class="tb-tool tb-tool-red" onclick="tbToggleRecord()">🔴 영상 수정</button>
+        <button type="button" id="tbCapBtn" class="tb-tool tb-tool-amber" onclick="tbCaptureScreen()">📸 화면 캡처</button>
+      </div>
+    </div>
+
+    <canvas id="tbLiveDrawCanvas"></canvas>
+
+    <!-- 화면 캡처 · 아이디어 찬스 펜 모달 -->
+    <div class="tb-modal-backdrop" id="tbCapModal" onclick="if(event.target===this) tbCloseCapModal()">
+      <div class="tb-modal-card" role="dialog" aria-modal="true" aria-label="화면 캡처" style="width:min(94vw, 1280px); max-width:min(94vw, 1280px); max-height:94vh; display:flex; flex-direction:column;">
+        <div class="tb-head">
+          <div class="tb-title" id="tbCapTitle" style="font-size:17px;">📸 화면 캡처 완료</div>
+          <button type="button" class="tb-btn" onclick="tbCloseCapModal()" aria-label="닫기">✕</button>
+        </div>
+        <div class="tb-cap-stage">
+          <img id="tbCapImg" class="tb-cap-img" alt="화면 캡처 미리보기" />
+          <canvas id="tbCapCanvas" class="tb-cap-canvas"></canvas>
+        </div>
+        <div id="tbCapPenBar" class="tb-penbar">
+          <div class="tb-strip">
+            <button type="button" id="tbCapToolFree" class="tb-btn tb-btn-primary" onclick="tbSetCapTool('free')">✏️ 선</button>
+            <button type="button" id="tbCapToolBox" class="tb-btn" onclick="tbSetCapTool('box')">⬜ 박스</button>
+            <button type="button" id="tbCapToolLine" class="tb-btn" onclick="tbSetCapTool('line')">➖ 밑줄</button>
+            <button type="button" class="tb-btn tb-color-btn" onclick="tbSetCapColor('#EF4444')" style="border-color:#EF4444; color:#EF4444;" aria-label="빨강">●</button>
+            <button type="button" class="tb-btn tb-color-btn" onclick="tbSetCapColor('#F59E0B')" style="border-color:#F59E0B; color:#F59E0B;" aria-label="주황">●</button>
+            <button type="button" class="tb-btn tb-color-btn" onclick="tbSetCapColor('#0D9488')" style="border-color:#0D9488; color:#0D9488;" aria-label="청록">●</button>
+          </div>
+          <div class="tb-strip">
+            <button type="button" id="tbCapUndoBarBtn" class="tb-btn" onclick="tbUndoCap()" style="border-color:#94A3B8; color:#F8FAFC;">↩ 되돌리기</button>
+            <button type="button" class="tb-btn" onclick="tbClearCap()">지우기</button>
+          </div>
+        </div>
+        <div class="tb-modal-foot">
+          <button type="button" id="tbCapPenBtn" class="tb-btn" onclick="tbToggleCapPen()">✏️ 펜 사용하기</button>
+          <button type="button" id="tbCapUndoBtn" class="tb-btn tb-undo-btn" onclick="tbUndoCap()" style="display:none;">↩ 되돌리기 (0)</button>
+          <span class="tb-spacer"></span>
+          <button type="button" class="tb-btn" onclick="tbCloseCapModal()">저장하지 않음</button>
+          <button type="button" id="tbCapReqBtn" class="tb-btn tb-btn-teal" onclick="tbCopyCapRequest()">📋 요청 내용 복사</button>
+          <a id="tbCapDlLink" class="tb-btn tb-btn-primary" href="#" download="화면캡처.png" onclick="tbPrepareCapDl()">💾 저장</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 영상 수정(녹화) 모달 -->
+    <div class="tb-modal-backdrop" id="tbRecModal" onclick="if(event.target===this) tbCloseRecModal()">
+      <div class="tb-modal-card" role="dialog" aria-modal="true" aria-label="화면 녹화">
+        <div class="tb-head">
+          <div class="tb-title">🎬 화면 녹화 완료</div>
+          <button type="button" class="tb-btn" onclick="tbCloseRecModal()" aria-label="닫기">✕</button>
+        </div>
+        <div class="tb-rec-stage">
+          <video id="tbRecVideo" class="tb-rec-video" controls playsinline></video>
+          <canvas id="tbRecCanvas" class="tb-rec-canvas"></canvas>
+        </div>
+        <div id="tbRecPenBar" class="tb-penbar">
+          <div class="tb-strip">
+            <button type="button" id="tbRecToolFree" class="tb-btn tb-btn-primary" onclick="tbSetRecTool('free')">✏️ 선</button>
+            <button type="button" id="tbRecToolBox" class="tb-btn" onclick="tbSetRecTool('box')">⬜ 박스</button>
+            <button type="button" id="tbRecToolLine" class="tb-btn" onclick="tbSetRecTool('line')">➖ 밑줄</button>
+            <button type="button" class="tb-btn tb-color-btn" onclick="tbSetRecColor('#EF4444')" style="border-color:#EF4444; color:#EF4444;" aria-label="빨강">●</button>
+            <button type="button" class="tb-btn tb-color-btn" onclick="tbSetRecColor('#F59E0B')" style="border-color:#F59E0B; color:#F59E0B;" aria-label="주황">●</button>
+            <button type="button" class="tb-btn tb-color-btn" onclick="tbSetRecColor('#0D9488')" style="border-color:#0D9488; color:#0D9488;" aria-label="청록">●</button>
+          </div>
+          <div class="tb-strip">
+            <button type="button" id="tbRecUndoBarBtn" class="tb-btn" onclick="tbUndoRec()" style="border-color:#94A3B8; color:#F8FAFC;">↩ 되돌리기</button>
+            <button type="button" class="tb-btn" onclick="tbClearRec()">지우기</button>
+          </div>
+        </div>
+        <div class="tb-modal-foot">
+          <button type="button" id="tbRecPenBtn" class="tb-btn" onclick="tbToggleRecPen()">✏️ 펜 사용하기</button>
+          <button type="button" id="tbRecUndoBtn" class="tb-btn tb-undo-btn" onclick="tbUndoRec()" style="display:none;">↩ 되돌리기 (0)</button>
+          <span class="tb-spacer"></span>
+          <button type="button" class="tb-btn" onclick="tbCloseRecModal()">저장하지 않음</button>
+          <button type="button" id="tbRecReqBtn" class="tb-btn tb-btn-teal" onclick="tbCopyRecRequest()">📋 요청 내용 복사</button>
+          <a id="tbRecDlLink" class="tb-btn tb-btn-primary" href="#" download="화면녹화.webm" onclick="setTimeout(tbCloseRecModal, 300)">💾 저장</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- URL 생성 모달 (같은 실시간 검증기) -->
+    <div class="tb-modal-backdrop" id="tbUrlModal" onclick="if(event.target===this) tbCloseUrlModal()">
+      <div class="tb-modal-card" role="dialog" aria-modal="true" aria-label="URL 생성하기" style="width:min(94vw, 640px); max-width:min(94vw, 640px);">
+        <div class="tb-head">
+          <div class="tb-title" style="font-size:17px;">🔗 URL 생성하기</div>
+          <button type="button" class="tb-btn" onclick="tbCloseUrlModal()" aria-label="닫기">✕</button>
+        </div>
+        <p class="tb-url-help">만들고 싶은 웹 주소를 직접 입력해 보세요. <b>바로 만들 수 있는지</b>와 <b>안 된다면 왜 안 되는지</b> 실시간으로 알려 드립니다.</p>
+        <div class="tb-url-input-row">
+          <input id="tbUrlInput" class="tb-url-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="예: wonilpro.com/no1 또는 enterpath1.github.io/no1" />
+          <button type="button" class="tb-btn" onclick="tbCheckUrl()" style="border-color:#60A5FA; color:#93C5FD; white-space:nowrap;">확인</button>
+        </div>
+        <div class="tb-url-examples">
+          <button type="button" class="tb-btn" data-example-target="tbUrlInput" data-example="wonilpro.com/no1">wonilpro.com/no1</button>
+          <button type="button" class="tb-btn" data-example-target="tbUrlInput" data-example="boosteron.kr/no1">boosteron.kr/no1</button>
+          <button type="button" class="tb-btn" data-example-target="tbUrlInput" data-example="wonilspace.com/no1">wonilspace.com/no1</button>
+          <button type="button" class="tb-btn" data-example-target="tbUrlInput" data-example="redmaai.com/no1">redmaai.com/no1</button>
+          <button type="button" class="tb-btn" data-example-target="tbUrlInput" data-example="enterpath1.github.io/no1">enterpath1.github.io/no1</button>
+        </div>
+        <div id="tbUrlResult" class="tb-url-result" aria-live="polite">위 입력창에 원하시는 주소를 입력하면 가능 여부와 이유를 바로 보여 드립니다.</div>
+        <div class="tb-modal-foot">
+          <button type="button" class="tb-btn" onclick="tbCloseUrlModal()">닫기</button>
+          <button type="button" id="tbUrlCopyBtn" class="tb-btn tb-btn-teal" data-url-copy="tbUrlInput" hidden>📋 요청 내용 복사</button>
+        </div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <div id="toastBox" role="status" aria-live="polite"></div>
+
+  <!-- Supabase JS SDK v2 (wonilpro.com 과 같은 CDN·버전) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>
+    // =========================================================================
+    // [SUPABASE CONFIG] wonilpro.com 공개 클라이언트 설정과 동일
+    //  - anon(publishable) key는 공개되어도 되는 키이며, 실제 접근은 서버(RLS)가 통제합니다.
+    //  - 비밀 키(service key)는 절대 넣지 않습니다. 로그인 전에는 어떤 데이터도 요청하지 않습니다.
+    // =========================================================================
+    const SUPABASE_URL = 'https://xittyrsqdfuafomavxry.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
+    const AUTH_EMAIL_DOMAIN = 'wonilpro.com';
+
+    const sb = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let currentProfile = null;   // { userId, email, role, displayName } — 메모리에만 유지
+    let currentView = 'login';   // login | portal
+
+    // ── 🧰 내 도구 박스 접근 제한: 로그인한 Supabase Auth 이메일이 소유자 것일 때만 ──
+    const TOOLBOX_OWNER_EMAILS = ['enterpath1@gmail.com', 'enterpath@boosteron.kr', 'enterpath@wonilpro.com'];
+    let toolboxAllowed = false;
+    function isToolboxOwnerEmail(email) {
+      const v = String(email || '').trim().toLowerCase();
+      return v !== '' && TOOLBOX_OWNER_EMAILS.indexOf(v) >= 0;
+    }
+    function applyToolboxAccess(userEmail) {
+      toolboxAllowed = isToolboxOwnerEmail(userEmail);
+      const root = document.getElementById('tbRoot');
+      if (root) root.hidden = !toolboxAllowed;
+      document.documentElement.classList.toggle('tb-owner', toolboxAllowed);
+      if (!toolboxAllowed) {
+        ['tbCapModal', 'tbRecModal', 'tbUrlModal'].forEach(id => { const m = document.getElementById(id); if (m) m.classList.remove('open'); });
+        const box = document.getElementById('tbFloatingBox');
+        const pill = document.getElementById('tbOpenPill');
+        if (box) box.classList.remove('open', 'tb-dragging');
+        if (pill) pill.hidden = false;
+      }
+      return toolboxAllowed;
+    }
+
+    function escHtml(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function reloadPage() {
+      try { window.location.reload(); }
+      catch (e) { window.location.href = window.location.href; }
+    }
+
+    // ── 토스트 ───────────────────────────────────────────────────────────
+    let toastTimerRef = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.add('show');
+      if (toastTimerRef) clearTimeout(toastTimerRef);
+      toastTimerRef = setTimeout(() => box.classList.remove('show'), 3200);
+    }
+
+    // =========================================================================
+    // [테마 — 라이트 / 다크]  기본은 화이트(라이트) · localStorage 미사용 · 수동 토글
+    // =========================================================================
+    function isDarkTheme() {
+      return document.documentElement.classList.contains('dark-mode');
+    }
+    function updateThemeButtons() {
+      const dark = isDarkTheme();
+      document.querySelectorAll('.theme-toggle-label').forEach(el => {
+        el.innerHTML = dark
+          ? '<span class="theme-toggle-ico">☀️</span> <span class="theme-toggle-txt">라이트</span>'
+          : '<span class="theme-toggle-ico">🌙</span> <span class="theme-toggle-txt">다크</span>';
+      });
+      document.querySelectorAll('.theme-toggle-btn').forEach(el => {
+        el.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        el.title = dark ? '라이트 모드로 전환' : '다크 모드로 전환';
+      });
+    }
+    function setTheme(dark, silent) {
+      document.documentElement.classList.toggle('dark-mode', !!dark);
+      updateThemeButtons();
+      if (!silent) showToast(dark ? '다크 모드로 전환되었습니다. 🌙' : '라이트 모드로 전환되었습니다. ☀️');
+    }
+    function toggleTheme() { setTheme(!isDarkTheme(), false); }
+    function initTheme() {
+      try { document.documentElement.classList.remove('dark-mode'); } catch (e) {}
+      updateThemeButtons();
+    }
+
+    // =========================================================================
+    // [화면 전환]
+    // =========================================================================
+    function showView(view) {
+      currentView = view;
+      const gate = document.getElementById('loginGate');
+      const portal = document.getElementById('mainPortal');
+      if (gate) gate.classList.toggle('hidden', view === 'portal');
+      if (portal) portal.classList.toggle('hidden', view !== 'portal');
+      if (view !== 'portal') {
+        closeAllToolModals();
+        applyToolboxAccess('');   // 로그아웃·게이트 화면에서는 도구 박스 절대 비표시
+      }
+    }
+
+    function closeAllToolModals() {
+      ['tbCapModal', 'tbRecModal', 'tbUrlModal'].forEach(id => {
+        const m = document.getElementById(id);
+        if (m) m.classList.remove('open');
+      });
+      const box = document.getElementById('tbFloatingBox');
+      const pill = document.getElementById('tbOpenPill');
+      if (box) box.classList.remove('open');
+      if (pill) pill.hidden = false;
+    }
+
+    function togglePassword(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (btn) btn.textContent = show ? '숨김' : '보기';
+    }
+
+    // =========================================================================
+    // [로그인 / 세션] — wonilpro.com 과 같은 Supabase Auth 흐름
+    // =========================================================================
+    function showLoginError(msg) {
+      const box = document.getElementById('loginError');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.add('show');
+    }
+    function hideLoginError() {
+      const box = document.getElementById('loginError');
+      if (box) { box.classList.remove('show'); box.textContent = ''; }
+    }
+    function toAuthEmail(loginId) {
+      const v = String(loginId || '').trim();
+      if (v.includes('@')) return v.toLowerCase();
+      return v.toLowerCase() + '@' + AUTH_EMAIL_DOMAIN;
+    }
+    async function adminLogout() {
+      if (!sb) return;
+      try { await sb.auth.signOut({ scope: 'local' }); } catch (err) { console.error(err); }
+    }
+
+    async function fetchOwnProfile(userId) {
+      const res = await sb.from('wonilpro_profiles')
+        .select('user_id,email,role,display_name,status')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (res.error) throw res.error;
+      return res.data;
+    }
+
+    async function enterWithSession(user) {
+      let profile = null;
+      try {
+        profile = await fetchOwnProfile(user.id);
+      } catch (err) {
+        console.error('[wonil-group/up] profile fetch failed:', err);
+        await adminLogout();
+        showView('login');
+        showLoginError('계정 권한을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        return false;
+      }
+      if (!profile || profile.status !== 'active') {
+        await adminLogout();
+        showView('login');
+        showLoginError('승인되지 않았거나 정지된 계정입니다. WONIL PROJECT 관리자에게 문의해 주세요.');
+        return false;
+      }
+      currentProfile = {
+        userId: profile.user_id,
+        email: profile.email,
+        role: profile.role,
+        displayName: profile.display_name || profile.email
+      };
+      const nameEl = document.getElementById('userName');
+      if (nameEl) nameEl.textContent = currentProfile.displayName;
+      // 🧰 도구 박스는 Supabase Auth 로그인 이메일이 소유자 이메일일 때만 보인다
+      applyToolboxAccess(user && user.email ? user.email : '');
+      showView('portal');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      showToast(`${currentProfile.displayName}님, 정상 로그인되었습니다.`);
+      return true;
+    }
+
+    async function handleLoginSubmit(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (!sb) { showLoginError('보안 인증 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return; }
+      const idRaw = document.getElementById('loginId').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const btn = document.getElementById('loginSubmitBtn');
+      hideLoginError();
+      if (!idRaw || !password) { showLoginError('아이디와 비밀번호를 모두 입력해 주세요.'); return; }
+
+      const prevLabel = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '인증 확인 중...'; }
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email: toAuthEmail(idRaw), password });
+        if (error || !data || !data.user) {
+          const m = String((error && error.message) || '').toLowerCase();
+          showLoginError(m.includes('invalid login') || m.includes('invalid credentials')
+            ? '아이디 또는 비밀번호가 일치하지 않습니다.'
+            : '로그인하지 못했습니다. 아이디·비밀번호를 확인해 주세요.');
+          return;
+        }
+        const ok = await enterWithSession(data.user);
+        if (ok) {
+          document.getElementById('loginForm').reset();
+          hideLoginError();
+        }
+      } catch (err) {
+        console.error('[wonil-group/up] login failed:', err);
+        showLoginError('로그인 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prevLabel; }
+      }
+    }
+
+    async function logoutToGate() {
+      closeAllToolModals();
+      await adminLogout();
+      currentProfile = null;
+      showView('login');
+      const form = document.getElementById('loginForm');
+      if (form) form.reset();
+      hideLoginError();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('보안 포털에서 정상 로그아웃되었습니다.');
+    }
+
+    async function bootAuth() {
+      if (!sb) {
+        showLoginError('보안 인증 모듈을 불러오지 못했습니다. 네트워크 확인 후 새로고침해 주세요.');
+        showView('login');
+        return;
+      }
+      try {
+        const { data } = await sb.auth.getSession();
+        const session = data && data.session;
+        if (session && session.user) {
+          await enterWithSession(session.user);
+        } else {
+          showView('login');
+        }
+      } catch (err) {
+        console.warn('[wonil-group/up] getSession failed:', err);
+        showView('login');
+      }
+      sb.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT' && currentView !== 'login') {
+          currentProfile = null;
+          showView('login');
+        }
+      });
+    }
+
+    // =========================================================================
+    // [도메인 · 사이트 트리] 개별 접기/펼치기 + 전체 접기/펼치기
+    // =========================================================================
+    const GROUP_KEYS = ['wonil', 'booster', 'space', 'redma'];
+    function isGroupOpen(key) {
+      const sub = document.querySelector('[data-group-sub="' + key + '"]');
+      return !!sub && !sub.hidden;
+    }
+    function setGroupOpen(key, open) {
+      const sub = document.querySelector('[data-group-sub="' + key + '"]');
+      const node = document.querySelector('[data-group-toggle="' + key + '"]');
+      const btn = document.querySelector('[data-group-btn="' + key + '"]');
+      if (sub) sub.hidden = !open;
+      if (node) node.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (btn) {
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.textContent = open ? '접기 ▴' : '펼치기 ▾';
+      }
+    }
+    function syncTreeToggle() {
+      const anyOpen = GROUP_KEYS.some(isGroupOpen);
+      const t = document.getElementById('treeToggle');
+      if (t) {
+        t.setAttribute('aria-expanded', anyOpen ? 'true' : 'false');
+        t.textContent = anyOpen ? '전체 접기 ▴' : '전체 펼치기 ▾';
+      }
+    }
+    function toggleGroup(key) { setGroupOpen(key, !isGroupOpen(key)); syncTreeToggle(); }
+    function toggleAllGroups() {
+      const anyOpen = GROUP_KEYS.some(isGroupOpen);
+      GROUP_KEYS.forEach(k => setGroupOpen(k, !anyOpen));
+      syncTreeToggle();
+    }
+    function initTree() {
+      GROUP_KEYS.forEach(key => {
+        const node = document.querySelector('[data-group-toggle="' + key + '"]');
+        const btn = document.querySelector('[data-group-btn="' + key + '"]');
+        if (node) {
+          node.addEventListener('click', ev => {
+            if (ev.target.closest('a')) return;   // 열기 링크는 접기 토글을 건드리지 않는다
+            toggleGroup(key);
+          });
+          node.addEventListener('keydown', ev => {
+            if (ev.target !== node) return;
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggleGroup(key); }
+          });
+        }
+        if (btn) btn.addEventListener('click', ev => { ev.stopPropagation(); toggleGroup(key); });
+      });
+      syncTreeToggle();
+    }
+
+    // =========================================================================
+    // [🔗 URL 생성하기 — 실시간 URL 검증기]
+    //  미니앱 WONIL GROUP 과 같은 규칙:
+    //   · @ 포함(이메일) 차단 · 공백 차단 · 형식 오류 · 보유 도메인=초록 · 미확인 도메인=노랑 · 타사 도메인 차단
+    // =========================================================================
+    const URL_OWNED_HOSTS = ['wonilpro.com', 'boosteron.kr', 'wonilspace.com', 'redmaai.com', 'enterpath1.github.io'];
+    const URL_BLOCKED_HOSTS = [
+      ['pickle.com', '피클 회사'],
+      ['gmail.com', '구글(Gmail)'],
+      ['google.com', '구글'],
+      ['naver.com', '네이버'],
+      ['daum.net', '카카오(다음)'],
+      ['kakao.com', '카카오'],
+      ['youtube.com', '유튜브'],
+      ['instagram.com', '인스타그램'],
+      ['facebook.com', '페이스북'],
+      ['github.com', 'GitHub 본사']
+    ];
+
+    function validateUrl(rawIn) {
+      const raw = (rawIn || '').trim();
+      if (!raw) {
+        return { level: 'neutral', canSend: false, html: '위 입력창에 원하시는 주소를 입력하면 가능 여부와 이유를 바로 보여 드립니다.' };
+      }
+      if (raw.includes('@')) {
+        const idPart = raw.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '') || 'enterpath1';
+        const pathPart = raw.includes('/') ? raw.slice(raw.indexOf('/')).replace(/\s+/g, '') : '/no1';
+        return {
+          level: 'error', canSend: false,
+          html: '<b>❌ 생성할 수 없는 주소예요 (이메일 주소 포함)</b><br/>인터넷 규칙상 <b>@</b>가 들어간 이메일 주소 뒤에는 웹페이지를 붙일 수 없어서 브라우저로 열리지 않습니다.<br/>대신 앞 아이디로 <b><code>' + escHtml(idPart) + '.github.io' + escHtml(pathPart) + '</code></b> 또는 보유하신 도메인(예: <b>wonilpro.com' + escHtml(pathPart) + '</b>)을 써 보세요!'
+        };
+      }
+      if (/\s/.test(raw)) {
+        return {
+          level: 'error', canSend: false,
+          html: '<b>❌ 주소에 공백(띄어쓰기)이 들어 있어요</b><br/>웹 주소에는 띄어쓰기를 넣을 수 없습니다. 공백을 빼거나 <code>-</code>로 이어서 입력해 주세요.'
+        };
+      }
+      const clean = raw.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+      const slashIdx = clean.indexOf('/');
+      const host = (slashIdx >= 0 ? clean.slice(0, slashIdx) : clean).toLowerCase().replace(/^www\./, '');
+      const path = slashIdx >= 0 ? clean.slice(slashIdx) : '/';
+      if (!host || !host.includes('.') || !/^[a-z0-9.-]+$/.test(host)) {
+        return {
+          level: 'error', canSend: false,
+          html: '<b>❌ 웹 주소 형식이 맞지 않아요</b><br/>영문·숫자·점(<code>.</code>)·슬래시(<code>/</code>)로 된 주소로 입력해 주세요.<br/>예: <code>wonilpro.com/no1</code> 또는 <code>enterpath1.github.io/no1</code>'
+        };
+      }
+      if (/[^a-zA-Z0-9\-._~/%]/.test(path)) {
+        return {
+          level: 'warn', canSend: true,
+          html: '<b>⚠️ 경로에 영문 외 문자가 있어요</b><br/>경로(<code>/</code> 뒤)는 영문·숫자·<code>-</code>로 적는 것이 안전하고 공유할 때도 깨지지 않습니다. (예: <code>' + escHtml(host) + '/no1</code>)'
+        };
+      }
+      const blocked = URL_BLOCKED_HOSTS.find(([h]) => host === h || host.endsWith('.' + h));
+      if (blocked) {
+        return {
+          level: 'error', canSend: false,
+          html: '<b>❌ 생성할 수 없는 주소예요 (' + escHtml(blocked[1]) + ' 소유 도메인)</b><br/><b>' + escHtml(host) + '</b>는 다른 회사가 소유한 도메인이라 그 아래에 페이지를 만들 권한이 없습니다.<br/>대신 본인 도메인(<code>wonilpro.com</code>, <code>boosteron.kr</code>, <code>wonilspace.com</code>, <code>redmaai.com</code>)이나 무료 <code>enterpath1.github.io</code> 뒤에 붙여 주세요!'
+        };
+      }
+      const isOwned = URL_OWNED_HOSTS.some(h => host === h || host.endsWith('.' + h));
+      if (isOwned) {
+        const fullUrl = 'https://' + host + (path === '/' ? '' : path);
+        return {
+          level: 'ok', canSend: true,
+          html: '<b>✅ 바로 생성할 수 있는 주소예요!</b><br/>예정 주소: <b><code>' + escHtml(fullUrl) + '</code></b><br/>보유하신 도메인(또는 GitHub Pages)이라 새 페이지를 바로 만들어 연결할 수 있습니다.'
+        };
+      }
+      return {
+        level: 'warn', canSend: true,
+        html: '<b>⚠️ 소유 여부 확인이 필요한 도메인이에요</b><br/><b>' + escHtml(host) + '</b>가 아직 이 계정에 연결돼 있지 않습니다.<br/>이미 구매하신 도메인이면 연결 설정 후, 아직 없으면 도메인 구매부터 함께 도와드릴 수 있어요!'
+      };
+    }
+
+    function renderUrlResult(inputEl, resultEl, copyBtn) {
+      if (!inputEl || !resultEl) return;
+      const v = validateUrl(inputEl.value);
+      resultEl.classList.remove('is-error', 'is-warn', 'is-ok', 'is-neutral');
+      resultEl.classList.add('is-' + v.level);
+      resultEl.innerHTML = v.html;
+      if (copyBtn) copyBtn.hidden = !v.canSend;
+    }
+
+    function copyText(text, okMsg) {
+      const done = () => showToast(okMsg);
+      const fallback = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+          ta.remove();
+          done(ok);
+        } catch (e) { done(false); }
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function fillUrlExample(targetId, value) {
+      const inp = document.getElementById(targetId);
+      if (!inp) return;
+      inp.value = value;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    function copyUrlRequest(inputId) {
+      const inp = document.getElementById(inputId);
+      const raw = inp ? (inp.value || '').trim() : '';
+      if (!raw) return;
+      copyText('WONIL GROUP URL 생성 요청: ' + raw, '요청 내용을 복사했어요. Pickle 앱에서 부스터에게 보내 주세요.');
+      if (inputId === 'tbUrlInput') setTimeout(tbCloseUrlModal, 250);
+    }
+
+    function initUrlValidator() {
+      const inlineInput = document.getElementById('urlInput');
+      const inlineResult = document.getElementById('urlResult');
+      const inlineCopy = document.getElementById('urlCopyBtn');
+      inlineInput.addEventListener('input', () => renderUrlResult(inlineInput, inlineResult, inlineCopy));
+      const modalInput = document.getElementById('tbUrlInput');
+      const modalResult = document.getElementById('tbUrlResult');
+      const modalCopy = document.getElementById('tbUrlCopyBtn');
+      modalInput.addEventListener('input', () => renderUrlResult(modalInput, modalResult, modalCopy));
+      document.querySelectorAll('[data-example-target]').forEach(btn => {
+        btn.addEventListener('click', () => fillUrlExample(btn.getAttribute('data-example-target'), btn.getAttribute('data-example')));
+      });
+      document.querySelectorAll('[data-url-copy]').forEach(btn => {
+        btn.addEventListener('click', () => copyUrlRequest(btn.getAttribute('data-url-copy')));
+      });
+    }
+
+    // =========================================================================
+    // [내 도구 박스] — 미니앱 WONIL GROUP 의 도구 박스를 웹에서 동작하도록 이식
+    //   🔗 URL 생성 · 💡 아이디어 찬스 · 🔴 영상 수정 · 📸 화면 캡처
+    // =========================================================================
+    // ── 내 도구 박스 위치 저장 (localStorage · left/top) + 화면 안 고정(clamp) ──
+    const TB_POS_KEY = 'wonil_up_tb_box_pos';
+    function tbLoadPos() {
+      try {
+        const raw = localStorage.getItem(TB_POS_KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        if (!p || !isFinite(p.left) || !isFinite(p.top)) return null;
+        return { left: Number(p.left), top: Number(p.top) };
+      } catch (e) { return null; }
+    }
+    function tbSavePos(left, top) {
+      try { localStorage.setItem(TB_POS_KEY, JSON.stringify({ left: Math.round(left), top: Math.round(top) })); } catch (e) {}
+    }
+    function tbClearPos() {
+      try { localStorage.removeItem(TB_POS_KEY); } catch (e) {}
+    }
+    function tbResetBoxToDefault() {
+      const box = document.getElementById('tbFloatingBox');
+      if (!box) return;
+      box.classList.remove('tb-dragged');
+      box.style.left = ''; box.style.top = ''; box.style.right = ''; box.style.bottom = '';
+      box.style.width = ''; box.style.margin = ''; box.style.maxWidth = '';
+    }
+    function tbApplyBoxPos(left, top, fromRestore) {
+      const box = document.getElementById('tbFloatingBox');
+      if (!box) return;
+      const m = 8, vw = window.innerWidth, vh = window.innerHeight;
+      // 저장 위치가 지금 화면 밖이거나 값이 깨져 있으면 기본 위치(아래 가운데)로 안전하게 초기화
+      if (fromRestore && (!isFinite(left) || !isFinite(top) || left >= vw - 40 || top >= vh - 24 || left < -vw || top < -24)) {
+        tbClearPos(); tbResetBoxToDefault(); return;
+      }
+      box.classList.add('tb-dragged');
+      box.style.right = 'auto'; box.style.bottom = 'auto'; box.style.margin = '0'; box.style.maxWidth = 'none';
+      box.style.width = Math.min(860, Math.max(240, vw - m * 2)) + 'px';
+      const bw = box.offsetWidth, bh = box.offsetHeight;
+      const maxL = Math.max(m, vw - bw - m), maxT = Math.max(m, vh - bh - m);
+      const nl = Math.min(Math.max(m, left), maxL), nt = Math.min(Math.max(m, top), maxT);
+      box.style.left = Math.round(nl) + 'px'; box.style.top = Math.round(nt) + 'px';
+      if (fromRestore && (Math.round(nl) !== Math.round(left) || Math.round(nt) !== Math.round(top))) tbSavePos(nl, nt);
+    }
+    function tbRestoreBoxPos() {
+      const box = document.getElementById('tbFloatingBox');
+      if (!box) return;
+      const pos = tbLoadPos();
+      if (!pos) { tbResetBoxToDefault(); return; }
+      tbApplyBoxPos(pos.left, pos.top, true);
+    }
+
+    window.tbToggleBox = () => {
+      if (!toolboxAllowed) return;
+      const box = document.getElementById('tbFloatingBox');
+      const pill = document.getElementById('tbOpenPill');
+      if (!box || !pill) return;
+      const willOpen = !box.classList.contains('open');
+      box.classList.toggle('open', willOpen);
+      pill.hidden = willOpen;
+      if (willOpen) tbRestoreBoxPos();
+    };
+
+    // ── 내 도구 박스 드래그 — 노란 막대 전체를 mousedown/mousemove/mouseup · touchstart/touchmove/touchend 로 이동 ──
+    (function initToolboxDrag() {
+      const box = document.getElementById('tbFloatingBox');
+      if (!box) return;
+      let drag = null;
+      const isControl = target => !!(target && target.closest && target.closest('button, a, input, select, textarea'));
+      const startDrag = (clientX, clientY) => {
+        const r = box.getBoundingClientRect();
+        drag = { dx: clientX - r.left, dy: clientY - r.top, startL: r.left, startT: r.top, moved: false };
+        box.classList.add('tb-dragging');
+      };
+      const moveDrag = (clientX, clientY) => {
+        if (!drag) return;
+        const m = 8, vw = window.innerWidth, vh = window.innerHeight;
+        box.classList.add('tb-dragged');
+        box.style.right = 'auto'; box.style.bottom = 'auto'; box.style.margin = '0'; box.style.maxWidth = 'none';
+        box.style.width = Math.min(860, Math.max(240, vw - m * 2)) + 'px';
+        const bw = box.offsetWidth, bh = box.offsetHeight;
+        const maxL = Math.max(m, vw - bw - m), maxT = Math.max(m, vh - bh - m);
+        const l = Math.min(Math.max(m, clientX - drag.dx), maxL);
+        const t = Math.min(Math.max(m, clientY - drag.dy), maxT);
+        if (Math.abs(l - drag.startL) > 2 || Math.abs(t - drag.startT) > 2) drag.moved = true;
+        box.style.left = Math.round(l) + 'px'; box.style.top = Math.round(t) + 'px';
+      };
+      const endDrag = () => {
+        if (!drag) return;
+        box.classList.remove('tb-dragging');
+        if (drag.moved) tbSavePos(parseFloat(box.style.left) || 0, parseFloat(box.style.top) || 0);
+        drag = null;
+      };
+      // 마우스
+      box.addEventListener('mousedown', ev => {
+        if (!toolboxAllowed || ev.button !== 0) return;
+        if (isControl(ev.target)) return;   // 버튼·링크 클릭은 그대로 동작
+        startDrag(ev.clientX, ev.clientY);
+        ev.preventDefault();
+      });
+      document.addEventListener('mousemove', ev => { if (drag) moveDrag(ev.clientX, ev.clientY); });
+      document.addEventListener('mouseup', () => { if (drag) endDrag(); });
+      // 터치
+      box.addEventListener('touchstart', ev => {
+        if (!toolboxAllowed) return;
+        if (isControl(ev.target)) return;
+        const t0 = ev.touches && ev.touches[0];
+        if (!t0) return;
+        startDrag(t0.clientX, t0.clientY);
+      }, { passive: true });
+      box.addEventListener('touchmove', ev => {
+        if (!drag) return;
+        const t0 = ev.touches && ev.touches[0];
+        if (!t0) return;
+        moveDrag(t0.clientX, t0.clientY);
+        if (ev.cancelable) ev.preventDefault();
+      }, { passive: false });
+      box.addEventListener('touchend', () => { if (drag) endDrag(); });
+      box.addEventListener('touchcancel', () => { if (drag) endDrag(); });
+      window.addEventListener('resize', () => {
+        if (box.classList.contains('open') && box.classList.contains('tb-dragged')) tbRestoreBoxPos();
+      });
+    })();
+
+    window.tbOpenUrlModal = () => {
+      if (!toolboxAllowed) return;
+      const m = document.getElementById('tbUrlModal');
+      if (!m) return;
+      m.classList.add('open');
+      const inp = document.getElementById('tbUrlInput');
+      if (inp) {
+        let saved = '';
+        try { saved = localStorage.getItem('tb_last_url_request') || ''; } catch (e) {}
+        if (!inp.value && saved) inp.value = saved;
+        window.tbCheckUrl();
+        setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+      }
+    };
+    window.tbCloseUrlModal = () => {
+      const m = document.getElementById('tbUrlModal');
+      if (m) m.classList.remove('open');
+    };
+    window.tbCheckUrl = () => {
+      const inp = document.getElementById('tbUrlInput');
+      const res = document.getElementById('tbUrlResult');
+      const copy = document.getElementById('tbUrlCopyBtn');
+      if (!inp || !res) return;
+      renderUrlResult(inp, res, copy);
+    };
+
+    (function () {
+      function tbFindRoot() { return document.body; }
+
+      async function tbCaptureDomToPng(rootEl) {
+        const rootRect = rootEl.getBoundingClientRect();
+        const w = Math.max(320, Math.round(rootRect.width));
+        const rawH = Math.max(400, Math.round(rootEl.scrollHeight));
+        const h = Math.min(rawH, 5200);
+        const dpr = h > 2600 ? 1 : Math.min(2, window.devicePixelRatio || 2);
+        const out = document.createElement('canvas');
+        out.width = Math.round(w * dpr);
+        out.height = Math.round(h * dpr);
+        const ctx = out.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = getComputedStyle(document.body).backgroundColor || '#F8FAFC';
+        ctx.fillRect(0, 0, w, h);
+
+        const offsetX = rootRect.left;
+        const offsetY = rootRect.top;
+        const svgTasks = [];
+        const px = v => parseFloat(v) || 0;
+        const SKIP_IDS = { tbFloatingBox: 1, tbOpenPill: 1, tbLiveDrawCanvas: 1, toastBox: 1 };
+
+        function walk(node) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            const txt = node.textContent;
+            if (!txt || !txt.trim()) return;
+            const parent = node.parentElement;
+            if (!parent) return;
+            const ps = getComputedStyle(parent);
+            if (ps.display === 'none' || ps.visibility === 'hidden' || ps.opacity === '0') return;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const rects = range.getClientRects();
+            if (!rects.length) return;
+            ctx.fillStyle = ps.color || '#0F172A';
+            ctx.font = (ps.fontWeight || '400') + ' ' + (ps.fontSize || '14px') + ' ' + (ps.fontFamily || 'sans-serif');
+            ctx.textBaseline = 'top';
+            ctx.textAlign = 'left';
+            const r0 = rects[0];
+            const tx = r0.left - offsetX, ty = r0.top - offsetY;
+            if (rects.length === 1) {
+              ctx.fillText(txt.trim(), tx, ty);
+            } else {
+              const words = txt.trim().split(/\s+/);
+              const maxW = parent.getBoundingClientRect().width || w;
+              const lh = px(ps.lineHeight) || px(ps.fontSize) * 1.4;
+              let line = '', cy = ty;
+              for (const word of words) {
+                const test = line ? line + ' ' + word : word;
+                if (ctx.measureText(test).width > maxW && line) {
+                  ctx.fillText(line, tx, cy);
+                  line = word; cy += lh;
+                } else line = test;
+              }
+              if (line) ctx.fillText(line, tx, cy);
+            }
+            return;
+          }
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          if (SKIP_IDS[node.id]) return;
+          if (node.classList && node.classList.contains('tb-modal-backdrop')) return;
+          const cs = getComputedStyle(node);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
+          const r = node.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return;
+          const x = r.left - offsetX, y = r.top - offsetY;
+          const br = px(cs.borderTopLeftRadius), bw = px(cs.borderTopWidth);
+          const rad = Math.min(br, r.width / 2, r.height / 2);
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(x, y, r.width, r.height, rad);
+          else ctx.rect(x, y, r.width, r.height);
+          if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
+            ctx.fillStyle = cs.backgroundColor;
+            ctx.fill();
+          }
+          if (bw > 0 && cs.borderTopColor && cs.borderTopColor !== 'rgba(0, 0, 0, 0)') {
+            ctx.strokeStyle = cs.borderTopColor;
+            ctx.lineWidth = bw;
+            ctx.stroke();
+          }
+          if (node.tagName === 'CANVAS') {
+            try { ctx.drawImage(node, x, y, r.width, r.height); } catch (e) {}
+            return;
+          }
+          if (node.tagName === 'IMG' && node.complete && node.naturalWidth > 0) {
+            try { ctx.drawImage(node, x, y, r.width, r.height); } catch (e) {}
+            return;
+          }
+          if (node.tagName === 'INPUT' || node.tagName === 'SELECT' || node.tagName === 'TEXTAREA') {
+            let val = node.value || node.placeholder || '';
+            if (node.tagName === 'SELECT' && node.selectedOptions && node.selectedOptions[0]) val = node.selectedOptions[0].textContent || val;
+            if (val) {
+              ctx.fillStyle = node.value ? (cs.color || '#0F172A') : '#94A3B8';
+              ctx.font = (cs.fontWeight || '600') + ' ' + (cs.fontSize || '14px') + ' ' + (cs.fontFamily || 'sans-serif');
+              ctx.textBaseline = 'middle';
+              ctx.fillText(val, x + px(cs.paddingLeft), y + r.height / 2);
+            }
+            return;
+          }
+          if (node.tagName === 'svg') {
+            try {
+              const sc = node.cloneNode(true);
+              sc.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+              if (!sc.getAttribute('width')) sc.setAttribute('width', String(Math.round(r.width)));
+              if (!sc.getAttribute('height')) sc.setAttribute('height', String(Math.round(r.height)));
+              sc.setAttribute('stroke', cs.color || '#fff');
+              svgTasks.push({ src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(sc)), x, y, w: r.width, h: r.height });
+            } catch (e) {}
+            return;
+          }
+          for (const ch of node.childNodes) walk(ch);
+        }
+
+        walk(rootEl);
+        for (const t of svgTasks) {
+          await new Promise(res => {
+            const im = new Image();
+            im.onload = () => { try { ctx.drawImage(im, t.x, t.y, t.w, t.h); } catch (e) {} res(); };
+            im.onerror = () => res();
+            im.src = t.src;
+          });
+        }
+        return out.toDataURL('image/png');
+      }
+
+      let capBaseUrl = '', capPenOn = false, capColor = '#EF4444', capTool = 'free', capStrokes = [], capCur = null, capIdeaMode = false;
+      function drawStrokes(ctx, w, strokes, cur) {
+        const sw = Math.max(4, Math.round(w / 140));
+        const all = cur ? strokes.concat([cur]) : strokes;
+        for (const s of all) {
+          if (!s.pts.length) continue;
+          ctx.strokeStyle = s.color; ctx.lineWidth = sw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          if (s.tool === 'box' && s.pts.length >= 2) {
+            const p0 = s.pts[0], p1 = s.pts[s.pts.length - 1];
+            ctx.strokeRect(Math.min(p0.x, p1.x), Math.min(p0.y, p1.y), Math.abs(p1.x - p0.x), Math.abs(p1.y - p0.y));
+          } else if (s.tool === 'line' && s.pts.length >= 2) {
+            const p0 = s.pts[0], p1 = s.pts[s.pts.length - 1];
+            ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p0.y); ctx.stroke();
+          } else {
+            ctx.beginPath();
+            s.pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.stroke();
+          }
+        }
+      }
+      function redrawCap() {
+        const dc = document.getElementById('tbCapCanvas'), img = document.getElementById('tbCapImg');
+        if (!dc || !img || !img.naturalWidth) return;
+        if (dc.width !== img.naturalWidth || dc.height !== img.naturalHeight) { dc.width = img.naturalWidth; dc.height = img.naturalHeight; }
+        const ctx = dc.getContext('2d');
+        ctx.clearRect(0, 0, dc.width, dc.height);
+        ctx.drawImage(img, 0, 0, dc.width, dc.height);
+        drawStrokes(ctx, dc.width, capStrokes, capCur);
+      }
+      function syncCapUndoUI() {
+        const n = capStrokes.length;
+        const ub = document.getElementById('tbCapUndoBtn');
+        const ubb = document.getElementById('tbCapUndoBarBtn');
+        if (ub) { ub.style.display = n > 0 ? 'inline-flex' : 'none'; ub.textContent = '↩ 되돌리기 (' + n + ')'; }
+        if (ubb) { ubb.textContent = n > 0 ? '↩ 되돌리기 (' + n + ')' : '↩ 되돌리기'; ubb.style.opacity = n > 0 ? '1' : '0.55'; }
+      }
+      function syncRecUndoUI() {
+        const n = recStrokes.length;
+        const ub = document.getElementById('tbRecUndoBtn');
+        const ubb = document.getElementById('tbRecUndoBarBtn');
+        if (ub) { ub.style.display = n > 0 ? 'inline-flex' : 'none'; ub.textContent = '↩ 되돌리기 (' + n + ')'; }
+        if (ubb) { ubb.textContent = n > 0 ? '↩ 되돌리기 (' + n + ')' : '↩ 되돌리기'; ubb.style.opacity = n > 0 ? '1' : '0.55'; }
+      }
+
+      window.tbCaptureScreen = async (isIdea) => {
+        if (!toolboxAllowed) return;
+        capIdeaMode = !!isIdea;
+        let dataUrl = '';
+        try { dataUrl = await tbCaptureDomToPng(tbFindRoot()); }
+        catch (e) { showToast('화면을 캡처하지 못했어요'); return; }
+        capBaseUrl = dataUrl; capStrokes = []; capCur = null; capPenOn = false; syncCapUndoUI();
+        const img = document.getElementById('tbCapImg'), dc = document.getElementById('tbCapCanvas');
+        const bar = document.getElementById('tbCapPenBar');
+        const btn = document.getElementById('tbCapPenBtn');
+        const titleEl = document.getElementById('tbCapTitle');
+        const reqBtn = document.getElementById('tbCapReqBtn');
+        const dl = document.getElementById('tbCapDlLink');
+        if (titleEl) titleEl.textContent = isIdea ? '💡 아이디어 찬스 (밑줄/박스 표시 후 제출)' : '📸 화면 캡처 완료';
+        if (reqBtn) {
+          reqBtn.textContent = isIdea ? '📋 아이디어 요청 복사' : '📋 요청 내용 복사';
+          reqBtn.classList.toggle('tb-btn-purple', !!isIdea);
+          reqBtn.classList.toggle('tb-btn-teal', !isIdea);
+        }
+        if (dc) dc.style.display = 'none';
+        if (bar) bar.classList.remove('open');
+        if (btn) { btn.classList.remove('tb-btn-amber'); btn.textContent = '✏️ 펜 사용하기'; }
+        if (dl) { dl.href = dataUrl; dl.download = '화면캡처_' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.png'; }
+        if (img) {
+          img.onload = () => { if (isIdea && !capPenOn) window.tbToggleCapPen(); };
+          img.style.display = 'block';
+          img.src = dataUrl;
+        }
+        document.getElementById('tbCapModal').classList.add('open');
+        showToast(isIdea ? '아이디어 찬스 — 표시할 부분을 펜으로 그려 주세요' : '전체 화면을 캡처했어요');
+      };
+      window.tbOpenIdeaChance = () => window.tbCaptureScreen(true);
+      window.tbCloseCapModal = () => { capPenOn = false; document.getElementById('tbCapModal').classList.remove('open'); };
+      window.tbToggleCapPen = () => {
+        capPenOn = !capPenOn;
+        document.getElementById('tbCapImg').style.display = capPenOn ? 'none' : 'block';
+        document.getElementById('tbCapCanvas').style.display = capPenOn ? 'block' : 'none';
+        document.getElementById('tbCapPenBar').classList.toggle('open', capPenOn);
+        const btn = document.getElementById('tbCapPenBtn');
+        btn.classList.toggle('tb-btn-amber', capPenOn);
+        btn.textContent = capPenOn ? '✏️ 펜 사용 중' : '✏️ 펜 사용하기';
+        if (capPenOn) redrawCap();
+      };
+      window.tbSetCapTool = t => { capTool = t; ['Free', 'Box', 'Line'].forEach(n => document.getElementById('tbCapTool' + n).classList.toggle('tb-btn-primary', n.toLowerCase() === t)); };
+      window.tbSetCapColor = c => { capColor = c; };
+      window.tbUndoCap = () => { if (!capStrokes.length) return; capStrokes.pop(); redrawCap(); syncCapUndoUI(); };
+      window.tbClearCap = () => { capStrokes = []; redrawCap(); syncCapUndoUI(); };
+      window.tbPrepareCapDl = () => {
+        const dl = document.getElementById('tbCapDlLink'), dc = document.getElementById('tbCapCanvas');
+        if (capStrokes.length > 0 && dc && dc.width > 0) { redrawCap(); dl.href = dc.toDataURL('image/png'); }
+        else dl.href = capBaseUrl;
+        setTimeout(window.tbCloseCapModal, 300);
+      };
+      window.tbCopyCapRequest = () => {
+        const msg = capIdeaMode
+          ? 'WONIL GROUP 아이디어 찬스! 표시한 부분 어떻게 수정하면 좋을지 제안해 줘: '
+          : 'WONIL GROUP 캡처에 표시한 부분 확인해 줘: ';
+        copyText(msg, '요청 내용을 복사했어요. 💾 저장한 이미지와 함께 Pickle 앱에서 부스터에게 보내 주세요.');
+      };
+
+      function bindDraw(canvasId, getState, onRedraw) {
+        const dc = document.getElementById(canvasId);
+        if (!dc) return;
+        const pt = ev => { const r = dc.getBoundingClientRect(); return { x: ((ev.clientX - r.left) / r.width) * dc.width, y: ((ev.clientY - r.top) / r.height) * dc.height }; };
+        dc.addEventListener('pointerdown', ev => { const st = getState(); if (!st.active) return; try { dc.setPointerCapture(ev.pointerId); } catch (e) {} st.setCur({ color: st.color, tool: st.tool, pts: [pt(ev)] }); onRedraw(); });
+        dc.addEventListener('pointermove', ev => { const st = getState(); if (!st.cur) return; const p = pt(ev); if (st.cur.tool === 'free') st.cur.pts.push(p); else st.cur.pts = [st.cur.pts[0], p]; onRedraw(); });
+        const end = () => { const st = getState(); if (!st.cur) return; st.push(st.cur); st.setCur(null); onRedraw(); };
+        dc.addEventListener('pointerup', end); dc.addEventListener('pointercancel', end);
+      }
+      bindDraw('tbCapCanvas', () => ({ active: capPenOn, color: capColor, tool: capTool, cur: capCur, setCur: v => capCur = v, push: v => { capStrokes.push(v); syncCapUndoUI(); } }), redrawCap);
+
+      // Live & Video recording
+      let recOn = false, recMr = null, recChunks = [], recT = null, recFT = null, recStart = 0, recUrl = '';
+      let liveOn = false, liveStrokes = [], liveCur = null;
+      let recPenOn = false, recColor = '#EF4444', recTool = 'free', recStrokes = [], recCur = null;
+
+      function redrawLive() {
+        const lc = document.getElementById('tbLiveDrawCanvas');
+        if (!lc) return;
+        if (lc.width !== window.innerWidth * 2 || lc.height !== window.innerHeight * 2) { lc.width = window.innerWidth * 2; lc.height = window.innerHeight * 2; }
+        const ctx = lc.getContext('2d');
+        ctx.clearRect(0, 0, lc.width, lc.height);
+        drawStrokes(ctx, lc.width, liveStrokes, liveCur);
+      }
+      function syncLivePenUI(isDrawingNow) {
+        const lb = document.getElementById('tbLivePenBtn');
+        const ub = document.getElementById('tbLiveUndoBtn');
+        const n = liveStrokes.length;
+        if (lb) {
+          if (isDrawingNow) { lb.style.background = '#F59E0B'; lb.style.color = '#111827'; lb.textContent = '✏️ 그리는 중'; }
+          else if (liveOn) { lb.style.background = '#FDE047'; lb.style.color = '#111827'; lb.textContent = '✏️ 펜 켜짐'; }
+          else { lb.style.background = '#1E293B'; lb.style.color = '#FBBF24'; lb.textContent = '✏️ 펜'; }
+        }
+        if (ub) {
+          ub.style.display = n > 0 ? 'inline-flex' : 'none';
+          ub.textContent = n > 0 ? '↩ 되돌리기 (' + n + ')' : '↩ 되돌리기';
+        }
+      }
+      window.tbUndoLive = () => { if (!liveStrokes.length) return; liveStrokes.pop(); redrawLive(); syncLivePenUI(false); };
+      window.tbToggleLivePen = () => {
+        liveOn = !liveOn;
+        const lc = document.getElementById('tbLiveDrawCanvas');
+        if (lc) lc.style.pointerEvents = liveOn ? 'auto' : 'none';
+        syncLivePenUI(false);
+      };
+      (function () {
+        const lc = document.getElementById('tbLiveDrawCanvas');
+        if (!lc) return;
+        lc.addEventListener('pointerdown', () => { if (liveOn) syncLivePenUI(true); });
+        const onUp = () => { if (liveOn) setTimeout(() => syncLivePenUI(false), 10); };
+        lc.addEventListener('pointerup', onUp);
+        lc.addEventListener('pointercancel', onUp);
+      })();
+      bindDraw('tbLiveDrawCanvas', () => ({ active: liveOn, color: '#EF4444', tool: 'free', cur: liveCur, setCur: v => liveCur = v, push: v => { liveStrokes.push(v); syncLivePenUI(false); } }), redrawLive);
+
+      function redrawRecOverlay() {
+        const dc = document.getElementById('tbRecCanvas');
+        if (!dc) return;
+        const r = dc.getBoundingClientRect();
+        if (r.width && r.height && (dc.width !== Math.round(r.width * 2) || dc.height !== Math.round(r.height * 2))) { dc.width = Math.round(r.width * 2); dc.height = Math.round(r.height * 2); }
+        const ctx = dc.getContext('2d');
+        ctx.clearRect(0, 0, dc.width, dc.height);
+        drawStrokes(ctx, dc.width, recStrokes, recCur);
+      }
+      bindDraw('tbRecCanvas', () => ({ active: recPenOn, color: recColor, tool: recTool, cur: recCur, setCur: v => recCur = v, push: v => { recStrokes.push(v); syncRecUndoUI(); } }), redrawRecOverlay);
+
+      window.tbToggleRecPen = () => {
+        recPenOn = !recPenOn;
+        document.getElementById('tbRecCanvas').style.pointerEvents = recPenOn ? 'auto' : 'none';
+        document.getElementById('tbRecPenBar').classList.toggle('open', recPenOn);
+        const btn = document.getElementById('tbRecPenBtn');
+        btn.classList.toggle('tb-btn-amber', recPenOn);
+        btn.textContent = recPenOn ? '✏️ 펜 사용 중' : '✏️ 펜 사용하기';
+        if (recPenOn) redrawRecOverlay();
+      };
+      window.tbSetRecTool = t => { recTool = t; ['Free', 'Box', 'Line'].forEach(n => document.getElementById('tbRecTool' + n).classList.toggle('tb-btn-primary', n.toLowerCase() === t)); };
+      window.tbSetRecColor = c => { recColor = c; };
+      window.tbUndoRec = () => { if (!recStrokes.length) return; recStrokes.pop(); redrawRecOverlay(); syncRecUndoUI(); };
+      window.tbClearRec = () => { recStrokes = []; redrawRecOverlay(); syncRecUndoUI(); };
+      window.tbCloseRecModal = () => {
+        recPenOn = false; recStrokes = []; recCur = null; syncRecUndoUI();
+        const v = document.getElementById('tbRecVideo');
+        if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} }
+        if (recUrl) { URL.revokeObjectURL(recUrl); recUrl = ''; }
+        document.getElementById('tbRecModal').classList.remove('open');
+      };
+      window.tbCopyRecRequest = () => {
+        copyText('WONIL GROUP 영상에서 표시한 부분 확인해 줘: ', '요청 내용을 복사했어요. 💾 저장한 영상과 함께 Pickle 앱에서 부스터에게 보내 주세요.');
+      };
+
+      window.tbToggleRecord = async () => {
+        if (!toolboxAllowed) return;
+        const btn = document.getElementById('tbRecBtn'), lb = document.getElementById('tbLivePenBtn'), lc = document.getElementById('tbLiveDrawCanvas');
+        if (recOn) {
+          recOn = false; liveOn = false; liveStrokes = []; liveCur = null;
+          if (lc) { lc.style.display = 'none'; lc.style.pointerEvents = 'none'; lc.getContext('2d').clearRect(0, 0, lc.width, lc.height); }
+          if (lb) { lb.style.display = 'none'; lb.textContent = '✏️ 펜'; lb.style.background = '#1E293B'; lb.style.color = '#FBBF24'; }
+          const ub = document.getElementById('tbLiveUndoBtn');
+          if (ub) { ub.style.display = 'none'; ub.textContent = '↩ 되돌리기'; }
+          clearInterval(recT); clearInterval(recFT);
+          btn.textContent = '🔴 영상 수정'; btn.style.background = '#1E293B'; btn.style.color = '#F87171';
+          if (recMr && recMr.state !== 'inactive') recMr.stop();
+          return;
+        }
+        const root = tbFindRoot();
+        const vpW = Math.round(Math.max(320, Math.min(480, window.innerWidth)) * 1.5);
+        const vpH = Math.round(Math.max(480, Math.min(860, window.innerHeight)) * 1.5);
+        const rc = document.createElement('canvas'); rc.width = vpW; rc.height = vpH;
+        const rctx = rc.getContext('2d');
+        if (typeof rc.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+          showToast('이 화면에서는 영상 녹화가 지원되지 않아요'); return;
+        }
+        let mime = '';
+        for (const m of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']) {
+          try { if (MediaRecorder.isTypeSupported(m)) { mime = m; break; } } catch (e) {}
+        }
+        try {
+          recChunks = [];
+          recMr = mime ? new MediaRecorder(rc.captureStream(8), { mimeType: mime }) : new MediaRecorder(rc.captureStream(8));
+          recMr.ondataavailable = e => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+          recMr.onstop = () => {
+            const type = mime || 'video/webm', ext = type.includes('mp4') ? 'mp4' : 'webm';
+            if (recUrl) URL.revokeObjectURL(recUrl);
+            recUrl = URL.createObjectURL(new Blob(recChunks, { type }));
+            const v = document.getElementById('tbRecVideo'), dl = document.getElementById('tbRecDlLink');
+            if (v) { v.src = recUrl; v.onloadeddata = () => { try { if (v.currentTime === 0) v.currentTime = 0.1; } catch (e) {} }; }
+            if (dl) { dl.href = recUrl; dl.download = '화면녹화_' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.' + ext; }
+            document.getElementById('tbRecModal').classList.add('open');
+            showToast('녹화를 마쳤어요');
+          };
+          const drawFrame = async () => {
+            if (!recOn) return;
+            try {
+              const url = await tbCaptureDomToPng(root);
+              const im = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
+              if (!im) return;
+              const sy = Math.max(0, window.scrollY || 0), rw = root.getBoundingClientRect().width || vpW, sc = vpW / rw;
+              rctx.fillStyle = getComputedStyle(document.body).backgroundColor || '#F8FAFC';
+              rctx.fillRect(0, 0, vpW, vpH);
+              rctx.drawImage(im, 0, -sy * sc, vpW, (im.naturalHeight / (im.naturalWidth || 1)) * vpW);
+              if (lc && lc.width > 0 && (liveStrokes.length > 0 || liveCur)) { try { rctx.drawImage(lc, 0, 0, vpW, vpH); } catch (e) {} }
+            } catch (e) {}
+          };
+          recOn = true; recStart = Date.now(); liveOn = false; liveStrokes = [];
+          if (lc) { lc.style.display = 'block'; lc.style.pointerEvents = 'none'; redrawLive(); }
+          if (lb) lb.style.display = 'inline-flex';
+          await drawFrame();
+          recMr.start(250);
+          recFT = setInterval(drawFrame, 300);
+          recT = setInterval(() => {
+            if (!recOn) return;
+            const sec = Math.floor((Date.now() - recStart) / 1000);
+            btn.textContent = '⏹ ' + String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+            btn.style.background = '#DC2626'; btn.style.color = '#fff';
+          }, 400);
+          showToast('화면 녹화를 시작했어요');
+        } catch (e) { recOn = false; showToast('녹화를 시작할 수 없어요'); }
+      };
+    })();
+
+    // =========================================================================
+    // 초기화
+    // =========================================================================
+    initTheme();
+    initTree();
+    initUrlValidator();
+    bootAuth();
+  </script>
+</body>
+</html>
