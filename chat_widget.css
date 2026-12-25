@@ -643,7 +643,7 @@ html.dark-mode .wc-call-confirm-msg { color: #94a3b8; }
 /* ── 페이지 안 영상 회의 모달 (자체 무로그인 WebRTC · Supabase Realtime) ─── */
 .wc-call-modal {
   position: fixed; inset: 0;
-  z-index: 95;                 /* 헤더·채팅 패널·모달(z-50)·산타 썰매(z-60) 위 · 토스트(z-100) 아래 */
+  z-index: 95;                 /* 헤더·채팅 패널·모달(z-50) 위 · 토스트(z-100) 아래 */
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
   background: rgba(2, 6, 23, 0.74);
