@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark">
+<html lang="ko" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1029,8 +1029,7 @@
       function storedTheme() { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } }
       function initTheme() {
         var saved = storedTheme();
-        var prefersLight = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
-        applyTheme(saved === 'light' || saved === 'dark' ? saved : (prefersLight ? 'light' : 'dark'));
+        applyTheme(saved === 'light' || saved === 'dark' ? saved : 'light');
         var toggle = document.getElementById('themeToggle');
         if (toggle) {
           toggle.addEventListener('click', function () {

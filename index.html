@@ -1433,8 +1433,8 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     }
   </style>
 
-  <!-- 초기 테마 적용(기기 다크 모드 자동 감지 · localStorage/cookie 미사용) -->
-  <script>try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark-mode");}}catch(e){}</script>
+  <!-- 초기 테마 적용(기본 화이트/라이트 모드 고정 · localStorage/cookie 미사용) -->
+  <script>try{document.documentElement.classList.remove("dark-mode");}catch(e){}</script>
   <!-- [WONIL CHAT POPOUT] ?chat_popout=1 독립 채팅 창 — 첫 페인트부터 포털 본문을 숨긴다(깜빡임 0) -->
   <script>try{if(/[?&]chat_popout=1(?:&|$)/.test(window.location.search)){document.documentElement.classList.add("wc-popout");}}catch(e){}</script>
   <link rel="stylesheet" href="chat_widget.css?v=commchat4" />
@@ -3446,7 +3446,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
     // =========================================================================
     // [테마 — 라이트 / 다크]
-    //  - localStorage·cookie 미사용(매 세션 메모리) · OS(prefers-color-scheme) 자동 + 수동 토글
+    //  - localStorage·cookie 미사용(매 세션 메모리) · 기본 시작은 화이트(라이트) 모드 고정 + 수동 토글
     // =========================================================================
     let themeManual = false;
 
@@ -3501,15 +3501,8 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     }
 
     function initTheme() {
-      let prefersDark = false;
-      try { prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { /* noop */ }
-      setTheme(prefersDark, true);
-      try {
-        const mq = window.matchMedia('(prefers-color-scheme: dark)');
-        const onChange = (ev) => { if (!themeManual) setTheme(ev.matches, true); };
-        if (mq.addEventListener) mq.addEventListener('change', onChange);
-        else if (mq.addListener) mq.addListener(onChange);
-      } catch (e) { /* noop */ }
+      // 시작 기본 테마는 화이트(라이트) 모드 — OS 다크 모드 설정을 따르지 않는다
+      setTheme(false, true);
     }
 
     // =========================================================================
