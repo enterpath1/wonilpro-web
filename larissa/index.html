@@ -2817,8 +2817,10 @@
           .catch(function () { return null; });
       }
 
-      /* ---------- 메모장 (data.memos · Supabase 공유 저장 · PC·모바일 연동) ---------- */
-      var MEMO_MAX_BYTES = 65536; /* larissa_plan_content.data 64KB 제한 */
+      /* ---------- 메모장 (public.larissa_memos — 직원은 보기·작성, 관리자는 수정·삭제) ---------- */
+      var MEMO_TABLE = 'larissa_memos';
+      var MEMO_LOCAL_KEY = 'larissa_memos_local_v1'; /* 로컬 미리보기(file:/localhost) 전용 */
+      var LARISSA_AUTH_KEY = 'sb-xittyrsqdfuafomavxry-auth-token';
       var noteFormEl = document.getElementById('noteForm');
       var noteTitleEl = document.getElementById('noteTitle');
       var noteBodyEl = document.getElementById('noteBody');
@@ -2830,18 +2832,21 @@
       var memos = [];
       var editingMemoId = null;
       var memoBusy = false;
+      var memoAdminToken = null; /* wonilpro_profiles 활성 admin 세션일 때만 채워진다 */
+      var memoAdminEmail = '';
 
+      function fromRow(m) {
+        return {
+          id: (m && m.id != null && String(m.id)) ? String(m.id) : '',
+          title: typeof m.title === 'string' ? m.title : '',
+          body: typeof m.body === 'string' ? m.body : '',
+          createdAt: (m.created_at || m.createdAt) || '',
+          updatedAt: (m.updated_at || m.updatedAt) || ''
+        };
+      }
       function normMemos(list) {
         if (!Array.isArray(list)) return [];
-        return list.filter(function (m) { return m && typeof m === 'object'; }).map(function (m) {
-          return {
-            id: (typeof m.id === 'string' && m.id) ? m.id : ('m' + Math.random().toString(36).slice(2, 10)),
-            title: typeof m.title === 'string' ? m.title : '',
-            body: typeof m.body === 'string' ? m.body : '',
-            createdAt: typeof m.createdAt === 'string' ? m.createdAt : '',
-            updatedAt: typeof m.updatedAt === 'string' ? m.updatedAt : ''
-          };
-        });
+        return list.filter(function (m) { return m && typeof m === 'object'; }).map(fromRow);
       }
 
       function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -2895,21 +2900,23 @@
           body.textContent = m.body;
           li.appendChild(body);
 
-          var acts = document.createElement('div');
-          acts.className = 'note-item-actions';
-          var editBtn = document.createElement('button');
-          editBtn.type = 'button';
-          editBtn.className = 'note-edit';
-          editBtn.textContent = '수정';
-          editBtn.addEventListener('click', function () { startEditMemo(m.id); });
-          var delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'note-del';
-          delBtn.textContent = '삭제';
-          delBtn.addEventListener('click', function () { deleteMemo(m.id); });
-          acts.appendChild(editBtn);
-          acts.appendChild(delBtn);
-          li.appendChild(acts);
+          if (memoAdminToken) {
+            var acts = document.createElement('div');
+            acts.className = 'note-item-actions';
+            var editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'note-edit';
+            editBtn.textContent = '수정';
+            editBtn.addEventListener('click', function () { startEditMemo(m.id); });
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'note-del';
+            delBtn.textContent = '삭제';
+            delBtn.addEventListener('click', function () { deleteMemo(m.id); });
+            acts.appendChild(editBtn);
+            acts.appendChild(delBtn);
+            li.appendChild(acts);
+          }
 
           noteListEl.appendChild(li);
         });
@@ -2922,13 +2929,14 @@
         setMemoEditing(null);
       }
 
-      function loadMemosFrom(raw) {
-        memos = normMemos(raw && raw.memos);
+      function loadMemosFrom(list) {
+        memos = normMemos(list);
         if (editingMemoId && !memos.some(function (m) { return m.id === editingMemoId; })) resetNoteForm();
         renderMemoList();
       }
 
       function startEditMemo(id) {
+        if (!memoAdminToken) return;
         var m = null;
         for (var i = 0; i < memos.length; i++) if (memos[i].id === id) m = memos[i];
         if (!m) return;
@@ -2941,56 +2949,162 @@
         if (noteBodyEl) noteBodyEl.focus({ preventScroll: true });
       }
 
-      function memoUid() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
-
-      function byteSize(obj) {
-        var json = JSON.stringify(obj);
-        try { return new TextEncoder().encode(json).length; } catch (e) { return json.length; }
-      }
-
-      function memoLoadData() {
-        if (CMS_SUPABASE_URL && CMS_SUPABASE_KEY) {
-          var url = CMS_SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + CMS_TABLE + '?id=eq.main&select=data';
-          return fetch(url, {
-            headers: { apikey: CMS_SUPABASE_KEY, Authorization: 'Bearer ' + CMS_SUPABASE_KEY, Accept: 'application/json' }
-          }).then(function (r) {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            return r.json();
-          }).then(function (rows) {
-            var data = rows && rows[0] && rows[0].data;
-            if (!data || typeof data !== 'object') throw new Error('데이터 없음');
-            return data;
-          });
-        }
-        return Promise.resolve(readLocal() || clone(DEFAULT_DATA));
-      }
-
-      function memoSaveData(data) {
-        if (CMS_SUPABASE_URL && CMS_SUPABASE_KEY) {
-          var url = CMS_SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + CMS_TABLE + '?id=eq.main';
-          return fetch(url, {
-            method: 'PATCH',
-            headers: {
-              apikey: CMS_SUPABASE_KEY,
-              Authorization: 'Bearer ' + CMS_SUPABASE_KEY,
-              'Content-Type': 'application/json',
-              Prefer: 'return=minimal'
-            },
-            body: JSON.stringify({ data: data })
-          }).then(function (r) {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-          });
-        }
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return Promise.resolve(); }
-        catch (e) { return Promise.reject(e); }
-      }
-
-      function cacheMemos(list) {
+      function memoReadLocalList() {
         try {
-          var s = localStorage.getItem(STORAGE_KEY);
-          var o = s ? JSON.parse(s) : null;
-          if (o && typeof o === 'object') { o.memos = list; localStorage.setItem(STORAGE_KEY, JSON.stringify(o)); }
+          var s = localStorage.getItem(MEMO_LOCAL_KEY);
+          var a = s ? JSON.parse(s) : null;
+          return Array.isArray(a) ? a : [];
+        } catch (e) { return []; }
+      }
+      function memoWriteLocalList(list) {
+        try { localStorage.setItem(MEMO_LOCAL_KEY, JSON.stringify(list)); } catch (e) {}
+      }
+      function memoBaseUrl() { return CMS_SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + MEMO_TABLE; }
+
+      /* 목록 조회 — 누구나 가능 (공개 SELECT) */
+      function memoFetchList() {
+        if (!CMS_SUPABASE_URL || !CMS_SUPABASE_KEY) return Promise.resolve(normMemos(memoReadLocalList()));
+        return fetch(memoBaseUrl() + '?select=id,title,body,created_at,updated_at&order=created_at.desc', {
+          headers: { apikey: CMS_SUPABASE_KEY, Authorization: 'Bearer ' + CMS_SUPABASE_KEY, Accept: 'application/json' }
+        }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }).then(function (rows) { return normMemos(rows); });
+      }
+
+      /* 새 메모 작성 — anon 키로 INSERT 허용 (직원 누구나) */
+      function memoInsert(title, body) {
+        if (!CMS_SUPABASE_URL || !CMS_SUPABASE_KEY) {
+          var list = normMemos(memoReadLocalList());
+          var nowIso = new Date().toISOString();
+          var row = { id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), title: title, body: body, createdAt: nowIso, updatedAt: nowIso };
+          list.unshift(row);
+          memoWriteLocalList(list);
+          return Promise.resolve(fromRow(row));
+        }
+        return fetch(memoBaseUrl(), {
+          method: 'POST',
+          headers: {
+            apikey: CMS_SUPABASE_KEY,
+            Authorization: 'Bearer ' + CMS_SUPABASE_KEY,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Prefer: 'return=representation'
+          },
+          body: JSON.stringify({ title: title, body: body })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }).then(function (rows) { return fromRow(Array.isArray(rows) ? rows[0] : rows); });
+      }
+
+      /* 수정 — 관리자 JWT 로만 (RLS: wonilpro_is_admin()) */
+      function memoUpdate(id, title, body) {
+        var nowIso = new Date().toISOString();
+        if (!CMS_SUPABASE_URL || !CMS_SUPABASE_KEY) {
+          var prev = null;
+          var list = normMemos(memoReadLocalList()).map(function (m) {
+            if (m.id !== id) return m;
+            prev = m;
+            return { id: id, title: title, body: body, createdAt: m.createdAt, updatedAt: nowIso };
+          });
+          memoWriteLocalList(list);
+          return Promise.resolve({ id: id, title: title, body: body, createdAt: (prev && prev.createdAt) || nowIso, updatedAt: nowIso });
+        }
+        return fetch(memoBaseUrl() + '?id=eq.' + encodeURIComponent(id), {
+          method: 'PATCH',
+          headers: {
+            apikey: CMS_SUPABASE_KEY,
+            Authorization: 'Bearer ' + memoAdminToken,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Prefer: 'return=representation'
+          },
+          body: JSON.stringify({ title: title, body: body, updated_at: nowIso })
+        }).then(function (r) {
+          if (r.status === 401 || r.status === 403) throw new Error('AUTH ' + r.status);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json().catch(function () { return null; });
+        }).then(function (rows) { return fromRow(Array.isArray(rows) ? rows[0] : rows); });
+      }
+
+      /* 삭제 — 관리자 JWT 로만 (RLS: wonilpro_is_admin()) */
+      function memoDelete(id) {
+        if (!CMS_SUPABASE_URL || !CMS_SUPABASE_KEY) {
+          memoWriteLocalList(normMemos(memoReadLocalList()).filter(function (m) { return m.id !== id; }));
+          return Promise.resolve();
+        }
+        return fetch(memoBaseUrl() + '?id=eq.' + encodeURIComponent(id), {
+          method: 'DELETE',
+          headers: { apikey: CMS_SUPABASE_KEY, Authorization: 'Bearer ' + memoAdminToken, Prefer: 'return=minimal' }
+        }).then(function (r) {
+          if (r.status === 401 || r.status === 403) throw new Error('AUTH ' + r.status);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+        });
+      }
+
+      /* 관리자 판별 — 같은 도메인 wonilpro.com 공유 세션(sb-xittyrsqdfuafomavxry-auth-token)
+         + wonilpro_profiles 의 role='admin' && status='active' 일 때만 수정·삭제 버튼을 보여 준다. */
+      function memoReadSharedSession() {
+        var raw = null;
+        try { raw = localStorage.getItem(LARISSA_AUTH_KEY); } catch (e) {}
+        if (!raw) {
+          var parts = [], i = 0, chunk = null;
+          try { while (i < 20 && (chunk = localStorage.getItem(LARISSA_AUTH_KEY + '.' + i)) != null) { parts.push(chunk); i++; } } catch (e) {}
+          if (parts.length) raw = parts.join('');
+        }
+        if (!raw) return null;
+        try { var s = JSON.parse(raw); return s && typeof s === 'object' ? s : null; } catch (e) { return null; }
+      }
+      function memoWriteSharedSession(sess) {
+        try {
+          for (var i = 0; i < 20; i++) { if (localStorage.getItem(LARISSA_AUTH_KEY + '.' + i) == null) break; localStorage.removeItem(LARISSA_AUTH_KEY + '.' + i); }
+          localStorage.setItem(LARISSA_AUTH_KEY, JSON.stringify(sess));
         } catch (e) {}
+      }
+      function memoBuildSession(j) {
+        var expiresIn = Number(j && j.expires_in) || 3600;
+        var expiresAt = Number(j && j.expires_at) || (Math.floor(Date.now() / 1000) + expiresIn);
+        return { access_token: j.access_token, token_type: j.token_type || 'bearer', expires_in: expiresIn, expires_at: expiresAt, refresh_token: j.refresh_token || '', user: j.user || null };
+      }
+      function memoCheckAdmin() {
+        if (!CMS_SUPABASE_URL || !CMS_SUPABASE_KEY) { memoAdminToken = null; memoAdminEmail = ''; return Promise.resolve(false); }
+        var sess = memoReadSharedSession();
+        if (!sess || !sess.access_token) { memoAdminToken = null; memoAdminEmail = ''; return Promise.resolve(false); }
+        var now = Math.floor(Date.now() / 1000);
+        var exp = Number(sess.expires_at) || 0;
+        var ready = (exp && exp > now + 60)
+          ? Promise.resolve(sess)
+          : (!sess.refresh_token ? Promise.resolve(null) : fetch(CMS_SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+              method: 'POST',
+              headers: { apikey: CMS_SUPABASE_KEY, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ refresh_token: sess.refresh_token })
+            }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+              if (!j || !j.access_token) return null;
+              var next = memoBuildSession(j);
+              if (!next.user && sess.user) next.user = sess.user;
+              memoWriteSharedSession(next);
+              return next;
+            }).catch(function () { return null; }));
+        return ready.then(function (s) {
+          var uid = s && s.user && s.user.id;
+          if (!s || !s.access_token || !uid) { memoAdminToken = null; memoAdminEmail = ''; return false; }
+          return fetch(CMS_SUPABASE_URL + '/rest/v1/wonilpro_profiles?select=email,role,status&user_id=eq.' + encodeURIComponent(uid), {
+            headers: { apikey: CMS_SUPABASE_KEY, Authorization: 'Bearer ' + s.access_token, Accept: 'application/json' }
+          }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+            var p = rows && rows[0];
+            if (p && p.role === 'admin' && p.status === 'active') {
+              memoAdminToken = s.access_token;
+              memoAdminEmail = p.email || (s.user && s.user.email) || '';
+              return true;
+            }
+            memoAdminToken = null; memoAdminEmail = '';
+            return false;
+          }).catch(function () { memoAdminToken = null; memoAdminEmail = ''; return false; });
+        }).catch(function () { memoAdminToken = null; memoAdminEmail = ''; return false; });
+      }
+      function syncMemoAdmin() {
+        return memoCheckAdmin().then(function () { renderMemoList(); });
       }
 
       function setMemoBusy(busy) {
@@ -3007,68 +3121,57 @@
         var body = noteBodyEl.value.replace(/\r\n/g, '\n').trim();
         if (!body) { setNoteStatus('내용을 입력해 주세요.', 'err'); noteBodyEl.focus(); return; }
         if (title.length > 80) title = title.slice(0, 80);
-        var now = new Date().toISOString();
         var wasEditing = !!editingMemoId;
+        var editId = editingMemoId;
+        if (wasEditing && !memoAdminToken) { setNoteStatus('관리자만 수정할 수 있습니다.', 'err'); return; }
         setMemoBusy(true);
         setNoteStatus('저장 중…', null);
-        memoLoadData().then(function (cur) {
-          var next = clone(cur);
-          var list = Array.isArray(cur.memos) ? cur.memos.slice() : [];
-          var found = false;
-          if (editingMemoId) {
-            for (var i = 0; i < list.length; i++) {
-              if (list[i] && list[i].id === editingMemoId) {
-                list[i] = {
-                  id: list[i].id, title: title, body: body,
-                  createdAt: list[i].createdAt || now, updatedAt: now
-                };
-                found = true;
-                break;
-              }
-            }
+        var op = wasEditing ? memoUpdate(editId, title, body) : memoInsert(title, body);
+        op.then(function (row) {
+          if (wasEditing) {
+            if (row && row.id) memos = memos.map(function (m) { return m.id === editId ? row : m; });
+          } else if (row && row.id) {
+            memos.unshift(row);
           }
-          if (!found) {
-            list.unshift({ id: memoUid(), title: title, body: body, createdAt: now, updatedAt: now });
-          }
-          next.memos = list;
-          if (byteSize(next) > MEMO_MAX_BYTES) {
-            var err = new Error('too-large'); err.code = 'TOO_LARGE'; throw err;
-          }
-          return memoSaveData(next).then(function () { return next; });
-        }).then(function (next) {
-          memos = normMemos(next.memos);
-          cacheMemos(memos);
           resetNoteForm();
           setMemoBusy(false);
           renderMemoList();
           setNoteStatus(wasEditing ? '수정되었습니다.' : '저장되었습니다.', 'ok');
         }).catch(function (e) {
           setMemoBusy(false);
-          if (e && e.code === 'TOO_LARGE') setNoteStatus('메모 용량이 64KB를 넘어 저장할 수 없습니다.', 'err');
-          else setNoteStatus('저장하지 못했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+          var msg = String((e && e.message) || '');
+          if (msg.indexOf('AUTH') === 0) {
+            memoAdminToken = null; memoAdminEmail = ''; editingMemoId = null;
+            setNoteStatus('관리자 로그인이 만료되었습니다. 다시 로그인해 주세요.', 'err');
+            renderMemoList();
+          } else {
+            setNoteStatus(wasEditing ? '수정하지 못했습니다. 잠시 후 다시 시도해 주세요.' : '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+          }
         });
       }
 
       function deleteMemo(id) {
         if (memoBusy) return;
+        if (!memoAdminToken) return;
         if (!window.confirm('정말 삭제하시겠습니까?')) return;
         setMemoBusy(true);
         setNoteStatus('삭제 중…', null);
-        memoLoadData().then(function (cur) {
-          var next = clone(cur);
-          var list = (Array.isArray(cur.memos) ? cur.memos : []).filter(function (m) { return !(m && m.id === id); });
-          next.memos = list;
-          return memoSaveData(next).then(function () { return next; });
-        }).then(function (next) {
-          memos = normMemos(next.memos);
-          cacheMemos(memos);
+        memoDelete(id).then(function () {
+          memos = memos.filter(function (m) { return m.id !== id; });
           if (editingMemoId === id) resetNoteForm();
           setMemoBusy(false);
           renderMemoList();
           setNoteStatus('삭제되었습니다.', 'ok');
-        }).catch(function () {
+        }).catch(function (e) {
           setMemoBusy(false);
-          setNoteStatus('삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+          var msg = String((e && e.message) || '');
+          if (msg.indexOf('AUTH') === 0) {
+            memoAdminToken = null; memoAdminEmail = ''; editingMemoId = null;
+            setNoteStatus('관리자 로그인이 만료되었습니다. 다시 로그인해 주세요.', 'err');
+            renderMemoList();
+          } else {
+            setNoteStatus('삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+          }
         });
       }
 
@@ -3079,10 +3182,20 @@
         noteCancelEl.addEventListener('click', function () { resetNoteForm(); setNoteStatus('', null); renderMemoList(); });
       }
 
+      // 메모장 초기화 — 목록은 공개 조회(anon SELECT), 수정·삭제 버튼은 관리자 로그인(공유 세션)일 때만
+      if (!CMS_SUPABASE_URL || !CMS_SUPABASE_KEY) {
+        memos = normMemos(memoReadLocalList());
+        renderMemoList();
+      } else {
+        memoFetchList().then(function (list) { memos = list; renderMemoList(); }).catch(function () { renderMemoList(); });
+      }
+      syncMemoAdmin();
+      window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('sb-') === 0) syncMemoAdmin(); });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) syncMemoAdmin(); });
+
       var local = readLocal();
       if (local) apply(local);
-      loadMemosFrom(local || null);
-      fetchRemote().then(function (remote) { if (remote) { apply(remote); loadMemosFrom(remote); } });
+      fetchRemote().then(function (remote) { if (remote) apply(remote); });
     })();
   </script>
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>라리사디지털 뱅크 어드민 · 사업 계획안 편집</title>
-  <meta name="description" content="라리사디지털 뱅크 사업 계획안 편집 어드민 — 로그인 없이 5단 서비스 구조·기본 문구·핵심 서비스/차별화/메모를 편집합니다." />
+  <meta name="description" content="라리사디지털 뱅크 사업 계획안 편집 어드민 — WONIL PROJECT 관리자 로그인 후 5단 서비스 구조·기본 문구·핵심 서비스/차별화/메모를 편집합니다." />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
   <meta name="color-scheme" content="dark light" />
@@ -567,9 +567,48 @@
       padding: 12px 0 0;
       background: none;
     }
+    /* ---------- 🔐 관리자 로그인 게이트 (wonilpro 관리자 전용) ---------- */
+    body.larissa-locked .site-header,
+    body.larissa-locked .admin-main,
+    body.larissa-locked .save-bar { display: none !important; }
+    body:not(.larissa-locked) .larissa-gate { display: none !important; }
+    .larissa-gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; }
+    .larissa-gate-card { width: 100%; max-width: 420px; padding: 28px 26px; border-radius: 18px; border: 1px solid var(--gold-line); background: var(--panel); box-shadow: 0 24px 60px rgba(0, 0, 0, .35); display: flex; flex-direction: column; gap: 12px; }
+    .larissa-gate .gate-badge { align-self: flex-start; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--gold-line); background: var(--gold-soft); color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+    .larissa-gate h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+    .larissa-gate .gate-lead { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.55; word-break: keep-all; }
+    .larissa-gate .gate-form { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+    .larissa-gate input { width: 100%; min-width: 0; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--input-bg); color: var(--text); font-size: 14px; line-height: 1.4; }
+    .larissa-gate input:focus { outline: none; border-color: var(--gold-line); box-shadow: 0 0 0 3px var(--gold-soft); }
+    .larissa-gate .gate-msg { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--warn-line); background: var(--warn-soft); color: var(--warn); font-size: 12.5px; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+    .larissa-gate .gate-submit { width: 100%; }
+    .larissa-gate .gate-submit:disabled { opacity: .7; cursor: wait; }
+    .larissa-gate .gate-foot { margin: 4px 0 0; font-size: 12.5px; }
+    .larissa-gate .gate-foot a { color: var(--muted); text-decoration: none; }
+    .larissa-gate .gate-foot a:hover { color: var(--gold); }
   </style>
 </head>
-<body>
+<body class="larissa-locked">
+
+  <!-- 🔐 관리자 로그인 게이트 — WONIL PROJECT 관리자(role=admin · status=active)만 편집 화면을 연다 -->
+  <section id="larissaGate" class="larissa-gate" aria-labelledby="larissaGateTitle">
+    <div class="larissa-gate-card">
+      <span class="gate-badge">WONIL PROJECT · ADMIN</span>
+      <h1 id="larissaGateTitle">라리사 사업계획안 편집</h1>
+      <p class="gate-lead">WONIL PROJECT 관리자 계정으로 로그인하면 편집 화면이 열립니다.</p>
+      <form id="larissaGateForm" class="gate-form" novalidate>
+        <label class="field"><span>아이디</span>
+          <input type="text" id="larissaGateId" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="발급받은 아이디 (예: enterpath)" required />
+        </label>
+        <label class="field"><span>비밀번호</span>
+          <input type="password" id="larissaGatePw" name="password" autocomplete="current-password" placeholder="비밀번호" required />
+        </label>
+        <div id="larissaGateMsg" class="gate-msg" role="alert" aria-live="polite" hidden></div>
+        <button type="submit" class="btn primary gate-submit" id="larissaGateSubmit">관리자 로그인</button>
+      </form>
+      <p class="gate-foot"><a href="../">← 라리사 사업계획안으로 돌아가기</a></p>
+    </div>
+  </section>
 
   <header class="site-header">
     <div class="wrap header-inner">
@@ -598,7 +637,7 @@
   </header>
 
   <main class="wrap admin-main">
-    <div class="notice-bar" id="noticeBar"><span class="dot" aria-hidden="true"></span>로그인 없이 바로 편집 가능 · 민감 정보/비밀번호 입력 금지</div>
+    <div class="notice-bar" id="noticeBar"><span class="dot" aria-hidden="true"></span>WONIL PROJECT 관리자 로그인 후 편집 가능 · 민감 정보/비밀번호 입력 금지</div>
 
     <section class="page-head">
       <div>
@@ -693,10 +732,11 @@
 
   <script id="larissaAdminScript">
     /* ============================================================
-       라리사 사업 계획안 어드민 — 로그인 없이 편집
+       라리사 사업 계획안 어드민 — WONIL PROJECT 관리자 로그인 후 편집
        - 로컬 미리보기: localStorage('larissa_plan_cms_v1')
-       - 실서버 배포 시: Supabase 공개 테이블 larissa_plan_content (id='main') 1행 PATCH
-         · anon(publishable) 키만 사용 (비밀 키 금지) · RLS로 SELECT/UPDATE(main)만 허용
+       - 실서버 배포 시: Supabase larissa_plan_content (id='main') 1행 PATCH
+         · 조회는 anon(publishable) 키 · 저장(PATCH)은 관리자 로그인 JWT(Authorization: Bearer <access_token>)
+         · RLS: SELECT(anon·관리자) / UPDATE(authenticated 중 wonilpro_is_admin()만) — 02_larissa_admin_lock.sql
        ============================================================ */
     (function () {
       'use strict';
@@ -707,6 +747,8 @@
       var IS_LOCAL_PREVIEW = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(location.hostname);
       var CMS_SUPABASE_URL = IS_LOCAL_PREVIEW ? '' : 'https://xittyrsqdfuafomavxry.supabase.co';
       var CMS_SUPABASE_KEY = IS_LOCAL_PREVIEW ? '' : 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
+      // 관리자 로그인 게이트가 채워 주는 세션 토큰. 저장(PATCH)은 이 토큰으로만 한다 (anon 키로는 UPDATE 불가).
+      var ADMIN_ACCESS_TOKEN = null;
 
       var DEFAULT_DATA = {
   "version": 1,
@@ -1247,8 +1289,10 @@
       /* ---------- 저장 / 불러오기 ---------- */
       function saveRemote(data) {
         if (!CMS_SUPABASE_URL || !CMS_SUPABASE_KEY) return Promise.resolve({ skipped: true });
+        if (!ADMIN_ACCESS_TOKEN) { lockEditor('관리자 로그인이 필요합니다. 다시 로그인해 주세요.'); return Promise.reject(new Error('AUTH_NO_TOKEN')); }
         var base = CMS_SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + CMS_TABLE;
         // 메모장(data.memos)은 이 어드민에서 편집하지 않으므로, 저장 직전 최신 원격 data의 memos를 그대로 보존해 함께 PATCH한다
+        // (GET 은 공개 SELECT — anon 키로 조회)
         return fetch(base + '?id=eq.main&select=data', {
           headers: { apikey: CMS_SUPABASE_KEY, Authorization: 'Bearer ' + CMS_SUPABASE_KEY, Accept: 'application/json' }
         }).then(function (r) {
@@ -1261,13 +1305,14 @@
             method: 'PATCH',
             headers: {
               apikey: CMS_SUPABASE_KEY,
-              Authorization: 'Bearer ' + CMS_SUPABASE_KEY,
+              Authorization: 'Bearer ' + ADMIN_ACCESS_TOKEN,
               'Content-Type': 'application/json',
               Prefer: 'return=minimal'
             },
             body: JSON.stringify({ data: data })
           });
         }).then(function (r) {
+          if (r.status === 401 || r.status === 403) { lockEditor('관리자 로그인이 만료되었거나 권한이 없습니다. 다시 로그인해 주세요.'); throw new Error('AUTH ' + r.status); }
           if (!r.ok) throw new Error('HTTP ' + r.status);
           return { ok: true };
         });
@@ -1330,8 +1375,9 @@
         saveRemote(d).then(function () {
           setSaveStatus(d.updatedAt, 'Supabase');
           toast('저장되었습니다 · Supabase 반영 완료');
-        }).catch(function () {
-          toast('로컬에는 저장되었지만 Supabase 저장에 실패했습니다.', true);
+        }).catch(function (err) {
+          var authErr = String((err && err.message) || '').indexOf('AUTH') === 0;
+          toast(authErr ? '관리자 로그인이 만료되었거나 권한이 없습니다. 다시 로그인해 주세요.' : '로컬에는 저장되었지만 Supabase 저장에 실패했습니다.', true);
         });
       }
 
@@ -1477,6 +1523,168 @@
         if (remote.updatedAt) setSaveStatus(remote.updatedAt, 'Supabase');
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       });
+
+      /* ---------- 🔐 관리자 로그인 게이트 ----------
+         - WONIL PROJECT 관리자(wonilpro_profiles role='admin', status='active')만 편집 화면을 연다.
+         - 같은 도메인 wonilpro.com 의 Supabase 세션(sb-xittyrsqdfuafomavxry-auth-token)을 공유하고,
+           저장(PATCH)은 anon 키가 아니라 로그인한 관리자 JWT 로만 보낸다 (02_larissa_admin_lock.sql). */
+      var LARISSA_AUTH_KEY = 'sb-xittyrsqdfuafomavxry-auth-token';
+      var AUTH_EMAIL_DOMAIN = 'wonilpro.com';
+
+      function gateEl(id) { return document.getElementById(id); }
+      function gateMsg(text) {
+        var box = gateEl('larissaGateMsg');
+        if (!box) return;
+        box.textContent = text || '';
+        box.hidden = !text;
+      }
+      function lockEditor(text) {
+        ADMIN_ACCESS_TOKEN = null;
+        document.body.classList.add('larissa-locked');
+        if (text) gateMsg(text);
+      }
+      function unlockEditor(token) {
+        ADMIN_ACCESS_TOKEN = token;
+        gateMsg('');
+        var pw = gateEl('larissaGatePw');
+        if (pw) pw.value = '';
+        document.body.classList.remove('larissa-locked');
+      }
+      function toAuthEmail(raw) {
+        var v = String(raw || '').trim().toLowerCase();
+        if (!v) return '';
+        return v.indexOf('@') >= 0 ? v : v + '@' + AUTH_EMAIL_DOMAIN;
+      }
+      function readSharedSession() {
+        var raw = null;
+        try { raw = localStorage.getItem(LARISSA_AUTH_KEY); } catch (e) {}
+        if (!raw) {
+          var parts = [], i = 0, chunk = null;
+          try { while (i < 20 && (chunk = localStorage.getItem(LARISSA_AUTH_KEY + '.' + i)) != null) { parts.push(chunk); i++; } } catch (e) {}
+          if (parts.length) raw = parts.join('');
+        }
+        if (!raw) return null;
+        try { var s = JSON.parse(raw); return s && typeof s === 'object' ? s : null; } catch (e) { return null; }
+      }
+      function writeSharedSession(sess) {
+        try {
+          for (var i = 0; i < 20; i++) { if (localStorage.getItem(LARISSA_AUTH_KEY + '.' + i) == null) break; localStorage.removeItem(LARISSA_AUTH_KEY + '.' + i); }
+          localStorage.setItem(LARISSA_AUTH_KEY, JSON.stringify(sess));
+        } catch (e) {}
+      }
+      function buildSession(j) {
+        var expiresIn = Number(j && j.expires_in) || 3600;
+        var expiresAt = Number(j && j.expires_at) || (Math.floor(Date.now() / 1000) + expiresIn);
+        return {
+          access_token: j.access_token,
+          token_type: j.token_type || 'bearer',
+          expires_in: expiresIn,
+          expires_at: expiresAt,
+          refresh_token: j.refresh_token || '',
+          user: j.user || null
+        };
+      }
+      function fetchOwnProfile(uid, token) {
+        return fetch(CMS_SUPABASE_URL + '/rest/v1/wonilpro_profiles?select=email,role,status,display_name&user_id=eq.' + encodeURIComponent(uid), {
+          headers: { apikey: CMS_SUPABASE_KEY, Authorization: 'Bearer ' + token, Accept: 'application/json' }
+        }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (rows) { return rows && rows[0] ? rows[0] : null; })
+          .catch(function () { return null; });
+      }
+      function trySharedAdminSession() {
+        var sess = readSharedSession();
+        if (!sess || !sess.access_token) return Promise.resolve({ ok: false, reason: 'none' });
+        var now = Math.floor(Date.now() / 1000);
+        var exp = Number(sess.expires_at) || 0;
+        var ready = (exp && exp > now + 60)
+          ? Promise.resolve(sess)
+          : (!sess.refresh_token ? Promise.resolve(null) : fetch(CMS_SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+              method: 'POST',
+              headers: { apikey: CMS_SUPABASE_KEY, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ refresh_token: sess.refresh_token })
+            }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+              if (!j || !j.access_token) return null;
+              var oldUser = sess.user || null;
+              var next = buildSession(j);
+              if (!next.user && oldUser) next.user = oldUser;
+              // refresh_token 회전 시 이전 토큰이 폐기될 수 있으므로 새 세션을 같은 키에 되돌려 둔다
+              writeSharedSession(next);
+              return next;
+            }).catch(function () { return null; }));
+        return ready.then(function (s) {
+          if (!s) return { ok: false, reason: 'expired' };
+          var uid = s.user && s.user.id;
+          if (!uid) return { ok: false, reason: 'none' };
+          return fetchOwnProfile(uid, s.access_token).then(function (prof) {
+            if (!prof) return { ok: false, reason: 'profile' };
+            if (prof.role === 'admin' && prof.status === 'active') return { ok: true, token: s.access_token, profile: prof };
+            return { ok: false, reason: 'not_admin', email: prof.email || (s.user && s.user.email) || '' };
+          });
+        });
+      }
+      function adminLogin(idRaw, pw) {
+        var email = toAuthEmail(idRaw);
+        if (!email || !pw) return Promise.reject(new Error('아이디와 비밀번호를 입력해 주세요.'));
+        return fetch(CMS_SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+          method: 'POST',
+          headers: { apikey: CMS_SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, password: pw })
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok || !j.access_token) {
+              var m = String((j && (j.error_description || j.msg || j.error)) || '').toLowerCase();
+              if (r.status === 400 || /invalid|not confirmed/.test(m)) throw new Error('아이디 또는 비밀번호가 일치하지 않습니다.');
+              throw new Error('로그인하지 못했습니다. 잠시 후 다시 시도해 주세요. (' + r.status + ')');
+            }
+            var uid = j.user && j.user.id;
+            return (uid ? fetchOwnProfile(uid, j.access_token) : Promise.resolve(null)).then(function (prof) {
+              if (!prof || prof.role !== 'admin' || prof.status !== 'active') {
+                // 관리자가 아니면 이번 로그인 토큰만 폐기한다 (기존 wonilpro.com 세션은 건드리지 않음)
+                try { fetch(CMS_SUPABASE_URL + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CMS_SUPABASE_KEY, Authorization: 'Bearer ' + j.access_token } }); } catch (e) {}
+                throw new Error('WONIL PROJECT 관리자 권한(활성)이 있는 계정만 편집할 수 있습니다.');
+              }
+              var sess = buildSession(j);
+              if (!sess.user) sess.user = { id: uid, email: email };
+              writeSharedSession(sess);
+              return sess.access_token;
+            });
+          });
+        });
+      }
+
+      if (IS_LOCAL_PREVIEW) {
+        // 로컬 미리보기(file:/localhost)는 Supabase에 접근하지 않는 기존 동작 그대로 — 게이트를 걸지 않는다
+        document.body.classList.remove('larissa-locked');
+      } else {
+        var gateForm = gateEl('larissaGateForm');
+        if (gateForm) {
+          gateForm.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            var idInput = gateEl('larissaGateId');
+            var pwInput = gateEl('larissaGatePw');
+            var submitBtn = gateEl('larissaGateSubmit');
+            var prevLabel = submitBtn ? submitBtn.textContent : '';
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '권한 확인 중...'; }
+            gateMsg('');
+            adminLogin(idInput ? idInput.value : '', pwInput ? pwInput.value : '').then(function (token) {
+              unlockEditor(token);
+              toast('관리자 로그인되었습니다.');
+            }).catch(function (err) {
+              gateMsg((err && err.message) || '로그인하지 못했습니다.');
+            }).then(function () {
+              if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = prevLabel || '관리자 로그인'; }
+            });
+          });
+        }
+
+        trySharedAdminSession().then(function (res) {
+          if (res && res.ok) { unlockEditor(res.token); return; }
+          var msg = '';
+          if (res && res.reason === 'not_admin') msg = '현재 로그인된 계정(' + (res.email || '') + ')은(는) WONIL PROJECT 관리자가 아닙니다. 관리자 계정으로 로그인해 주세요.';
+          else if (res && res.reason === 'expired') msg = '로그인 세션이 만료되었습니다. 다시 로그인해 주세요.';
+          lockEditor(msg);
+        }).catch(function () { lockEditor(''); });
+      }
     })();
   </script>
   <!-- 🧰 내 도구 박스 (wonil-toolbox.js) — wonilpro.com 에 로그인한 관리자·직원에게만 표시 -->
