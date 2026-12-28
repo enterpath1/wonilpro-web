@@ -1247,16 +1247,26 @@
       /* ---------- 저장 / 불러오기 ---------- */
       function saveRemote(data) {
         if (!CMS_SUPABASE_URL || !CMS_SUPABASE_KEY) return Promise.resolve({ skipped: true });
-        var url = CMS_SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + CMS_TABLE + '?id=eq.main';
-        return fetch(url, {
-          method: 'PATCH',
-          headers: {
-            apikey: CMS_SUPABASE_KEY,
-            Authorization: 'Bearer ' + CMS_SUPABASE_KEY,
-            'Content-Type': 'application/json',
-            Prefer: 'return=minimal'
-          },
-          body: JSON.stringify({ data: data })
+        var base = CMS_SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + CMS_TABLE;
+        // 메모장(data.memos)은 이 어드민에서 편집하지 않으므로, 저장 직전 최신 원격 data의 memos를 그대로 보존해 함께 PATCH한다
+        return fetch(base + '?id=eq.main&select=data', {
+          headers: { apikey: CMS_SUPABASE_KEY, Authorization: 'Bearer ' + CMS_SUPABASE_KEY, Accept: 'application/json' }
+        }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }).then(function (rows) {
+          var cur = rows && rows[0] && rows[0].data;
+          if (cur && typeof cur === 'object' && cur.memos !== undefined && data.memos === undefined) data.memos = cur.memos;
+          return fetch(base + '?id=eq.main', {
+            method: 'PATCH',
+            headers: {
+              apikey: CMS_SUPABASE_KEY,
+              Authorization: 'Bearer ' + CMS_SUPABASE_KEY,
+              'Content-Type': 'application/json',
+              Prefer: 'return=minimal'
+            },
+            body: JSON.stringify({ data: data })
+          });
         }).then(function (r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
           return { ok: true };
@@ -1299,6 +1309,8 @@
             return;
           }
         }
+        var prevLocal = readLocal();
+        if (prevLocal && prevLocal.memos !== undefined && d.memos === undefined) d.memos = prevLocal.memos;
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
         catch (e) { toast('브라우저 저장소에 저장하지 못했습니다.', true); return; }
 
@@ -1459,6 +1471,7 @@
       loadRemote().then(function (remote) {
         if (!remote) return;
         state = normalize(remote);
+        if (Array.isArray(remote.memos)) state.memos = remote.memos;
         populate();
         updateSizeInfo();
         if (remote.updatedAt) setSaveStatus(remote.updatedAt, 'Supabase');
