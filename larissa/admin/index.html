@@ -489,6 +489,57 @@
     @media (max-width: 760px) {
       .size-info { order: 0; }
     }
+    /* ---------- 서비스 구조 Q&A · 서비스 제안 트리 편집 ---------- */
+    .sec-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 26px 2px 10px;
+    }
+    .sec-row .sub-head { margin: 0; }
+    .qna-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .qna-edit .ec-head { flex-wrap: wrap; row-gap: 6px; }
+    .qna-edit.is-done { border-color: var(--ok-line); background: linear-gradient(180deg, var(--ok-soft) 0%, var(--panel) 42%); }
+    .qna-edit textarea { min-height: 86px; }
+    .qna-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+    .qna-tools .ec-status { margin-left: 0; }
+    .qna-custom-wrap[hidden] { display: none; }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .icon-btn:hover:not(:disabled) { color: var(--gold); border-color: var(--gold-line); background: var(--gold-soft); }
+    .icon-btn:disabled { opacity: 0.35; cursor: default; }
+    .icon-btn.is-del:hover:not(:disabled) { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
+    .qna-empty {
+      grid-column: 1 / -1;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px dashed var(--line-strong);
+      background: var(--none-soft);
+      color: var(--muted);
+      font-size: 12.5px;
+      text-align: center;
+      word-break: keep-all;
+    }
+    @media (max-width: 900px) {
+      .qna-grid { grid-template-columns: minmax(0, 1fr); }
+    }
   </style>
 
   <style id="adieu-2026-css">
@@ -656,8 +707,19 @@
 
     <!-- ===== 01. 5단 서비스 구조 트리 ===== -->
     <section class="panel is-active" id="panel-tree" data-panel="tree" role="tabpanel">
-      <p class="panel-lead">01~05 각각의 <b>상태(확정/입력 대기)</b> · <b>항목명</b> · <b>영문/부제</b> · <b>상세 내용</b>을 입력합니다. 저장하면 <code>/larissa</code>의 5단 트리에 그대로 반영됩니다.</p>
+      <p class="panel-lead">01~05 각각의 <b>상태(확정/입력 대기)</b> · <b>항목명</b> · <b>영문/부제</b> · <b>상세 내용</b>을 입력합니다. 저장하면 <code>/larissa</code>의 5단 트리에 그대로 반영됩니다. 아래 <b>서비스 구조 Q&amp;A</b>와 <b>서비스 제안</b> 5칸 트리도 함께 저장됩니다.</p>
       <div class="tree-grid" id="treeFields"></div>
+
+      <div class="sec-row">
+        <h2 class="sub-head">서비스 구조 Q&amp;A <span class="hint">분류 · 질문 · 답변 · 상태</span></h2>
+        <button type="button" class="btn ghost small" id="qnaAddBtn">+ 질문 추가</button>
+      </div>
+      <div class="qna-grid" id="qnaFields"></div>
+
+      <div class="sec-row">
+        <h2 class="sub-head">서비스 제안 <span class="hint">5칸 트리 · 01~05</span></h2>
+      </div>
+      <div class="tree-grid" id="proposalTreeFields"></div>
     </section>
 
     <!-- ===== 02. 기본 문구 (히어로) ===== -->
@@ -799,6 +861,75 @@
       "title": "(항목 미정)",
       "sub": "",
       "detail": "입력 대기"
+    }
+  ],
+  "qna": [
+    {
+      "cat": "01 카드",
+      "q": "법인카드 발급 비용은 얼마인가요?",
+      "a": "현재 자료에 법인카드 발급 비용이 비어 있습니다. 개인카드는 15만 원으로 기재되어 있으며, 법인 발급 비용은 확인이 필요합니다.",
+      "status": "check"
+    },
+    {
+      "cat": "01 카드",
+      "q": "카드의 장·단점은 무엇인가요?",
+      "a": "현재 자료에 장·단점 항목이 비어 있습니다. 타사 대비 강점과 유의사항은 확인이 필요합니다.",
+      "status": "check"
+    },
+    {
+      "cat": "02 코인",
+      "q": "코인트랜 수수료 5%는 어떤 거래에 부과되나요?",
+      "a": "현재 02 디지털 코인 수익 구조에 코인트랜 수수료 5%로 기재되어 있습니다. 충전·전송·환전 중 정확한 적용 범위는 확인이 필요합니다.",
+      "status": "check"
+    },
+    {
+      "cat": "03 볼트",
+      "q": "감정가 50~60% 중 기준 비율은 어떻게 정해지나요?",
+      "a": "계약 조건은 감정가의 50~60%, 무이자 30일로 기재되어 있습니다. 명품·중고차 등 물품별 산정 기준은 확인이 필요합니다.",
+      "status": "check"
+    },
+    {
+      "cat": "03 볼트",
+      "q": "채무불이행 시 고이비토 매입가(예: 900만 원)는 확정 보장인가요?",
+      "a": "감정가 1,000만 원 → 500만 원 지급 → 900만 원 매입(수익 400만 원)은 예시 시나리오입니다. 실제 매입 보장 여부와 조건은 확인이 필요합니다.",
+      "status": "check"
+    }
+  ],
+  "proposalTree": [
+    {
+      "no": "01",
+      "status": "pending",
+      "title": "(항목 미정)",
+      "sub": "",
+      "detail": ""
+    },
+    {
+      "no": "02",
+      "status": "pending",
+      "title": "(항목 미정)",
+      "sub": "",
+      "detail": ""
+    },
+    {
+      "no": "03",
+      "status": "pending",
+      "title": "(항목 미정)",
+      "sub": "",
+      "detail": ""
+    },
+    {
+      "no": "04",
+      "status": "pending",
+      "title": "(항목 미정)",
+      "sub": "",
+      "detail": ""
+    },
+    {
+      "no": "05",
+      "status": "pending",
+      "title": "(항목 미정)",
+      "sub": "",
+      "detail": ""
     }
   ],
   "services": [
@@ -1049,6 +1180,21 @@
       }
       function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
+      /* ---------- 서비스 구조 Q&A 데이터 정리 (공개 화면 larissa/index.html 과 동일 규칙) ---------- */
+      var QNA_CAT_PRESETS = ['01 카드', '02 코인', '03 볼트', '04 익스체인지', '공통'];
+      var QNA_CAT_CUSTOM = '__custom__';
+      function qnaCat(v) {
+        var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+        if (!s) return '공통';
+        var m = /^(\d{2})\s*(.+)$/.exec(s);
+        return m ? m[1] + ' ' + m[2] : s;
+      }
+      function qnaStatus(v) {
+        var s = String(v == null ? '' : v).trim();
+        var low = s.toLowerCase();
+        return (low === 'done' || low === 'ok' || low === 'answered' || low === 'confirmed' || s === '답변 완료') ? 'done' : 'check';
+      }
+
       function normalize(raw) {
         var d = clone(DEFAULT_DATA);
         if (!raw || typeof raw !== 'object') return d;
@@ -1070,6 +1216,35 @@
             });
           }
         }
+        // 서비스 구조 Q&A — DB에 없거나 비어 있으면 초기 5개(DEFAULT_DATA.qna) 그대로 유지
+        if (Array.isArray(raw.qna)) {
+          var qOut = [];
+          for (var qi = 0; qi < raw.qna.length; qi++) {
+            var qIt = raw.qna[qi];
+            if (!qIt || typeof qIt !== 'object') continue;
+            var qQ = qIt.q != null ? qIt.q : qIt.question;
+            var qA = qIt.a != null ? qIt.a : qIt.answer;
+            qOut.push({
+              cat: qnaCat(qIt.cat != null ? qIt.cat : (qIt.category != null ? qIt.category : qIt.tag)),
+              q: typeof qQ === 'string' ? qQ : (qQ == null ? '' : String(qQ)),
+              a: typeof qA === 'string' ? qA : (qA == null ? '' : String(qA)),
+              status: qnaStatus(qIt.status)
+            });
+          }
+          if (qOut.length) d.qna = qOut;
+        }
+        // 서비스 제안 5칸 트리 — DB에 없거나 비어 있으면 기본 5칸(pending) 유지, 번호는 항상 01~05
+        if (Array.isArray(raw.proposalTree)) {
+          for (var pi = 0; pi < d.proposalTree.length; pi++) {
+            var pt = raw.proposalTree[pi];
+            if (!pt || typeof pt !== 'object') continue;
+            if (pt.status === 'filled' || pt.status === 'pending') d.proposalTree[pi].status = pt.status;
+            ['title', 'sub', 'detail'].forEach(function (k) {
+              if (typeof pt[k] === 'string') d.proposalTree[pi][k] = pt[k];
+            });
+          }
+        }
+        d.proposalTree.forEach(function (pt, pi2) { pt.no = pad2(pi2 + 1); });
         if (Array.isArray(raw.services)) {
           for (var j = 0; j < d.services.length; j++) {
             var sv = raw.services[j];
@@ -1193,27 +1368,28 @@
       }
 
       /* ---------- 폼 생성 ---------- */
-      function buildTreeFields() {
-        var host = document.getElementById('treeFields');
-        host.innerHTML = state.tree.map(function (it, i) {
-          var no = it.no || pad2(i + 1);
-          return '<article class="edit-card tree-edit" data-idx="' + i + '">' +
-            '<div class="ec-head">' +
-              '<span class="t-no">' + esc(no) + '</span>' +
-              '<span class="ec-label">서비스 ' + esc(no) + '</span>' +
-              '<label class="ec-status"><span class="st-label">상태</span>' +
-                '<select data-path="tree.' + i + '.status" data-status-select aria-label="' + esc(no) + ' 상태">' +
-                  '<option value="filled">확정</option><option value="pending">입력 대기</option>' +
-                '</select>' +
-              '</label>' +
-            '</div>' +
-            '<div class="field-grid two">' +
-              '<label class="field"><span>항목명</span><input type="text" maxlength="60" data-path="tree.' + i + '.title" placeholder="예: 라리사 볼트" /></label>' +
-              '<label class="field"><span>영문 / 부제</span><input type="text" maxlength="80" data-path="tree.' + i + '.sub" placeholder="예: LARISSA Vault" /></label>' +
-            '</div>' +
-            '<label class="field"><span>상세 내용</span><textarea rows="2" maxlength="400" data-path="tree.' + i + '.detail" placeholder="상세 내용을 입력하세요"></textarea></label>' +
-          '</article>';
-        }).join('');
+      function treeCardHtml(it, i, pathPrefix, labels, labelPrefix) {
+        var no = it.no || pad2(i + 1);
+        return '<article class="edit-card tree-edit" data-idx="' + i + '">' +
+          '<div class="ec-head">' +
+            '<span class="t-no">' + esc(no) + '</span>' +
+            '<span class="ec-label">' + esc(labelPrefix) + esc(no) + '</span>' +
+            '<label class="ec-status"><span class="st-label">상태</span>' +
+              '<select data-path="' + pathPrefix + '.' + i + '.status" data-status-select aria-label="' + esc(no) + ' 상태">' +
+                '<option value="filled">' + esc(labels.filled) + '</option><option value="pending">' + esc(labels.pending) + '</option>' +
+              '</select>' +
+            '</label>' +
+          '</div>' +
+          '<div class="field-grid two">' +
+            '<label class="field"><span>항목명</span><input type="text" maxlength="60" data-path="' + pathPrefix + '.' + i + '.title" placeholder="예: 라리사 볼트" /></label>' +
+            '<label class="field"><span>영문 / 부제</span><input type="text" maxlength="80" data-path="' + pathPrefix + '.' + i + '.sub" placeholder="예: LARISSA Vault" /></label>' +
+          '</div>' +
+          '<label class="field"><span>상세 내용</span><textarea rows="2" maxlength="400" data-path="' + pathPrefix + '.' + i + '.detail" placeholder="상세 내용을 입력하세요"></textarea></label>' +
+        '</article>';
+      }
+      function bindTreeStatusSync(host) {
+        if (!host || host.__treeStatusBound) return;
+        host.__treeStatusBound = true;
         host.addEventListener('change', function (ev) {
           var sel = ev.target.closest ? ev.target.closest('[data-status-select]') : null;
           if (!sel) return;
@@ -1221,10 +1397,151 @@
           if (card) syncTreeCardState(card, sel.value);
         });
       }
+      function buildTreeFields() {
+        var host = document.getElementById('treeFields');
+        host.innerHTML = state.tree.map(function (it, i) {
+          return treeCardHtml(it, i, 'tree', { filled: '확정', pending: '입력 대기' }, '서비스 ');
+        }).join('');
+        bindTreeStatusSync(host);
+      }
+      /* ---------- 서비스 제안 5칸 트리 편집 (기존 서비스 구조 트리 카드와 동일한 필드) ---------- */
+      function buildProposalTreeFields() {
+        var host = document.getElementById('proposalTreeFields');
+        if (!host) return;
+        host.innerHTML = state.proposalTree.map(function (it, i) {
+          return treeCardHtml(it, i, 'proposalTree', { filled: '작성 완료', pending: '입력 대기' }, '제안 ');
+        }).join('');
+        bindTreeStatusSync(host);
+      }
       function syncTreeCardState(card, status) {
         var pending = status === 'pending';
         card.classList.toggle('is-pending', pending);
         card.classList.toggle('is-filled', !pending);
+      }
+
+      /* ---------- 서비스 구조 Q&A 편집 (초기 5개 · 추가/삭제/순서 이동) ---------- */
+      function readQnaCard(card) {
+        var catSel = card.querySelector('[data-qfield="cat"]');
+        var catVal = catSel ? catSel.value : '공통';
+        if (catVal === QNA_CAT_CUSTOM) {
+          var custom = card.querySelector('[data-qfield="catCustom"]');
+          catVal = custom ? custom.value : '';
+        }
+        var q = card.querySelector('[data-qfield="q"]');
+        var a = card.querySelector('[data-qfield="a"]');
+        var st = card.querySelector('[data-qfield="status"]');
+        return {
+          cat: qnaCat(catVal),
+          q: q ? q.value.trim() : '',
+          a: a ? a.value.replace(/\r\n/g, '\n').trim() : '',
+          status: st && st.value === 'done' ? 'done' : 'check'
+        };
+      }
+      function syncQnaFromDom() {
+        var cards = document.querySelectorAll('#qnaFields .qna-edit');
+        var out = [];
+        cards.forEach(function (card) { out.push(readQnaCard(card)); });
+        state.qna = out;
+      }
+      function buildQnaFields() {
+        var host = document.getElementById('qnaFields');
+        if (!host) return;
+        if (!state.qna.length) {
+          host.innerHTML = '<div class="qna-empty">등록된 질문이 없습니다 — <b>+ 질문 추가</b>로 새 질문을 만들어 보세요.</div>';
+          return;
+        }
+        host.innerHTML = state.qna.map(function (it, i) {
+          var no = 'Q' + (i + 1);
+          var cat = qnaCat(it.cat);
+          var isPreset = QNA_CAT_PRESETS.indexOf(cat) >= 0;
+          var catSel = isPreset ? cat : QNA_CAT_CUSTOM;
+          var catOpts = QNA_CAT_PRESETS.map(function (c) {
+            return '<option value="' + esc(c) + '"' + (c === catSel ? ' selected' : '') + '>' + esc(c) + '</option>';
+          }).join('') + '<option value="' + QNA_CAT_CUSTOM + '"' + (catSel === QNA_CAT_CUSTOM ? ' selected' : '') + '>직접 입력…</option>';
+          var done = qnaStatus(it.status) === 'done';
+          return '<article class="edit-card qna-edit' + (done ? ' is-done' : '') + '" data-idx="' + i + '">' +
+            '<div class="ec-head">' +
+              '<span class="t-no">' + no + '</span>' +
+              '<span class="ec-label">서비스 구조 Q&amp;A</span>' +
+              '<div class="qna-tools">' +
+                '<label class="ec-status"><span class="st-label">상태</span>' +
+                  '<select data-qfield="status" data-status-select aria-label="' + no + ' 상태">' +
+                    '<option value="check"' + (done ? '' : ' selected') + '>확인 필요</option>' +
+                    '<option value="done"' + (done ? ' selected' : '') + '>답변 완료</option>' +
+                  '</select>' +
+                '</label>' +
+                '<button type="button" class="icon-btn" data-qact="up" aria-label="' + no + ' 위로 이동" title="위로 이동"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+                '<button type="button" class="icon-btn" data-qact="down" aria-label="' + no + ' 아래로 이동" title="아래로 이동"' + (i === state.qna.length - 1 ? ' disabled' : '') + '>↓</button>' +
+                '<button type="button" class="icon-btn is-del" data-qact="del" aria-label="' + no + ' 삭제" title="삭제">✕ 삭제</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="field-grid two">' +
+              '<label class="field"><span>분류</span><select data-qfield="cat" aria-label="' + no + ' 분류">' + catOpts + '</select></label>' +
+              '<label class="field qna-custom-wrap" data-qcustom-wrap' + (catSel === QNA_CAT_CUSTOM ? '' : ' hidden') + '><span>분류 직접 입력</span>' +
+                '<input type="text" maxlength="40" data-qfield="catCustom" aria-label="' + no + ' 분류 직접 입력" placeholder="예: 05 대출" value="' + esc(catSel === QNA_CAT_CUSTOM ? cat : '') + '" />' +
+              '</label>' +
+            '</div>' +
+            '<label class="field"><span>질문</span><input type="text" maxlength="200" data-qfield="q" placeholder="질문을 입력하세요" value="' + esc(it.q || '') + '" /></label>' +
+            '<label class="field"><span>답변</span><textarea rows="3" maxlength="800" data-qfield="a" placeholder="답변을 입력하세요 (줄바꿈 지원)">' + esc(it.a || '') + '</textarea></label>' +
+          '</article>';
+        }).join('');
+      }
+      function bindQnaEvents() {
+        var host = document.getElementById('qnaFields');
+        if (!host) return;
+        host.addEventListener('change', function (ev) {
+          var t = ev.target;
+          if (!t || !t.getAttribute) return;
+          var field = t.getAttribute('data-qfield');
+          var card = t.closest ? t.closest('.qna-edit') : null;
+          if (!card) return;
+          if (field === 'cat') {
+            var wrap = card.querySelector('[data-qcustom-wrap]');
+            var custom = card.querySelector('[data-qfield="catCustom"]');
+            if (wrap) wrap.hidden = t.value !== QNA_CAT_CUSTOM;
+            if (custom) {
+              if (t.value === QNA_CAT_CUSTOM) custom.focus();
+              else custom.value = '';
+            }
+          } else if (field === 'status') {
+            card.classList.toggle('is-done', t.value === 'done');
+          }
+        });
+        host.addEventListener('click', function (ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest('[data-qact]') : null;
+          if (!btn) return;
+          var card = btn.closest('.qna-edit');
+          if (!card) return;
+          var cards = host.querySelectorAll('.qna-edit');
+          var idx = Array.prototype.indexOf.call(cards, card);
+          if (idx < 0) return;
+          syncQnaFromDom();
+          var act = btn.getAttribute('data-qact');
+          if (act === 'up' && idx > 0) {
+            var upTmp = state.qna[idx - 1]; state.qna[idx - 1] = state.qna[idx]; state.qna[idx] = upTmp;
+          } else if (act === 'down' && idx < state.qna.length - 1) {
+            var downTmp = state.qna[idx + 1]; state.qna[idx + 1] = state.qna[idx]; state.qna[idx] = downTmp;
+          } else if (act === 'del') {
+            state.qna.splice(idx, 1);
+          } else {
+            return;
+          }
+          buildQnaFields();
+          updateSizeInfo();
+        });
+      }
+      function addQnaItem() {
+        syncQnaFromDom();
+        state.qna.push({ cat: '공통', q: '', a: '', status: 'check' });
+        buildQnaFields();
+        updateSizeInfo();
+        var cards = document.querySelectorAll('#qnaFields .qna-edit');
+        var last = cards[cards.length - 1];
+        if (last) {
+          var qInput = last.querySelector('[data-qfield="q"]');
+          try { last.scrollIntoView({ block: 'center' }); } catch (e) {}
+          if (qInput) qInput.focus();
+        }
       }
 
       function buildSvcFields() {
@@ -1272,6 +1589,11 @@
 
       function collect() {
         var d = clone(DEFAULT_DATA);
+        // 서비스 구조 Q&A — 화면의 카드 순서·내용 그대로 수집해 data.qna 로 명시 포함
+        d.qna = [];
+        document.querySelectorAll('#qnaFields .qna-edit').forEach(function (card) {
+          d.qna.push(readQnaCard(card));
+        });
         document.querySelectorAll('[data-path]').forEach(function (el) {
           var path = el.getAttribute('data-path');
           var v = el.value;
@@ -1281,6 +1603,7 @@
         });
         // 트리 번호는 항상 01~05 고정
         d.tree.forEach(function (t, i) { t.no = pad2(i + 1); });
+        d.proposalTree.forEach(function (t, i) { t.no = pad2(i + 1); });
         d.version = 1;
         d.updatedAt = new Date().toISOString();
         return d;
@@ -1300,7 +1623,14 @@
           return r.json();
         }).then(function (rows) {
           var cur = rows && rows[0] && rows[0].data;
-          if (cur && typeof cur === 'object' && cur.memos !== undefined && data.memos === undefined) data.memos = cur.memos;
+          if (cur && typeof cur === 'object') {
+            // 이 어드민이 편집하지 않는 키(메모장 memos · 알 수 없는 추가 키)는 원격 값 그대로 보존해 함께 PATCH
+            Object.keys(cur).forEach(function (k) {
+              if (data[k] === undefined) data[k] = cur[k];
+            });
+            // memos 는 어드민에서 편집하지 않으므로 원격에 있으면 항상 원격 값 유지
+            if (cur.memos !== undefined) data.memos = cur.memos;
+          }
           return fetch(base + '?id=eq.main', {
             method: 'PATCH',
             headers: {
@@ -1355,11 +1685,18 @@
           }
         }
         var prevLocal = readLocal();
-        if (prevLocal && prevLocal.memos !== undefined && d.memos === undefined) d.memos = prevLocal.memos;
+        if (prevLocal && typeof prevLocal === 'object') {
+          // 이 어드민이 모르는 키(메모장 memos 등)는 로컬 기존 값 그대로 보존
+          Object.keys(prevLocal).forEach(function (k) {
+            if (d[k] === undefined) d[k] = prevLocal[k];
+          });
+        }
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
         catch (e) { toast('브라우저 저장소에 저장하지 못했습니다.', true); return; }
 
         state = normalize(d);
+        // qna 는 사용자가 비운 상태([])까지 그대로 유지 (normalize 는 빈 값을 기본 5개로 돌리므로 화면 상태와 맞춤)
+        state.qna = clone(d.qna);
         updateSizeInfo();
         setSaveStatus(d.updatedAt, '이 브라우저(localStorage)');
         var preview = document.getElementById('previewBtn');
@@ -1385,6 +1722,7 @@
         var ok = window.confirm('모든 입력을 초기값(cc34722 기본값)으로 되돌릴까요?\n되돌린 뒤 [저장하기]를 눌러야 페이지에 반영됩니다.');
         if (!ok) return;
         state = clone(DEFAULT_DATA);
+        buildQnaFields();
         populate();
         updateSizeInfo();
         toast('초기값을 불러왔습니다. 저장하기를 누르면 반영됩니다.');
@@ -1488,6 +1826,9 @@
 
       var state = normalize(readLocal() || DEFAULT_DATA);
       buildTreeFields();
+      buildProposalTreeFields();
+      buildQnaFields();
+      bindQnaEvents();
       buildSvcFields();
       buildDiffFields();
       buildFinanceFields();
@@ -1496,6 +1837,8 @@
       updateSizeInfo();
       document.addEventListener('input', updateSizeInfo);
       document.addEventListener('change', updateSizeInfo);
+      var qnaAddBtn = document.getElementById('qnaAddBtn');
+      if (qnaAddBtn) qnaAddBtn.addEventListener('click', addQnaItem);
 
       var localRaw = readLocal();
       if (localRaw && localRaw.updatedAt) setSaveStatus(localRaw.updatedAt, '이 브라우저(localStorage)');
@@ -1518,6 +1861,8 @@
         if (!remote) return;
         state = normalize(remote);
         if (Array.isArray(remote.memos)) state.memos = remote.memos;
+        buildProposalTreeFields();
+        buildQnaFields();
         populate();
         updateSizeInfo();
         if (remote.updatedAt) setSaveStatus(remote.updatedAt, 'Supabase');
