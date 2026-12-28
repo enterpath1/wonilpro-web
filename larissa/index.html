@@ -968,6 +968,225 @@
     .t-item.is-pending .t-slot { background: transparent; }
     .tree-caption { margin: 14px 4px 0; font-size: 11.5px; color: var(--faint); line-height: 1.6; word-break: keep-all; }
 
+    /* ---------- 서비스 구조 Q&A (열람 전용 아코디언) ---------- */
+    .qna-title { margin: 38px 0 14px; }
+    .qna-title-btn {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      margin: 0;
+      padding: 6px 6px 6px 0;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 0.15s ease;
+    }
+    .qna-title-btn:hover { color: var(--gold); }
+    .qna-title-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    .qna-title-arrow {
+      flex: 0 0 auto;
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid var(--gold-line);
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 12px;
+      line-height: 1;
+      transition: transform 0.2s ease;
+    }
+    .qna-title-btn[aria-expanded="false"] .qna-title-arrow { transform: rotate(-90deg); }
+    .qna-body[hidden] { display: none; }
+    .qna {
+      padding: 18px 20px 20px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: var(--shadow-soft);
+    }
+    .qna-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .qna-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .qna-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .qna-tab:hover { color: var(--text); border-color: var(--gold-line); }
+    .qna-tab[aria-pressed="true"] {
+      border-color: var(--gold);
+      background: var(--gold);
+      color: var(--btn-text);
+      font-weight: 800;
+    }
+    .qna-tab:focus-visible, .qna-all-btn:focus-visible, .qna-q:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .qna-actions { display: flex; gap: 6px; margin-left: auto; }
+    .qna-all-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .qna-all-btn:hover { color: var(--text); border-color: var(--gold-line); background: var(--gold-soft); }
+    .qna-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .qna-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel-2);
+      transition: border-color 0.15s ease;
+    }
+    .qna-item[hidden] { display: none; }
+    .qna-item.is-open { border-color: var(--gold-line); }
+    .qna-q {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 54px;
+      margin: 0;
+      padding: 12px 14px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .qna-cat {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid var(--gold-line);
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .qna-qtext {
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .qna-qmark { font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: var(--gold); }
+    .qna-badge { flex: 0 0 auto; }
+    .qna-arrow {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      color: var(--gold);
+      font-size: 13px;
+      line-height: 1;
+      transition: transform 0.2s ease;
+    }
+    .qna-q[aria-expanded="true"] .qna-arrow { transform: rotate(180deg); }
+    .qna-a {
+      margin: 0 14px;
+      padding: 12px 0 14px;
+      border-top: 1px dashed var(--line-strong);
+    }
+    .qna-a[hidden] { display: none; }
+    .qna-amark {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .qna-atext {
+      margin: 0;
+      padding-left: 22px;
+      text-indent: -22px;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: var(--muted);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .qna-empty {
+      padding: 18px 8px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--faint);
+    }
+    .qna-empty[hidden] { display: none; }
+    @media (max-width: 520px) {
+      .qna { padding: 14px 12px; border-radius: 16px; }
+      .qna-bar { gap: 8px; margin-bottom: 12px; }
+      .qna-tabs { gap: 5px; }
+      .qna-tab { min-height: 44px; padding: 0 12px; font-size: 13px; }
+      .qna-all-btn { min-height: 44px; padding: 0 14px; font-size: 12.5px; }
+      .qna-q {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "cat badge arrow" "q q q";
+        gap: 7px 8px;
+        min-height: 0;
+        padding: 12px;
+      }
+      .qna-cat { grid-area: cat; justify-self: start; }
+      .qna-badge { grid-area: badge; justify-self: start; }
+      .qna-arrow { grid-area: arrow; justify-self: end; }
+      .qna-qtext { grid-area: q; font-size: 13.5px; }
+      .qna-a { margin: 0 12px; }
+    }
+
     .diff-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1945,6 +2164,31 @@
           </ol>
         </div>
 
+        <h3 class="sub-title qna-title">
+          <button type="button" class="qna-title-btn" id="qnaToggle" aria-expanded="true" aria-controls="qnaBody">
+            <span>서비스 구조 Q&amp;A</span>
+            <span class="qna-title-arrow" aria-hidden="true">▾</span>
+          </button>
+        </h3>
+        <div class="qna-body" id="qnaBody">
+          <div class="qna reveal" role="region" aria-label="서비스 구조 Q&amp;A">
+            <div class="qna-bar">
+              <div class="qna-tabs" id="qnaTabs" role="group" aria-label="서비스 구조 Q&amp;A 분류">
+                <button type="button" class="qna-tab" data-cat="전체" aria-pressed="true">전체</button>
+                <button type="button" class="qna-tab" data-cat="01 카드" aria-pressed="false">01 카드</button>
+                <button type="button" class="qna-tab" data-cat="02 코인" aria-pressed="false">02 코인</button>
+                <button type="button" class="qna-tab" data-cat="03 볼트" aria-pressed="false">03 볼트</button>
+                <button type="button" class="qna-tab" data-cat="공통" aria-pressed="false">공통</button>
+              </div>
+              <div class="qna-actions">
+                <button type="button" class="qna-all-btn" id="qnaExpandAll">전체 펴기</button>
+                <button type="button" class="qna-all-btn" id="qnaCollapseAll">전체 접기</button>
+              </div>
+            </div>
+            <ul class="qna-list" id="qnaList" aria-label="서비스 구조 질문 목록"></ul>
+          </div>
+        </div>
+
         <h3 class="sub-title">서비스 흐름</h3>
         <div class="flow reveal">
           <div class="flow-step">
@@ -2391,6 +2635,38 @@
     }
   ],
   "memo": "",
+  "qna": [
+    {
+      "cat": "01 카드",
+      "q": "법인카드 발급 비용은 얼마인가요?",
+      "a": "현재 자료에 법인카드 발급 비용이 비어 있습니다. 개인카드는 15만 원으로 기재되어 있으며, 법인 발급 비용은 확인이 필요합니다.",
+      "status": "check"
+    },
+    {
+      "cat": "01 카드",
+      "q": "카드의 장·단점은 무엇인가요?",
+      "a": "현재 자료에 장·단점 항목이 비어 있습니다. 타사 대비 강점과 유의사항은 확인이 필요합니다.",
+      "status": "check"
+    },
+    {
+      "cat": "02 코인",
+      "q": "코인트랜 수수료 5%는 어떤 거래에 부과되나요?",
+      "a": "현재 02 디지털 코인 수익 구조에 코인트랜 수수료 5%로 기재되어 있습니다. 충전·전송·환전 중 정확한 적용 범위는 확인이 필요합니다.",
+      "status": "check"
+    },
+    {
+      "cat": "03 볼트",
+      "q": "감정가 50~60% 중 기준 비율은 어떻게 정해지나요?",
+      "a": "계약 조건은 감정가의 50~60%, 무이자 30일로 기재되어 있습니다. 명품·중고차 등 물품별 산정 기준은 확인이 필요합니다.",
+      "status": "check"
+    },
+    {
+      "cat": "03 볼트",
+      "q": "채무불이행 시 고이비토 매입가(예: 900만 원)는 확정 보장인가요?",
+      "a": "감정가 1,000만 원 → 500만 원 지급 → 900만 원 매입(수익 400만 원)은 예시 시나리오입니다. 실제 매입 보장 여부와 조건은 확인이 필요합니다.",
+      "status": "check"
+    }
+  ],
   "finance": {
     "kpis": [
       {
@@ -2577,6 +2853,43 @@
           .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       }
       function str(v, fb) { return v == null ? fb : String(v); }
+
+      /* ---------- 서비스 구조 Q&A 데이터 정리 ----------
+         DB(data.qna) 배열이 있으면 우선 사용 · 없으면 DEFAULT_DATA.qna(초기 5개)
+         항목: { cat, q, a, status }  (status: check=확인 필요 / done=답변 완료) */
+      var QNA_BASE_CATS = ['01 카드', '02 코인', '03 볼트', '공통'];
+      var QNA_STATUS = {
+        check: { label: '확인 필요', cls: 'warn' },
+        done: { label: '답변 완료', cls: 'ok' }
+      };
+      function qnaCat(v) {
+        var s = str(v, '').replace(/\s+/g, ' ').trim();
+        if (!s) return '공통';
+        var m = /^(\d{2})\s*(.+)$/.exec(s);
+        return m ? m[1] + ' ' + m[2] : s;
+      }
+      function normalizeQna(list) {
+        var out = [];
+        if (!Array.isArray(list)) return out;
+        for (var i = 0; i < list.length; i++) {
+          var it = list[i];
+          if (!it || typeof it !== 'object') continue;
+          var q = str(it.q != null ? it.q : it.question, '').trim();
+          var a = str(it.a != null ? it.a : it.answer, '').trim();
+          if (!q) continue;
+          var sv = str(it.status, '').trim();
+          var low = sv.toLowerCase();
+          var done = (low === 'done' || low === 'ok' || low === 'answered' || low === 'confirmed' || sv === '답변 완료');
+          out.push({
+            cat: qnaCat(it.cat != null ? it.cat : (it.category != null ? it.category : it.tag)),
+            q: q,
+            a: a,
+            status: done ? 'done' : 'check'
+          });
+        }
+        return out;
+      }
+
       function normalize(raw) {
         var d = clone(DEFAULT_DATA);
         if (!raw || typeof raw !== 'object') return d;
@@ -2658,6 +2971,10 @@
             ['question', 'answer'].forEach(function (key) { if (typeof qq[key] === 'string') d.roadmap.questions[e][key] = qq[key]; });
             if (Q_KEYS[qq.status]) d.roadmap.questions[e].status = qq.status;
           }
+        }
+        if (Array.isArray(raw.qna)) {
+          var qnaList = normalizeQna(raw.qna);
+          if (qnaList.length) d.qna = qnaList;
         }
         return d;
       }
@@ -2787,6 +3104,133 @@
           }).join('');
         }
       }
+
+      /* ---------- 서비스 구조 Q&A 렌더 (열람 전용 아코디언 · 분류 탭 · 전체 펴기/접기 · 섹션 접기) ---------- */
+      var qnaState = { cat: '전체', open: {}, sectionOpen: true, data: [] };
+      var qnaTabsEl = document.getElementById('qnaTabs');
+      var qnaListEl = document.getElementById('qnaList');
+      var qnaBodyEl = document.getElementById('qnaBody');
+      var qnaToggleEl = document.getElementById('qnaToggle');
+      var qnaExpandAllEl = document.getElementById('qnaExpandAll');
+      var qnaCollapseAllEl = document.getElementById('qnaCollapseAll');
+
+      function renderQna(items) {
+        if (!qnaListEl) return;
+        var list = Array.isArray(items) ? items : [];
+        qnaState.data = list;
+        if (qnaTabsEl) {
+          var cats = QNA_BASE_CATS.slice();
+          list.forEach(function (it) {
+            if (cats.indexOf(it.cat) === -1) cats.push(it.cat);
+          });
+          if (qnaState.cat !== '전체' && cats.indexOf(qnaState.cat) === -1) qnaState.cat = '전체';
+          var tabs = ['전체'].concat(cats);
+          qnaTabsEl.innerHTML = tabs.map(function (c) {
+            return '<button type="button" class="qna-tab" data-cat="' + esc(c) + '" aria-pressed="' + (c === qnaState.cat ? 'true' : 'false') + '">' + esc(c) + '</button>';
+          }).join('');
+        }
+        qnaListEl.innerHTML = list.map(function (it, i) {
+          var st = QNA_STATUS[it.status] ? it.status : 'check';
+          var open = !!qnaState.open[i];
+          var aHtml = esc(it.a || '').replace(/\n/g, '<br>');
+          return '<li class="qna-item' + (open ? ' is-open' : '') + '" data-idx="' + i + '" data-cat="' + esc(it.cat) + '">' +
+            '<button type="button" class="qna-q" id="qna-q-' + i + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="qna-a-' + i + '">' +
+              '<span class="qna-cat">' + esc(it.cat) + '</span>' +
+              '<span class="qna-qtext"><span class="qna-qmark">Q.</span> ' + esc(it.q) + '</span>' +
+              '<span class="pill qna-badge ' + QNA_STATUS[st].cls + '">' + esc(QNA_STATUS[st].label) + '</span>' +
+              '<span class="qna-arrow" aria-hidden="true">▾</span>' +
+            '</button>' +
+            '<div class="qna-a" id="qna-a-' + i + '" role="region" aria-labelledby="qna-q-' + i + '"' + (open ? '' : ' hidden') + '>' +
+              '<p class="qna-atext"><span class="qna-amark">A.</span> ' + (aHtml || esc('답변 준비 중입니다.')) + '</p>' +
+            '</div>' +
+          '</li>';
+        }).join('') + '<li class="qna-empty" id="qnaEmpty" hidden>해당 분류에 등록된 질문이 없습니다.</li>';
+        applyQnaFilter();
+      }
+
+      function qnaItemVisible(idx) {
+        var it = qnaState.data[idx];
+        return !!it && (qnaState.cat === '전체' || it.cat === qnaState.cat);
+      }
+
+      function applyQnaFilter() {
+        if (!qnaListEl) return;
+        var lis = qnaListEl.querySelectorAll('li.qna-item');
+        var shown = 0;
+        for (var i = 0; i < lis.length; i++) {
+          var idx = parseInt(lis[i].getAttribute('data-idx'), 10);
+          var vis = qnaItemVisible(idx);
+          lis[i].hidden = !vis;
+          if (vis) shown++;
+        }
+        var empty = document.getElementById('qnaEmpty');
+        if (empty) empty.hidden = shown > 0;
+        if (qnaTabsEl) {
+          var tabs = qnaTabsEl.querySelectorAll('.qna-tab');
+          for (var t = 0; t < tabs.length; t++) {
+            tabs[t].setAttribute('aria-pressed', tabs[t].getAttribute('data-cat') === qnaState.cat ? 'true' : 'false');
+          }
+        }
+      }
+
+      function setQnaOpen(idx, open) {
+        if (!qnaListEl) return;
+        var li = qnaListEl.querySelector('li.qna-item[data-idx="' + idx + '"]');
+        if (!li) return;
+        qnaState.open[idx] = !!open;
+        li.classList.toggle('is-open', !!open);
+        var btn = li.querySelector('.qna-q');
+        var ans = li.querySelector('.qna-a');
+        if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (ans) ans.hidden = !open;
+      }
+
+      function setAllQna(open) {
+        var items = qnaState.data || [];
+        for (var i = 0; i < items.length; i++) {
+          if (qnaItemVisible(i)) setQnaOpen(i, open);
+        }
+      }
+
+      function setQnaSection(open) {
+        qnaState.sectionOpen = !!open;
+        if (qnaToggleEl) qnaToggleEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (qnaBodyEl) qnaBodyEl.hidden = !open;
+      }
+
+      if (qnaToggleEl) qnaToggleEl.addEventListener('click', function () { setQnaSection(!qnaState.sectionOpen); });
+      if (qnaTabsEl) qnaTabsEl.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target.closest('.qna-tab') : null;
+        if (!t || !qnaTabsEl.contains(t)) return;
+        var c = t.getAttribute('data-cat') || '전체';
+        if (c === qnaState.cat) return;
+        qnaState.cat = c;
+        applyQnaFilter();
+      });
+      if (qnaListEl) {
+        qnaListEl.addEventListener('click', function (e) {
+          var b = e.target && e.target.closest ? e.target.closest('.qna-q') : null;
+          if (!b || !qnaListEl.contains(b)) return;
+          var li = b.closest('li.qna-item');
+          if (!li) return;
+          var idx = parseInt(li.getAttribute('data-idx'), 10);
+          if (isNaN(idx)) return;
+          setQnaOpen(idx, !qnaState.open[idx]);
+        });
+        qnaListEl.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          var b = e.target && e.target.closest ? e.target.closest('.qna-q') : null;
+          if (!b) return;
+          var btns = Array.prototype.slice.call(qnaListEl.querySelectorAll('li.qna-item:not([hidden]) .qna-q'));
+          var pos = btns.indexOf(b);
+          if (pos === -1) return;
+          e.preventDefault();
+          var next = btns[(pos + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length];
+          if (next) next.focus();
+        });
+      }
+      if (qnaExpandAllEl) qnaExpandAllEl.addEventListener('click', function () { setAllQna(true); });
+      if (qnaCollapseAllEl) qnaCollapseAllEl.addEventListener('click', function () { setAllQna(false); });
 
       function renderServices(items) {
         var cards = document.querySelectorAll('#svcGrid .svc-card');
@@ -2938,6 +3382,7 @@
         renderHero(d.hero);
         renderOverview(d.overview);
         renderTree(d.tree);
+        renderQna(d.qna);
         renderServices(d.services);
         renderDiffs(d.diffs);
         renderMemo(d.memo);
@@ -3347,6 +3792,7 @@
       window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('sb-') === 0) syncMemoAdmin(); });
       document.addEventListener('visibilitychange', function () { if (!document.hidden) syncMemoAdmin(); });
 
+      renderQna(DEFAULT_DATA.qna);
       var local = readLocal();
       if (local) apply(local);
       fetchRemote().then(function (remote) { if (remote) apply(remote); });
