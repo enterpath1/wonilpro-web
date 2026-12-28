@@ -953,7 +953,7 @@
     }
     .t-item.is-pending .t-title { color: var(--muted); font-weight: 700; }
     .t-slot {
-      margin: auto 0 0;
+      margin: 0;
       width: 100%;
       padding: 8px 10px;
       border-radius: 8px;
@@ -1456,15 +1456,115 @@
       letter-spacing: 0.01em;
       color: var(--gold);
     }
-    .t-slot.is-content {
-      border: 1px solid transparent;
-      background: transparent;
-      padding: 2px 0 0;
-      color: var(--muted);
-      font-weight: 500;
-      font-size: 12.5px;
-      line-height: 1.6;
+    .t-sub {
+      margin: -3px 0 0;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      line-height: 1.4;
+      color: var(--gold);
     }
+    .t-slot.is-content {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      padding: 4px 0 0;
+      color: var(--text);
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 1.55;
+      text-align: left;
+    }
+    .t-slot.is-content .t-kv {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: baseline;
+      gap: 0 7px;
+      min-width: 0;
+    }
+    .t-slot.is-content .t-k {
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.55;
+      letter-spacing: -0.01em;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+    .t-slot.is-content .t-v {
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.55;
+      color: var(--text);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .t-slot.is-content .t-para {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .t-slot.is-content .t-sec-k {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+      color: var(--gold);
+      word-break: keep-all;
+    }
+    .t-slot.is-content .t-sec-k::before {
+      content: "";
+      flex: 0 0 auto;
+      width: 5px;
+      height: 5px;
+      border-radius: 1px;
+      background: currentColor;
+      transform: rotate(45deg);
+    }
+    .t-slot.is-content > .t-sec-k:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+    .t-slot.is-content .t-bullets {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .t-slot.is-content .t-bul {
+      position: relative;
+      margin: 0;
+      padding-left: 9px;
+      font-size: 12px;
+      line-height: 1.55;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .t-slot.is-content .t-bul::before {
+      content: "";
+      position: absolute;
+      left: 1px;
+      top: 0.62em;
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 50%;
+      background: var(--gold);
+      opacity: 0.8;
+    }
+    .t-slot.is-content .t-bul .t-k { margin-right: 3px; }
+    .t-slot.is-content .t-bul .t-k::after { content: ":"; }
+    .t-slot.is-content .t-bul .t-v { display: inline; font-size: inherit; }
     .memo-panel {
       margin-top: 20px;
       padding: 20px 22px;
@@ -2614,6 +2714,57 @@
         setText('overviewQuote', o.quote || '');
       }
 
+      /* 서비스 트리 상세: 줄바꿈(\n) 유지 · 입력은 전부 esc()로 이스케이프(XSS 안전) */
+      function treeSplitLabel(line) {
+        var m = /^([^:：]{1,24})[:：]\s*(.*)$/.exec(line);
+        if (!m) return null;
+        var k = m[1].trim();
+        if (!k || /^(https?|ftp|mailto)$/i.test(k)) return null;
+        return { k: k, v: m[2].trim() };
+      }
+
+      function renderTreeDetail(text) {
+        var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+        var out = [], bullets = null;
+        function flushBullets() {
+          if (bullets) { out.push('<ul class="t-bullets">' + bullets.join('') + '</ul>'); bullets = null; }
+        }
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (!line) continue;
+          var bm = /^[·•]\s*(.*)$/.exec(line);
+          if (bm && bm[1].trim()) {
+            var bt = bm[1].trim();
+            var bl = treeSplitLabel(bt);
+            var bulInner = bl
+              ? '<span class="t-k">' + esc(bl.k) + '</span>' + (bl.v ? '<span class="t-v">' + esc(bl.v) + '</span>' : '')
+              : '<span class="t-v">' + esc(bt) + '</span>';
+            if (!bullets) bullets = [];
+            bullets.push('<li class="t-bul">' + bulInner + '</li>');
+            continue;
+          }
+          flushBullets();
+          var kv = treeSplitLabel(line);
+          if (kv && !kv.v) {
+            var nextLine = '';
+            for (var j = i + 1; j < lines.length; j++) {
+              if (lines[j].trim()) { nextLine = lines[j].trim(); break; }
+            }
+            if (/^[·•]\s+/.test(nextLine)) {
+              out.push('<div class="t-sec-k">' + esc(kv.k) + '</div>');
+              continue;
+            }
+          }
+          if (kv && kv.v) {
+            out.push('<div class="t-kv"><span class="t-k">' + esc(kv.k) + '</span><span class="t-v">' + esc(kv.v) + '</span></div>');
+          } else {
+            out.push('<div class="t-para">' + esc(line) + '</div>');
+          }
+        }
+        flushBullets();
+        return out.join('');
+      }
+
       function renderTree(items) {
         var ol = document.getElementById('treeBranches');
         if (ol) {
@@ -2621,14 +2772,17 @@
             var pending = it.status === 'pending';
             var title = it.title || (pending ? '(항목 미정)' : '');
             var detail = it.detail || (pending ? '입력 대기' : '상세 내용 입력 대기');
-            var parts = [];
-            if (it.sub) parts.push(it.sub);
-            if (detail) parts.push(detail);
+            var sub = typeof it.sub === 'string' ? it.sub.trim() : '';
             var isContent = !pending && detail.length > 0 && !/입력\s*대기/.test(detail);
+            var body = isContent ? renderTreeDetail(detail) : '';
+            var slotHtml = (isContent && body)
+              ? '<div class="t-slot is-content">' + body + '</div>'
+              : '<p class="t-slot">' + esc(detail) + '</p>';
             return '<li class="t-item ' + (pending ? 'is-pending' : 'is-filled') + '">' +
               '<span class="t-no">' + esc(it.no) + '</span>' +
               '<h4 class="t-title">' + esc(title) + '</h4>' +
-              '<p class="t-slot' + (isContent ? ' is-content' : '') + '">' + esc(parts.join(' · ')) + '</p>' +
+              (sub ? '<div class="t-sub">' + esc(sub) + '</div>' : '') +
+              slotHtml +
             '</li>';
           }).join('');
         }
