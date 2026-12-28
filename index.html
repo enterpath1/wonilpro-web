@@ -630,6 +630,75 @@
     }
     .admin-blind-badge.hidden { display: none; }
 
+    /* ── 회사 순서 드래그 앤 드롭 (PC 마우스 행 드래그 · 모바일 터치 ⠿ 핸들) ── */
+    .admin-blind-row {
+      list-style: none;
+      position: relative;
+      border-radius: 10px;
+    }
+    .admin-blind-row .admin-blind-item {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .admin-blind-handle {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 34px;
+      margin: 0 -4px 0 -6px;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #64748b;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: grab;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .admin-blind-handle:hover { color: #cbd5e1; background-color: rgba(100, 116, 139, 0.28); }
+    .admin-blind-handle:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+    .admin-blind-row.is-dragging .admin-blind-handle { cursor: grabbing; color: #fbbf24; }
+    .admin-blind-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 28px;
+      cursor: pointer;
+    }
+    .admin-blind-row.is-dragging { z-index: 40; }
+    .admin-blind-row.is-dragging .admin-blind-item {
+      position: relative;
+      z-index: 41;
+      border-color: #fbbf24;
+      background-color: rgba(51, 65, 85, 0.96);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(251, 191, 36, 0.5);
+      transform: translateY(var(--blind-drag-dy, 0px)) scale(1.03);
+      transition: border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease, transform 0.06s linear;
+      will-change: transform;
+    }
+    .admin-blind-row.is-dragging.is-blinded .admin-blind-item {
+      border-color: #fbbf24;
+      background-color: rgba(120, 53, 15, 0.85);
+    }
+    .admin-blind-drop-line {
+      list-style: none;
+      height: 3px;
+      margin-bottom: 1px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 45%, #fbbf24 100%);
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.8), 0 0 6px rgba(251, 191, 36, 0.65);
+      pointer-events: none;
+    }
+
     /* 포털 기업 카드 — 블라인드 처리 */
     .company-card-blur {
       display: flex;
@@ -2035,7 +2104,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
 
     <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row items-stretch gap-6">
       <!-- 좌측 칸: 블라인드 회사 처리 + 발급 아이디 내역 — 두 카드를 세로로 쌓는다(기존 lg:w-64 좌측 폭 유지) -->
-      <div id="adminLeftCol" class="hidden lg:flex lg:w-64 shrink-0 flex-col gap-4">
+      <div id="adminLeftCol" class="flex w-full lg:w-64 shrink-0 flex-col gap-4">
       <!-- 블라인드 회사 처리 — 등록된 회사별 보안 블라인드 체크박스(체크 즉시 wonilpro_companies.is_blinded 저장 · 모든 기기 반영) -->
       <aside id="adminBlindAside" class="flex flex-col p-4 rounded-2xl bg-slate-900 border-2 border-slate-500/80 shadow-xl" aria-label="블라인드 회사 처리">
         <div class="flex items-center gap-2 pb-3 border-b border-slate-700">
@@ -2045,7 +2114,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
           <h3 class="text-[17px] font-extrabold text-white tracking-tight leading-snug">블라인드 회사 처리</h3>
         </div>
         <p class="mt-3 text-[12px] text-slate-400 leading-relaxed">체크한 회사는 검토 포털 카드가 흐려지며 <strong class="text-amber-300">보안 블라인드 처리 중</strong>으로 표시됩니다.</p>
-        <ul id="adminBlindList" class="mt-3 space-y-1.5"></ul>
+        <ul id="adminBlindList" class="mt-3 space-y-1.5" aria-label="등록 회사 목록 — 드래그하여 순서 변경"></ul>
         <p id="adminBlindEmpty" class="hidden mt-3 text-[12.5px] text-slate-400">등록된 회사가 없습니다.</p>
       </aside>
 
@@ -2976,6 +3045,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     function resetClientState() {
       stopAutoRefresh();
       closeMobileMenu();
+      if (blindDrag) { endBlindDragVisual(blindDrag); endBlindDragListeners(); blindDrag = null; }
       companies = {};
       companyOrder = [];
       dataRoom = [];
@@ -3305,21 +3375,254 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       listEl.innerHTML = list.map(c => {
         const blinded = c.isBlinded === true;
         return `
-          <li>
-            <label class="admin-blind-item${blinded ? ' is-blinded' : ''}" data-company-id="${esc(c.id)}">
-              <input
-                type="checkbox"
-                class="admin-blind-checkbox"
-                data-company-id="${esc(c.id)}"
-                onchange="toggleCompanyBlind('${esc(c.id)}', this.checked)"
-                ${blinded ? 'checked' : ''}
-                aria-label="${esc(c.name)} 보안 블라인드 처리"
-              />
-              <span class="admin-blind-name">${esc(c.name)}</span>
-              <span class="admin-blind-badge${blinded ? '' : ' hidden'}">블라인드 중</span>
-            </label>
+          <li class="admin-blind-row${blinded ? ' is-blinded' : ''}" data-company-id="${esc(c.id)}">
+            <div class="admin-blind-item${blinded ? ' is-blinded' : ''}" data-company-id="${esc(c.id)}">
+              <button
+                type="button"
+                class="admin-blind-handle"
+                title="드래그하여 순서 변경"
+                aria-label="${esc(c.name)} 순서 변경 — 드래그하거나 위·아래 화살표 키"
+              >⠿</button>
+              <label class="admin-blind-label" data-company-id="${esc(c.id)}">
+                <input
+                  type="checkbox"
+                  class="admin-blind-checkbox"
+                  data-company-id="${esc(c.id)}"
+                  onchange="toggleCompanyBlind('${esc(c.id)}', this.checked)"
+                  ${blinded ? 'checked' : ''}
+                  aria-label="${esc(c.name)} 보안 블라인드 처리"
+                />
+                <span class="admin-blind-name">${esc(c.name)}</span>
+                <span class="admin-blind-badge${blinded ? '' : ' hidden'}">블라인드 중</span>
+              </label>
+            </div>
           </li>`;
       }).join('');
+    }
+
+    // ── 회사 순서 드래그 앤 드롭 (wonilpro_companies.sort_order) ───────────────
+    //  · PC: 행(체크박스 제외)을 마우스로 끌어 이동 / 모바일: 왼쪽 ⠿ 핸들을 터치로 끌어 이동
+    //  · 드롭 즉시 sort_order = 1..N 저장 → 포털 기업 카드·어드민 목록·회사 선택 드롭다운이 같은 순서
+    //  · 저장 실패 시 화면·DB 모두 원래 순서로 원복
+    let blindDrag = null;
+    let blindOrderSaving = false;
+    let blindSuppressClickUntil = 0;
+
+    function isBlindOrderBusy() {
+      return !!(blindOrderSaving || (blindDrag && blindDrag.active));
+    }
+
+    function refreshOrderDependentViews() {
+      renderBlindPanel();
+      const sel = document.getElementById('adminCompanySelector');
+      const keep = adminCompanyId || (sel ? sel.value : '');
+      populateAdminCompanySelector();
+      if (sel && keep && companies[keep]) sel.value = keep;
+      if (currentView === 'portal') refreshMainSite();
+    }
+
+    function initBlindPanelDrag() {
+      const listEl = document.getElementById('adminBlindList');
+      if (!listEl || listEl.dataset.orderDragInit === '1') return;
+      listEl.dataset.orderDragInit = '1';
+      listEl.addEventListener('pointerdown', onBlindListPointerDown);
+      // 드래그 직후 브라우저가 만들어 내는 클릭(체크박스 토글)을 한 번 무시한다
+      listEl.addEventListener('click', (ev) => {
+        if (Date.now() < blindSuppressClickUntil) {
+          ev.preventDefault();
+          ev.stopPropagation();
+        }
+      }, true);
+      // 키보드 접근성: ⠿ 핸들에 포커스한 뒤 ↑/↓ 로 한 칸씩 이동
+      listEl.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+        const handle = ev.target && ev.target.closest ? ev.target.closest('.admin-blind-handle') : null;
+        if (!handle) return;
+        const row = handle.closest('.admin-blind-row');
+        if (!row) return;
+        ev.preventDefault();
+        const ids = orderedCompanyList().map(c => c.id);
+        const from = ids.indexOf(row.dataset.companyId);
+        const to = ev.key === 'ArrowUp' ? from - 1 : from + 1;
+        if (from < 0 || to < 0 || to >= ids.length) return;
+        ids.splice(to, 0, ids.splice(from, 1)[0]);
+        saveCompanyOrder(ids, { focusCompanyId: row.dataset.companyId });
+      });
+    }
+
+    function onBlindListPointerDown(ev) {
+      if (blindDrag || blindOrderSaving) return;
+      if (typeof ev.button === 'number' && ev.button !== 0) return;
+      const t = ev.target;
+      if (!t || !t.closest) return;
+      const row = t.closest('.admin-blind-row');
+      if (!row) return;
+      const listEl = document.getElementById('adminBlindList');
+      if (!listEl || row.parentElement !== listEl) return;
+      const isHandle = !!t.closest('.admin-blind-handle');
+      // 체크박스에서 시작한 포인터는 드래그로 가로채지 않는다(체크/해제 전용)
+      if (!isHandle && t.closest('.admin-blind-checkbox')) return;
+      // 터치는 ⠿ 핸들에서만(세로 스크롤과 충돌 방지), 마우스는 행 어디서든(체크박스 제외)
+      if (ev.pointerType !== 'mouse' && !isHandle) return;
+      const rect = row.getBoundingClientRect();
+      blindDrag = {
+        pointerId: ev.pointerId,
+        pointerType: ev.pointerType || 'mouse',
+        row,
+        listEl,
+        companyId: row.dataset.companyId,
+        origIndex: orderedCompanyList().map(c => c.id).indexOf(row.dataset.companyId),
+        startX: ev.clientX,
+        startY: ev.clientY,
+        startCenterY: rect.top + rect.height / 2,
+        rowHeight: rect.height,
+        active: false,
+        moved: false,
+        insertIndex: -1,
+        indicator: null,
+        rowCenters: []
+      };
+      window.addEventListener('pointermove', onBlindListPointerMove, { passive: false });
+      window.addEventListener('pointerup', onBlindListPointerUp);
+      window.addEventListener('pointercancel', onBlindListPointerCancel);
+    }
+
+    function onBlindListPointerMove(ev) {
+      const d = blindDrag;
+      if (!d || ev.pointerId !== d.pointerId) return;
+      const dx = ev.clientX - d.startX;
+      const dy = ev.clientY - d.startY;
+      if (!d.active) {
+        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+        if (Math.abs(dx) > Math.abs(dy) + 8) { endBlindDragListeners(); blindDrag = null; return; }
+        d.active = true;
+        d.moved = true;
+        d.row.classList.add('is-dragging');
+        d.listEl.classList.add('is-sorting');
+        const others = [...d.listEl.querySelectorAll('.admin-blind-row:not(.is-dragging)')];
+        d.rowCenters = others.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; });
+        d.indicator = document.createElement('li');
+        d.indicator.className = 'admin-blind-drop-line';
+        d.indicator.setAttribute('aria-hidden', 'true');
+        d.insertIndex = -1;
+        try { d.row.setPointerCapture(ev.pointerId); } catch (e) { /* noop */ }
+        try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* noop */ }
+      }
+      if (ev.cancelable) ev.preventDefault();
+      // 끌고 있는 행은 제자리에서 살짝만 떠오르게(포인터를 따라가며 삽입 위치 선을 가리지 않도록)
+      const liftDy = Math.max(-12, Math.min(12, dy * 0.25));
+      d.row.style.setProperty('--blind-drag-dy', Math.round(liftDy) + 'px');
+      // 삽입 위치: 다른 행들의 (드래그 시작 시점) 중심선과 포인터 Y 비교
+      let insertIndex = 0;
+      for (let i = 0; i < d.rowCenters.length; i++) {
+        if (ev.clientY > d.rowCenters[i]) insertIndex = i + 1;
+      }
+      d.insertIndex = insertIndex;
+      // 제자리(원래 순서와 같음)면 선을 숨기고, 실제로 옮겨질 위치일 때만 삽입 선을 그린다
+      if (insertIndex === d.origIndex) {
+        if (d.indicator.parentNode) d.indicator.parentNode.removeChild(d.indicator);
+      } else if (!d.indicator.isConnected || insertIndex !== d.indicatorIndex) {
+        d.indicatorIndex = insertIndex;
+        const others = [...d.listEl.querySelectorAll('.admin-blind-row:not(.is-dragging)')];
+        const ref = others[insertIndex] || null;
+        if (ref) d.listEl.insertBefore(d.indicator, ref);
+        else d.listEl.appendChild(d.indicator);
+      }
+    }
+
+    function onBlindListPointerUp(ev) {
+      const d = blindDrag;
+      if (!d || ev.pointerId !== d.pointerId) return;
+      const wasActive = d.active;
+      const insertIndex = d.insertIndex;
+      endBlindDragVisual(d);
+      endBlindDragListeners();
+      blindDrag = null;
+      if (!wasActive) return;
+      blindSuppressClickUntil = Date.now() + 450;
+      const ids = orderedCompanyList().map(c => c.id);
+      const from = ids.indexOf(d.companyId);
+      if (from < 0 || insertIndex < 0) { renderBlindPanel(); return; }
+      const nextIds = ids.slice();
+      nextIds.splice(from, 1);
+      nextIds.splice(Math.max(0, Math.min(nextIds.length, insertIndex)), 0, d.companyId);
+      if (nextIds.join('|') === ids.join('|')) { renderBlindPanel(); return; }
+      saveCompanyOrder(nextIds, { focusCompanyId: d.companyId });
+    }
+
+    function onBlindListPointerCancel(ev) {
+      const d = blindDrag;
+      if (!d || ev.pointerId !== d.pointerId) return;
+      if (d.active) blindSuppressClickUntil = Date.now() + 450;
+      endBlindDragVisual(d);
+      endBlindDragListeners();
+      blindDrag = null;
+      renderBlindPanel();
+    }
+
+    function endBlindDragVisual(d) {
+      try {
+        if (d.row && d.row.releasePointerCapture && d.row.hasPointerCapture && d.row.hasPointerCapture(d.pointerId)) {
+          d.row.releasePointerCapture(d.pointerId);
+        }
+      } catch (e) { /* noop */ }
+      if (d.indicator && d.indicator.parentNode) d.indicator.parentNode.removeChild(d.indicator);
+      if (d.row) { d.row.classList.remove('is-dragging'); d.row.style.removeProperty('--blind-drag-dy'); }
+      if (d.listEl) d.listEl.classList.remove('is-sorting');
+    }
+
+    function endBlindDragListeners() {
+      window.removeEventListener('pointermove', onBlindListPointerMove);
+      window.removeEventListener('pointerup', onBlindListPointerUp);
+      window.removeEventListener('pointercancel', onBlindListPointerCancel);
+    }
+
+    async function saveCompanyOrder(nextIds, opts) {
+      opts = opts || {};
+      if (blindOrderSaving) return;
+      const prevIds = orderedCompanyList().map(c => c.id);
+      if (!nextIds || nextIds.length !== prevIds.length || nextIds.join('|') === prevIds.join('|')) {
+        renderBlindPanel();
+        return;
+      }
+      blindOrderSaving = true;
+      companyOrder = nextIds.slice();
+      companyOrder.forEach((id, i) => { if (companies[id]) companies[id].sortOrder = i + 1; });
+      refreshOrderDependentViews();
+      try {
+        if (!sb) throw new Error('Supabase 클라이언트를 사용할 수 없습니다.');
+        const results = await Promise.all(companyOrder.map((id, i) =>
+          sb.from('wonilpro_companies').update({ sort_order: i + 1 }).eq('id', id)
+        ));
+        const failed = results.find(r => r && r.error);
+        if (failed) throw failed.error;
+        // 저장 성공 → 자동 동기화가 같은 데이터를 다시 받아도 변경으로 오인하지 않게 기준만 갱신
+        try { lastDataStamp = JSON.stringify(await fetchAllData()); } catch (e) { /* noop */ }
+        showToast('순서가 저장되었습니다.');
+      } catch (err) {
+        console.error('[wonilpro] company order save failed:', err);
+        companyOrder = prevIds;
+        prevIds.forEach((id, i) => { if (companies[id]) companies[id].sortOrder = i + 1; });
+        // 일부만 저장됐을 수 있으니 DB도 원래 순서로 되돌리기 시도
+        try {
+          if (sb) await Promise.all(prevIds.map((id, i) => sb.from('wonilpro_companies').update({ sort_order: i + 1 }).eq('id', id)));
+        } catch (e2) { /* noop */ }
+        refreshOrderDependentViews();
+        if (isAuthError(err)) {
+          await failToLogin('세션이 만료되었거나 접근 권한이 없어 로그인 화면으로 돌아왔습니다.');
+        } else {
+          showToast('순서 저장에 실패했습니다: ' + (((err && err.message) || '권한 또는 네트워크 오류')));
+        }
+        return;
+      } finally {
+        blindOrderSaving = false;
+      }
+      if (opts.focusCompanyId) {
+        try {
+          const h = document.querySelector(`#adminBlindList .admin-blind-row[data-company-id="${CSS.escape(opts.focusCompanyId)}"] .admin-blind-handle`);
+          if (h) h.focus({ preventScroll: true });
+        } catch (e) { /* noop */ }
+      }
     }
 
     // ── 발급 아이디 내역 (어드민 좌측 카드 · wonilpro_profiles 요약) ─────────
@@ -3909,6 +4212,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
     async function refreshFromServer(forceUi) {
       if (!sb || !currentProfile || document.hidden) return;
       if (isUserTyping()) return;
+      if (isBlindOrderBusy()) return;
       try {
         const changed = await reloadData();
         if (currentView === 'portal') {
@@ -8008,6 +8312,7 @@ html.dark-mode .wonil-mh-logout:focus-visible { outline-color: #93c5fd; }
       if (ssTitle) ssTitle.textContent = "\uC790\uB3D9 \uBD84\uBC30 \uBBF8\uB9AC\uBCF4\uAE30 \u00B7 \uC790\uB8CC \uD655\uC778";
       initTheme();
       renderSSCurrent();
+      initBlindPanelDrag();
       bootAuth();
       // 실시간 접속(ON/OFF) — 커뮤니케이션 채팅 위젯 Presence가 바뀌면 어드민 좌측 '발급 아이디 내역' 카드에 즉시 반영
       try {
